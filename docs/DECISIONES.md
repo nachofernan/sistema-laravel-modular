@@ -385,3 +385,21 @@ OC (los archivos "de verdad" están en el legajo).
   decidir qué hacer con el `purge` y con los tests de Documentos.
 - `UserFactory` genera `legajo` y `email` únicos al azar; con muchos usuarios en la base de desarrollo, una colisión ocasional hace fallar un test
   de forma intermitente.
+
+---
+
+## 2026-10-07 — Seguimiento de OC: sin mails de aviso; el listado es el panel; una sola alerta (inicio de obra vs. OK de las áreas)
+
+**Decisión:** Después de consultar a Producción:
+- **No habrá mails de aviso** de ningún tipo en este módulo (se descarta el envío por cola y el registro en `email_logs` para esto).
+- **El listado (`index`) es el panel**, con un toggle Servicios / Materiales: no se ven juntos.
+- **Una sola alerta por ahora:** el inicio de obra contra los OK de las áreas externas (RRHH, Seguridad e Higiene, Medio Ambiente, Tesorería,
+  Legales). Amarillo a 15 días del inicio, rojo a 3 días, mostrando qué área no contestó. Alertas de pólizas y de fin de obra quedan afuera.
+- **Cada OK es «se necesita» / «no se necesita»** (un OK que no se necesita no alerta), y puede llevar un **PDF adjunto** (uno por OK, opcional).
+- La ficha suma el **mail de contacto del proveedor** (a mano) y el **número de legajo electrónico**.
+
+**Motivo:** Un panel con muchas alertas, y peor con mails, termina ignorado. Producción pidió lo mínimo que les cambia el día: saber quién
+no contestó cuando se acerca el inicio de obra.
+
+**Se descartó:** Avisos por mail (resumen diario o semanal); una pantalla de panel separada del listado; las alertas de pólizas y de fin de
+obra (se pueden retomar si hacen falta); avisar por datos vacíos (generaría cientos de alertas con las OC viejas del Excel).

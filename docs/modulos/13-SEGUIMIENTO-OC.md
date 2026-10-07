@@ -63,11 +63,52 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 - [x] **PDF de la OC**: un solo archivo por OC (Spatie MediaLibrary, colección `archivo`, disco `seguimientooc`), solo PDF y hasta 10 MB.
       Sube, reemplaza y quita quien puede editar; lo ve quien puede ver la OC (la descarga pasa por el controlador y chequea área).
       Subir o quitar queda en el historial. El disco es público, igual que el de los demás módulos (decisión: red interna, el original está en el legajo).
-- [ ] Panel con alertas de vencimiento.
-- [ ] Mails de aviso (cola + `email_logs`).
+- [ ] **Cambios pedidos por Producción (2026-10-07)**, en este orden (un commit por etapa; detalle en la sección de abajo):
+      1. Ficha: mail de contacto del proveedor (a mano) y número de legajo electrónico.
+      2. «Se necesita» por cada OK de área (algunas OC no necesitan Tesorería o Legales).
+      3. Lógica de alerta: inicio de obra vs. OK pendientes (amarillo a 15 días, rojo a 3).
+      4. El listado pasa a ser el panel: toggle Servicios / Materiales (no se ven juntos) y colores de alerta.
+      5. PDF opcional adjunto a cada OK de área (los mails de cada área).
+- [x] ~~Mails de aviso (cola + `email_logs`)~~ — **descartado**: Producción no quiere avisos por mail.
+- [x] ~~Panel de alertas como pantalla aparte~~ — **reemplazado**: el listado (`index`) es el panel.
 - [x] Seeder de ejemplo `SeguimientoOCEjemploSeeder` (90 OC falsas, solo desarrollo; ver abajo).
 - [ ] **Comando de instalación del módulo** (ver más abajo). Va al final.
 - [ ] Test del flujo principal, docs, PR a `main`.
+
+## Definiciones de Producción (2026-10-07)
+
+Salieron de hablar con Producción después de ver la hoja `13-SEGUIMIENTO-OC-CONSULTA-ALERTAS.md`, que **queda superada por esta sección**.
+
+**Qué cambia**
+- **Sin mails de aviso**, de ningún tipo. Se descarta el envío por cola y el uso de `email_logs` para este módulo.
+- **El panel es el listado.** No hay pantalla aparte: el `index` lleva un **toggle Servicios / Materiales** y no se muestran los dos juntos.
+- **Una sola alerta por ahora:** el **inicio de obra** contra los **OK de las áreas externas** (RRHH, Seguridad e Higiene, Medio Ambiente,
+  Tesorería y Legales). Para cada OK que **se necesita** y todavía no tiene fecha:
+  - faltando **15 días o menos** para el inicio de obra → **amarillo**;
+  - faltando **3 días o menos** (o ya empezada) → **rojo**, y tiene que verse **qué área no contestó**.
+  Los umbrales (15 y 3) viven en un solo lugar del modelo. Quedan afuera, por ahora, las alertas de pólizas y de fin de obra.
+- **Cada OK es «se necesita» o «no se necesita»** (a veces no hace falta Legales o Tesorería, según el servicio). Un OK que no se necesita
+  no genera alerta y se muestra como «No aplica».
+- **Cada OK puede llevar un PDF adjunto** (los mails de cada área), opcional, uno por OK.
+- **La ficha suma dos campos:** el **mail de contacto del proveedor** (se carga a mano: puede ser un contacto técnico distinto del registrado
+  en Proveedores) y el **número de legajo electrónico**.
+
+**Efectos en cascada** (qué toca cada cambio)
+- Campos nuevos en `ordenes_compra` (contacto, legajo, cinco «se necesita») → migración, `$fillable`/`$casts`, factory, seeder de ejemplo,
+  etiquetas del historial, formulario y detalle, tests.
+- PDF por OK → cinco colecciones de MediaLibrary nuevas en `OrdenCompra`, subida en el modal de OK de áreas, ruta de descarga con control de
+  área (se generaliza la del PDF de la OC) y limpieza de la tabla `media` en los tests (ver `docs/DECISIONES.md`, 2026-10-07).
+- Panel → el componente `Search` del listado cambia (toggle, columnas distintas por pestaña, colores y orden por urgencia).
+- El tipo de la OC pasa a ser clave: con el toggle, una OC sin tipo no aparecería en ninguna pestaña (ver pregunta abierta).
+
+**Preguntas abiertas** (con lo que se asume si no se dice otra cosa)
+1. **OC sin tipo.** *A (propuesta):* el tipo pasa a ser obligatorio al cargar o editar, la única excepción a «nada es obligatorio». *B:* una
+   tercera pestaña «Sin tipo». Las OC viejas sin tipo se verían en esa pestaña en cualquier caso.
+2. **Valor por defecto de «se necesita».** *A (propuesta):* los cinco marcados, y se desmarca el que no aplica (peor es que se pase por alto un
+   OK necesario). *B:* RRHH, Seguridad e Higiene y Medio Ambiente marcados; Tesorería y Legales no.
+3. **Se asume** que las «áreas externas» son los cinco OK actuales, que el panel ordena por urgencia (rojo, amarillo, el resto, y dentro de
+   cada grupo por inicio de obra) y que el contacto del proveedor es solo un mail.
+4. **Se asume** que una OC con fin de obra real cargado, o sin fecha de inicio, **no genera alerta** (no se avisa por datos vacíos).
 
 ## Formulario de carga (requisitos)
 

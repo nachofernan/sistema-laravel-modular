@@ -1,5 +1,8 @@
 # Seguimiento de Órdenes de Compra — Qué les avisamos y cómo
 
+> **SUPERADA (2026-10-07).** Producción decidió: sin mails de aviso, una sola alerta (inicio de obra contra los OK de las áreas) y el
+> listado como panel. Ver «Definiciones de Producción» en `13-SEGUIMIENTO-OC.md`. Se conserva como registro de lo que se consultó.
+
 **Para:** Gerencia de Producción  **De:** Sistemas
 **Fecha:** ____ / ____ / ________  **Responde:** ______________________________
 
