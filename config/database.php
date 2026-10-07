@@ -143,6 +143,12 @@ return [
             'database' => 'automotores',
         ]),
 
+        'seguimientooc' => array_merge(require __DIR__.'/database_default.php', [
+            'database' => env('DB_DATABASE_SEGUIMIENTOOC', 'forge'),
+            'username' => env('DB_USERNAME_SEGUIMIENTOOC', 'forge'),
+            'password' => env('DB_PASSWORD_SEGUIMIENTOOC', ''),
+        ]),
+
         'despacho' => array_merge(require __DIR__.'/database_default.php', [
             'database' => env('DB_DATABASE_DESPACHO', 'forge'),
             'username' => env('DB_USERNAME_DESPACHO', 'forge'),
