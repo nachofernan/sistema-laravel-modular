@@ -45,7 +45,8 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 - [x] Explorar el patrón de un módulo existente (resultado abajo).
 - [x] Recibir el CSV y diseñar la tabla de OC (columnas). Una sola tabla `ordenes_compra` (+ pivote `orden_compra_sede`).
 - [x] Base de datos (`seguimientooc_dev`) + conexión `seguimientooc` + migraciones + modelo `OrdenCompra` + sedes.
-- [ ] Permisos del módulo (`SeguimientoOC/...`) y entrada en `config/sidebar.php`.
+- [x] Permisos y roles definidos y levantados en desarrollo por tinker (ver sección más abajo).
+- [ ] Ruta, controlador mínimo y entrada en `config/sidebar.php`.
 - [ ] Visibilidad por `area_id` del usuario y sus subáreas.
 - [ ] Listado / alta / edición (cargar las sedes de todas las filas de una vez, no una consulta por OC).
 - [ ] Panel con alertas de vencimiento.
@@ -67,6 +68,23 @@ Hace, paso a paso y **pidiendo confirmación en cada uno**:
 
 El comando debe reflejar lo que el módulo termine siendo (lista final de permisos), por eso se hace al final.
 Los comandos que dejen de usarse se deprecan y se guardan en un historial.
+
+## Módulo, permisos y roles (definidos)
+
+Siguen el patrón de Automotores/Tickets (guard `web`; modelos `App\Models\Usuarios\Role` y `Permission`).
+Los **permisos** son granulares y los **roles** los agrupan: a los usuarios se les asignan roles, no permisos.
+
+| Rol | Permisos | Para qué |
+|-----|----------|----------|
+| `SeguimientoOC/Acceso` | `SeguimientoOC/OC/Ver` | Entrar al módulo y consultar (solo lectura) |
+| `SeguimientoOC/OC/Administrar` | `SeguimientoOC/OC/Crear`, `/Editar`, `/Eliminar` | Cargar y modificar OC |
+
+Las rutas se protegen con `role:SeguimientoOC/Acceso` (como `routes/automotores.php`) y las acciones con `permission:`.
+Fila en `modulos`: nombre `SeguimientoOC`, estado `activo`. El nombre en minúscula (`seguimientooc`) es el de `routes/seguimientooc.php`.
+
+**En desarrollo** (2026-10-07) se levantó por tinker: fila del módulo, 4 permisos, 2 roles, y los dos roles asignados al
+usuario 156 con `assignRole` (sin pisar los que ya tenía). Esos mismos pasos, con confirmaciones, son los que hará el
+comando de instalación.
 
 ## Decisiones de modelado ya cerradas
 
