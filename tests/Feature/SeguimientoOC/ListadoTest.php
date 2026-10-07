@@ -88,3 +88,42 @@ test('el listado muestra solo las oc del area del usuario y busca por numero', f
         ->assertSee('ZZQ-OTRA-BUSQUEDA')
         ->assertDontSee('ZZQ-PROPIA');
 });
+
+test('un usuario con acceso ve el detalle de una oc de su area', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'numero_oc' => 'ZZQ-DETALLE']);
+
+    $this->actingAs(usuarioDeSeguimiento($area))
+        ->get(route('seguimientooc.ordenes-compra.show', $oc->id))
+        ->assertOk()
+        ->assertSee('ZZQ-DETALLE')
+        ->assertSee('Documentación y OK de las áreas');
+});
+
+test('un usuario no puede ver el detalle de una oc de otra area', function () {
+    $oc = OrdenCompra::factory()->create(['area_id' => Area::factory()->create()->id, 'numero_oc' => 'ZZQ-AJENA-DETALLE']);
+
+    $this->actingAs(usuarioDeSeguimiento(Area::factory()->create()))
+        ->get(route('seguimientooc.ordenes-compra.show', $oc->id))
+        ->assertNotFound();
+});
+
+test('un usuario sin acceso no puede ver el detalle de una oc', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->create(['area_id' => $area->id]);
+
+    $this->actingAs(usuarioDeSeguimiento($area, conAcceso: false))
+        ->get(route('seguimientooc.ordenes-compra.show', $oc->id))
+        ->assertForbidden();
+});
+
+test('el detalle de una oc de materiales oculta las secciones de servicios', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->material()->create(['area_id' => $area->id]);
+
+    $this->actingAs(usuarioDeSeguimiento($area))
+        ->get(route('seguimientooc.ordenes-compra.show', $oc->id))
+        ->assertOk()
+        ->assertSee('Póliza de anticipo financiero')
+        ->assertDontSee('Documentación y OK de las áreas');
+});

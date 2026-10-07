@@ -18,7 +18,7 @@ class OrdenCompraController extends Controller
     {
         return [
             'auth',
-            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index']),
+            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show']),
             new Middleware('permission:SeguimientoOC/OC/Crear', only: ['create', 'store']),
         ];
     }
@@ -71,6 +71,20 @@ class OrdenCompraController extends Controller
         $ordenCompra->asignarSedes($datos['sedes'] ?? []);
 
         return redirect()->route('seguimientooc.ordenes-compra.index')->with('info', 'Orden de compra cargada');
+    }
+
+    /**
+     * Detalle completo de una OC. Se busca entre las visibles para el usuario: la de otra área da 404.
+     * Cubierto por: un_usuario_no_puede_ver_el_detalle_de_una_oc_de_otra_area.
+     */
+    public function show(Request $request, int $ordenCompra): View
+    {
+        $ordenCompra = OrdenCompra::visiblesPara($request->user())->findOrFail($ordenCompra);
+
+        return view('seguimientooc.ordenes-compra.show', [
+            'oc' => $ordenCompra,
+            'sedes' => $ordenCompra->sedes(),
+        ]);
     }
 
     /**

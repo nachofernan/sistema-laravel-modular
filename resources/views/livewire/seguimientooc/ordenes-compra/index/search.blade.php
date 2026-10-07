@@ -50,7 +50,7 @@
                         @foreach ($ordenes as $oc)
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">{{ $oc->numero_oc ?? '—' }}</div>
+                                <a href="{{ route('seguimientooc.ordenes-compra.show', $oc->id) }}" class="text-sm font-medium text-gray-900 hover:text-blue-600 transition-colors">{{ $oc->numero_oc ?? 'Sin número' }}</a>
                                 <div class="text-xs text-gray-500">{{ ucfirst($oc->tipo ?? '') }}</div>
                             </td>
                             <td class="px-6 py-4 text-sm text-gray-900">

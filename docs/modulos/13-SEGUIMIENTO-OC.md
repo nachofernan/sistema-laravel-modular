@@ -49,7 +49,9 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 - [x] Ruta, controlador mínimo y entrada en `config/sidebar.php` (+ prefijo en `SidebarService`).
 - [x] Visibilidad por `area_id` del usuario y sus subáreas (`scopeVisiblesPara`).
 - [x] Listado (Blade + Livewire) con búsqueda por OC/proveedor y filtro por tipo.
-- [ ] **Formulario de alta** (ver requisitos abajo), edición y detalle.
+- [x] Formulario de alta con los datos básicos (`create`/`store`; exige que el usuario tenga área).
+- [x] Detalle completo (`show`; una OC de otra área da 404).
+- [ ] **Edición** (`edit`/`update`) con las opciones completas: fechas de obra, OK de cada área, pólizas.
 - [ ] Panel con alertas de vencimiento.
 - [ ] Mails de aviso (cola + `email_logs`).
 - [x] Seeder de ejemplo `SeguimientoOCEjemploSeeder` (90 OC falsas, solo desarrollo; ver abajo).
