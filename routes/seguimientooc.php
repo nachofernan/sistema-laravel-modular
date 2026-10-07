@@ -13,7 +13,9 @@ Route::prefix('seguimientooc')->name('seguimientooc.')->group(function () {
 
     Route::group(['middleware' => ['role:SeguimientoOC/Acceso', 'PasswordExpiryCheck']], function () {
 
-        Route::get('ordenes-compra', [OrdenCompraController::class, 'index'])->name('ordenes-compra.index');
+        Route::resource('ordenes-compra', OrdenCompraController::class)
+            ->only(['index', 'create', 'store'])
+            ->names('ordenes-compra');
 
     });
 

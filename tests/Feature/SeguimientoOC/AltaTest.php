@@ -1,0 +1,101 @@
+<?php
+
+use App\Models\SeguimientoOC\OrdenCompra;
+use App\Models\User;
+use App\Models\Usuarios\Area;
+use App\Models\Usuarios\Permission;
+use App\Models\Usuarios\Role;
+use App\Models\Usuarios\Sede;
+use Spatie\Permission\PermissionRegistrar;
+
+/**
+ * Usuario que entra al módulo (rol Acceso) y, si $puedeCrear, también puede cargar OC (rol Administrar).
+ * Los roles y permisos ya existen en la base de dev; firstOrCreate los reutiliza.
+ */
+function usuarioQueCargaOC(?Area $area, bool $puedeCrear = true): User
+{
+    $acceso = Role::firstOrCreate(['name' => 'SeguimientoOC/Acceso', 'guard_name' => 'web']);
+    $acceso->givePermissionTo(Permission::firstOrCreate(['name' => 'SeguimientoOC/OC/Ver', 'guard_name' => 'web']));
+
+    $user = User::factory()->create(['area_id' => $area?->id]);
+    $user->assignRole($acceso);
+
+    if ($puedeCrear) {
+        $administrar = Role::firstOrCreate(['name' => 'SeguimientoOC/OC/Administrar', 'guard_name' => 'web']);
+        $administrar->givePermissionTo(Permission::firstOrCreate(['name' => 'SeguimientoOC/OC/Crear', 'guard_name' => 'web']));
+        $user->assignRole($administrar);
+    }
+
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    return $user;
+}
+
+test('un usuario sin permiso de crear no puede cargar una oc', function () {
+    $this->actingAs(usuarioQueCargaOC(Area::factory()->create(), puedeCrear: false));
+
+    $this->get(route('seguimientooc.ordenes-compra.create'))->assertForbidden();
+    $this->post(route('seguimientooc.ordenes-compra.store'), ['numero_oc' => 'ZZQ-SIN-PERMISO'])->assertForbidden();
+
+    expect(OrdenCompra::where('numero_oc', 'ZZQ-SIN-PERMISO')->count())->toBe(0);
+});
+
+test('un usuario con permiso ve el formulario de alta', function () {
+    $this->actingAs(usuarioQueCargaOC(Area::factory()->create()))
+        ->get(route('seguimientooc.ordenes-compra.create'))
+        ->assertOk()
+        ->assertSee('Datos básicos');
+});
+
+test('una oc cargada queda en el area del usuario con sus sedes', function () {
+    $area = Area::factory()->create();
+    $user = usuarioQueCargaOC($area);
+    $sedes = Sede::factory()->count(2)->create();
+
+    $this->actingAs($user)
+        ->post(route('seguimientooc.ordenes-compra.store'), [
+            'numero_oc' => 'ZZQ-ALTA',
+            'tipo' => 'servicio',
+            'entrega_a_cargo_de' => 'baesa',
+            'fecha_oc_suscripta' => '2026-09-01',
+            'sedes' => $sedes->pluck('id')->all(),
+        ])
+        ->assertRedirect(route('seguimientooc.ordenes-compra.index'));
+
+    $oc = OrdenCompra::where('numero_oc', 'ZZQ-ALTA')->firstOrFail();
+
+    expect($oc->area_id)->toBe($area->id)
+        ->and($oc->user_id)->toBe($user->id)
+        ->and($oc->tipo)->toBe('servicio')
+        ->and($oc->fecha_oc_suscripta->format('Y-m-d'))->toBe('2026-09-01')
+        ->and($oc->sedes()->pluck('id')->sort()->values()->all())->toBe($sedes->pluck('id')->sort()->values()->all());
+});
+
+test('se puede cargar una oc sin ningun dato', function () {
+    $area = Area::factory()->create();
+
+    $this->actingAs(usuarioQueCargaOC($area))
+        ->post(route('seguimientooc.ordenes-compra.store'), [])
+        ->assertRedirect(route('seguimientooc.ordenes-compra.index'));
+
+    expect(OrdenCompra::where('area_id', $area->id)->count())->toBe(1);
+});
+
+test('un usuario sin area no puede cargar una oc', function () {
+    $this->actingAs(usuarioQueCargaOC(null));
+
+    $this->get(route('seguimientooc.ordenes-compra.create'))->assertForbidden();
+    $this->post(route('seguimientooc.ordenes-compra.store'), ['numero_oc' => 'ZZQ-SIN-AREA'])->assertForbidden();
+
+    expect(OrdenCompra::where('numero_oc', 'ZZQ-SIN-AREA')->count())->toBe(0);
+});
+
+test('un tipo invalido o un proveedor inexistente se rechazan', function () {
+    $area = Area::factory()->create();
+
+    $this->actingAs(usuarioQueCargaOC($area))
+        ->post(route('seguimientooc.ordenes-compra.store'), ['tipo' => 'otra-cosa', 'proveedor_id' => 999999999])
+        ->assertSessionHasErrors(['tipo', 'proveedor_id']);
+
+    expect(OrdenCompra::where('area_id', $area->id)->count())->toBe(0);
+});
