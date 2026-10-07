@@ -51,7 +51,13 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 - [x] Listado (Blade + Livewire) con búsqueda por OC/proveedor y filtro por tipo.
 - [x] Formulario de alta con los datos básicos (`create`/`store`; exige que el usuario tenga área).
 - [x] Detalle completo (`show`; una OC de otra área da 404).
-- [ ] **Edición** (`edit`/`update`) con las opciones completas: fechas de obra, OK de cada área, pólizas.
+- [x] Edición de la ficha principal en `/edit` (comparte el parcial `_formulario` con el alta).
+- [ ] **Historial de cambios**: tabla con user, OC, columna, antes y después. Se registra desde el modelo (observer), así
+      captura todo cambio sin importar de dónde venga. **Va antes que los modales** para que ya nazcan auditados.
+- [ ] **Modales por tarjeta** (un componente Livewire por tarjeta, decisión: A; no un modal que se transforme): fechas de
+      obra, OK de las áreas, póliza de adjudicación, póliza de reparo y un micromodal para la póliza de anticipo.
+- [ ] **Mensajes** por OC (tabla con user, OC y mensaje), que reemplaza al campo `observaciones` general. Ojo: el seeder de
+      ejemplo usa `observaciones` como marca; hay que moverla antes de quitar la columna.
 - [ ] Panel con alertas de vencimiento.
 - [ ] Mails de aviso (cola + `email_logs`).
 - [x] Seeder de ejemplo `SeguimientoOCEjemploSeeder` (90 OC falsas, solo desarrollo; ver abajo).
