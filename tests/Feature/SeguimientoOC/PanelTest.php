@@ -1,0 +1,166 @@
+<?php
+
+use App\Livewire\SeguimientoOC\OrdenesCompra\Index\Search;
+use App\Models\SeguimientoOC\OrdenCompra;
+use App\Models\User;
+use App\Models\Usuarios\Area;
+use App\Models\Usuarios\Permission;
+use App\Models\Usuarios\Role;
+use Livewire\Livewire;
+use Spatie\Permission\PermissionRegistrar;
+
+/** Usuario de solo lectura del área, con acceso al módulo. */
+function usuarioDelPanel(Area $area): User
+{
+    $acceso = Role::firstOrCreate(['name' => 'SeguimientoOC/Acceso', 'guard_name' => 'web']);
+    $acceso->givePermissionTo(Permission::firstOrCreate(['name' => 'SeguimientoOC/OC/Ver', 'guard_name' => 'web']));
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    $user = User::factory()->create(['area_id' => $area->id]);
+    $user->assignRole($acceso);
+
+    return $user;
+}
+
+/** Una OC de servicios activa, con los cinco OK necesarios y pendientes, que empieza dentro de $dias días. */
+function servicioQueEmpiezaEn(Area $area, int $dias, string $numero, array $extra = []): OrdenCompra
+{
+    return OrdenCompra::factory()->servicio()->create(array_merge([
+        'area_id' => $area->id,
+        'numero_oc' => $numero,
+        'tipo' => 'servicio',
+        'estado' => 'activa',
+        'fecha_inicio_obra' => now()->addDays($dias),
+        'fecha_fin_real_obra' => null,
+        'fecha_ok_rrhh' => null, 'requiere_ok_rrhh' => true,
+        'fecha_ok_seh' => null, 'requiere_ok_seh' => true,
+        'fecha_ok_ma' => null, 'requiere_ok_ma' => true,
+        'fecha_ok_tesoreria' => null, 'requiere_ok_tesoreria' => true,
+        'fecha_ok_legales' => null, 'requiere_ok_legales' => true,
+    ], $extra));
+}
+
+test('el panel muestra servicios por defecto y materiales con el toggle, nunca juntos', function () {
+    $area = Area::factory()->create();
+    servicioQueEmpiezaEn($area, 30, 'ZZQ-SERVICIO');
+    OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'numero_oc' => 'ZZQ-MATERIAL']);
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    Livewire::test(Search::class)
+        ->assertSet('tipo', 'servicio')
+        ->assertSee('ZZQ-SERVICIO')
+        ->assertDontSee('ZZQ-MATERIAL')
+        ->call('cambiarTipo', 'material')
+        ->assertSet('tipo', 'material')
+        ->assertSee('ZZQ-MATERIAL')
+        ->assertDontSee('ZZQ-SERVICIO');
+});
+
+test('el toggle ignora un tipo inexistente', function () {
+    $this->actingAs(usuarioDelPanel(Area::factory()->create()));
+
+    Livewire::test(Search::class)
+        ->call('cambiarTipo', 'otra-cosa')
+        ->assertSet('tipo', 'servicio');
+});
+
+test('el panel se puede abrir directo en materiales desde la url', function () {
+    $this->actingAs(usuarioDelPanel(Area::factory()->create()));
+
+    Livewire::withQueryParams(['tipo' => 'material'])
+        ->test(Search::class)
+        ->assertSet('tipo', 'material');
+});
+
+test('en servicios las oc en rojo van primero y despues las amarillas', function () {
+    $area = Area::factory()->create();
+    // Se crean en el orden inverso al que deberían salir.
+    servicioQueEmpiezaEn($area, 40, 'ZZQ-3-NORMAL');
+    servicioQueEmpiezaEn($area, 10, 'ZZQ-2-AMARILLO');
+    servicioQueEmpiezaEn($area, 2, 'ZZQ-1-ROJO');
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    Livewire::test(Search::class)->assertSeeInOrder(['ZZQ-1-ROJO', 'ZZQ-2-AMARILLO', 'ZZQ-3-NORMAL']);
+});
+
+test('el panel muestra en rojo que areas no contestaron', function () {
+    $area = Area::factory()->create();
+    servicioQueEmpiezaEn($area, 2, 'ZZQ-FALTAN', [
+        'fecha_ok_seh' => now()->subDays(5), 'fecha_ok_tesoreria' => now()->subDays(5), 'fecha_ok_legales' => now()->subDays(5),
+    ]);
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    Livewire::test(Search::class)
+        ->assertSee('Falta el OK de: RRHH, Medio Ambiente')
+        ->assertSeeHtml('bg-red-50')                      // la fila
+        ->assertSeeHtml('bg-red-100 text-red-800')        // los chips de lo que falta
+        ->assertSeeHtml('bg-green-100 text-green-800');   // los que ya contestaron
+});
+
+test('en amarillo se pinta distinto y una oc sin alerta no avisa nada', function () {
+    $area = Area::factory()->create();
+    servicioQueEmpiezaEn($area, 12, 'ZZQ-AMARILLA');
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    Livewire::test(Search::class)
+        ->assertSee('Falta el OK de:')
+        ->assertSeeHtml('bg-yellow-50')
+        ->assertDontSeeHtml('bg-red-50');
+
+    OrdenCompra::where('numero_oc', 'ZZQ-AMARILLA')->update(['fecha_inicio_obra' => now()->addDays(60)]);
+
+    Livewire::test(Search::class)
+        ->assertSee('ZZQ-AMARILLA')
+        ->assertDontSee('Falta el OK de:')
+        ->assertDontSeeHtml('bg-yellow-50');
+});
+
+test('el resumen cuenta las oc en rojo y en amarillo del usuario', function () {
+    $area = Area::factory()->create();
+    servicioQueEmpiezaEn($area, 1, 'ZZQ-R1');
+    servicioQueEmpiezaEn($area, 3, 'ZZQ-R2');
+    servicioQueEmpiezaEn($area, 8, 'ZZQ-A1');
+    servicioQueEmpiezaEn($area, 90, 'ZZQ-N1');
+    // De otra área: no cuenta.
+    servicioQueEmpiezaEn(Area::factory()->create(), 1, 'ZZQ-AJENA');
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    Livewire::test(Search::class)
+        ->assertSee('2 en rojo')
+        ->assertSee('1 en amarillo');
+});
+
+test('las archivadas no generan alerta ni resumen', function () {
+    $area = Area::factory()->create();
+    servicioQueEmpiezaEn($area, 1, 'ZZQ-ARCHIVADA', ['estado' => 'archivada']);
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    Livewire::test(Search::class)
+        ->set('estado', 'archivada')
+        ->assertSee('ZZQ-ARCHIVADA')
+        ->assertDontSee('en rojo')
+        ->assertDontSee('Falta el OK de:')
+        ->assertDontSeeHtml('bg-red-50');
+});
+
+test('la pestaña de materiales tiene sus propias columnas y no muestra alertas', function () {
+    $area = Area::factory()->create();
+    OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'numero_oc' => 'ZZQ-MAT', 'poliza_anticipo' => true, 'entrega_a_cargo_de' => 'baesa']);
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    Livewire::test(Search::class)
+        ->call('cambiarTipo', 'material')
+        ->assertSee('Póliza de anticipo')
+        ->assertSee('Entrega a cargo de')
+        ->assertSee('BAESA')
+        ->assertDontSee('Inicio de obra')
+        ->assertDontSee('OK de las áreas')
+        ->assertDontSee('en rojo');
+});

@@ -67,7 +67,7 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
       1. [x] Ficha: mail de contacto del proveedor (a mano), número de legajo electrónico y **tipo obligatorio** (hecho).
       2. [x] «Se necesita» por cada OK de área (algunas OC no necesitan Tesorería o Legales). Por defecto **los cinco marcados**; se desmarcan en el modal de OK (hecho).
       3. [x] Lógica de alerta (hecho): `OrdenCompra::alerta()` compara el inicio de obra con los OK pendientes; los umbrales viven en `ALERTA_AMARILLO_DIAS` (15) y `ALERTA_ROJO_DIAS` (3). `scopeOrdenadasPorUrgencia` repite la regla en SQL para ordenar y paginar; un test verifica que ambas coincidan.
-      4. El listado pasa a ser el panel: toggle Servicios / Materiales (no se ven juntos) y colores de alerta.
+      4. [x] El listado es el panel (hecho): toggle Servicios / Materiales (nunca juntos), columnas propias de cada tipo, en servicios las OC en rojo y amarillo van primero, la fila y los OK pendientes se pintan, el texto dice qué áreas no contestaron y un resumen cuenta cuántas hay en rojo y en amarillo.
       5. PDF opcional adjunto a cada OK de área (los mails de cada área).
       6. [x] **Estado Activa / Archivada** (hecho): se archiva y reactiva a mano desde el detalle (quien puede editar); **una archivada se puede seguir editando, por ahora**; el listado muestra solo las activas, con un selector para ver las archivadas; queda en el historial. Una archivada no genera alerta.
       7. *(Después)* **Disparar un correo desde cada OK**, escribiendo el mail a mano: pide la documentación de la OC X (con su fecha) para

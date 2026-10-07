@@ -8,20 +8,25 @@ use App\Models\Usuarios\Sede;
 use Livewire\Component;
 use Livewire\WithPagination;
 
+/**
+ * El listado de OC, que además es el panel: se ve un tipo por vez (servicios o materiales) y, en servicios, las OC con
+ * alerta salen primero y con color. Por defecto solo las activas.
+ */
 class Search extends Component
 {
     use WithPagination;
 
     public $search = '';
 
-    public $tipo_filter = '';
+    /** 'servicio' o 'material': nunca se ven juntos. */
+    public $tipo = 'servicio';
 
     /** Por defecto solo se ven las activas; las archivadas se piden a propósito. */
     public $estado = 'activa';
 
     protected $queryString = [
         'search' => ['except' => ''],
-        'tipo_filter' => ['except' => ''],
+        'tipo' => ['except' => 'servicio'],
         'estado' => ['except' => 'activa'],
     ];
 
@@ -35,19 +40,22 @@ class Search extends Component
         $this->resetPage();
     }
 
-    public function updatingTipoFilter()
+    public function updatingEstado()
     {
         $this->resetPage();
     }
 
-    public function updatingEstado()
+    public function cambiarTipo(string $tipo): void
     {
+        $this->tipo = $tipo === 'material' ? 'material' : 'servicio';
         $this->resetPage();
     }
 
     public function render()
     {
         $this->authorize('SeguimientoOC/OC/Ver');
+
+        $esServicio = $this->tipo !== 'material';
 
         $ordenes = OrdenCompra::query()
             ->visiblesPara(auth()->user())
@@ -63,17 +71,43 @@ class Search extends Component
                         ->orWhereIn('proveedor_id', $proveedorIds);
                 });
             })
-            ->when($this->tipo_filter, fn ($query) => $query->where('tipo', $this->tipo_filter))
+            ->where('tipo', $esServicio ? 'servicio' : 'material')
             ->where('estado', $this->estado === 'archivada' ? 'archivada' : 'activa')
             ->with('ordenCompraSedes')
-            ->orderByDesc('fecha_oc_suscripta')
-            ->orderByDesc('id')
+            ->when(
+                $esServicio,
+                fn ($query) => $query->ordenadasPorUrgencia(),
+                fn ($query) => $query->orderByDesc('fecha_oc_suscripta')->orderByDesc('id'),
+            )
             ->paginate(15);
 
         // Una consulta por tabla externa para toda la página (evita una consulta por fila).
         $proveedores = Proveedor::whereIn('id', $ordenes->pluck('proveedor_id')->filter())->get()->keyBy('id');
         $sedes = Sede::whereIn('id', $ordenes->pluck('ordenCompraSedes')->flatten()->pluck('sede_id'))->get()->keyBy('id');
 
-        return view('livewire.seguimientooc.ordenes-compra.index.search', compact('ordenes', 'proveedores', 'sedes'));
+        return view('livewire.seguimientooc.ordenes-compra.index.search', [
+            'ordenes' => $ordenes,
+            'proveedores' => $proveedores,
+            'sedes' => $sedes,
+            'esServicio' => $esServicio,
+            'resumen' => $esServicio && $this->estado !== 'archivada' ? $this->resumenDeAlertas() : null,
+        ]);
+    }
+
+    /**
+     * Cuántas OC de servicios activas están hoy en rojo y en amarillo (todas las del usuario, no solo la página).
+     */
+    private function resumenDeAlertas(): array
+    {
+        $porNivel = OrdenCompra::query()
+            ->visiblesPara(auth()->user())
+            ->where('tipo', 'servicio')
+            ->where('estado', 'activa')
+            ->whereNull('fecha_fin_real_obra')
+            ->whereDate('fecha_inicio_obra', '<=', now()->addDays(OrdenCompra::ALERTA_AMARILLO_DIAS)->toDateString())
+            ->get()
+            ->countBy(fn (OrdenCompra $oc) => $oc->alerta());
+
+        return ['rojo' => $porNivel['rojo'] ?? 0, 'amarillo' => $porNivel['amarillo'] ?? 0];
     }
 }

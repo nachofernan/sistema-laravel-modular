@@ -14,7 +14,8 @@ class OrdenCompraFactory extends Factory
     {
         return [
             'numero_oc' => '45'.$this->faker->numerify('########'),
-            'tipo' => $this->faker->randomElement(['servicio', 'material']),
+            // Servicio por defecto (es lo que muestra el listado al entrar); los materiales, con ->material().
+            'tipo' => 'servicio',
             'entrega_a_cargo_de' => $this->faker->randomElement(['proveedor', 'baesa']),
             'fecha_oc_suscripta' => $this->faker->date(),
         ];

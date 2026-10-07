@@ -43,7 +43,7 @@
             <dl class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
                 <div><dt class="text-gray-500">Número de OC</dt><dd class="font-medium text-gray-900">{{ $oc->numero_oc ?? '—' }}</dd></div>
                 <div><dt class="text-gray-500">Tipo</dt><dd class="font-medium text-gray-900">{{ $oc->tipo ? ucfirst($oc->tipo) : '—' }}</dd></div>
-                <div><dt class="text-gray-500">Entrega a cargo de</dt><dd class="font-medium text-gray-900">{{ $oc->entrega_a_cargo_de ? ucfirst($oc->entrega_a_cargo_de) : '—' }}</dd></div>
+                <div><dt class="text-gray-500">Entrega a cargo de</dt><dd class="font-medium text-gray-900">{{ ['proveedor' => 'Proveedor', 'baesa' => 'BAESA'][$oc->entrega_a_cargo_de] ?? '—' }}</dd></div>
                 <div class="md:col-span-2"><dt class="text-gray-500">Proveedor</dt><dd class="font-medium text-gray-900">{{ $oc->proveedor?->razonsocial ?? '—' }}</dd></div>
                 <div><dt class="text-gray-500">Contacto del proveedor</dt><dd class="font-medium text-gray-900">
                     @if ($oc->proveedor_contacto_email)
