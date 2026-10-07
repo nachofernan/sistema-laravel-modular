@@ -269,6 +269,15 @@ return [
         ],
 
         // Módulos de enlace directo
+        'seguimientooc' => [
+            'name' => 'Seguimiento OC',
+            'type' => 'link',
+            'permission_check' => ['SeguimientoOC/OC/Ver'],
+            'route' => 'seguimientooc.ordenes-compra.index',
+            'active_when' => 'seguimientooc.*',
+            'order' => 57,
+        ],
+
         'tickets' => [
             'name' => 'Tickets',
             'type' => 'link',

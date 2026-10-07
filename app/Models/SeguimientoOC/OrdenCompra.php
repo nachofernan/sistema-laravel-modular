@@ -6,6 +6,7 @@ use App\Models\Proveedores\Proveedor;
 use App\Models\User;
 use App\Models\Usuarios\Area;
 use App\Models\Usuarios\Sede;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -87,6 +88,17 @@ class OrdenCompra extends Model
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class);
+    }
+
+    /**
+     * Limita a las OC del área del usuario y de sus subáreas. Un usuario sin área no ve ninguna.
+     * Cubierto por: un_usuario_ve_solo_las_oc_de_su_area_y_subareas.
+     */
+    public function scopeVisiblesPara(Builder $query, User $user): Builder
+    {
+        $areaIds = $user->area ? [$user->area->id, ...$user->area->descendantIds()] : [];
+
+        return $query->whereIn('area_id', $areaIds);
     }
 
     public function ordenCompraSedes(): HasMany

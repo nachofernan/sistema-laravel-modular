@@ -163,6 +163,7 @@ class SidebarService
             'adminip.' => 'adminip',
             'automotores.' => 'automotores',
             'despacho.' => 'despacho',
+            'seguimientooc.' => 'seguimientooc',
             'home.' => 'plataforma',
             'home' => 'plataforma',
             'titobot' => 'plataforma',
