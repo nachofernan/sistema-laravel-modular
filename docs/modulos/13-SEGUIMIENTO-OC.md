@@ -64,11 +64,16 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
       Sube, reemplaza y quita quien puede editar; lo ve quien puede ver la OC (la descarga pasa por el controlador y chequea área).
       Subir o quitar queda en el historial. El disco es público, igual que el de los demás módulos (decisión: red interna, el original está en el legajo).
 - [ ] **Cambios pedidos por Producción (2026-10-07)**, en este orden (un commit por etapa; detalle en la sección de abajo):
-      1. Ficha: mail de contacto del proveedor (a mano) y número de legajo electrónico.
-      2. «Se necesita» por cada OK de área (algunas OC no necesitan Tesorería o Legales).
+      1. [x] Ficha: mail de contacto del proveedor (a mano), número de legajo electrónico y **tipo obligatorio** (hecho).
+      2. «Se necesita» por cada OK de área (algunas OC no necesitan Tesorería o Legales). Por defecto, **los cinco marcados**.
       3. Lógica de alerta: inicio de obra vs. OK pendientes (amarillo a 15 días, rojo a 3).
       4. El listado pasa a ser el panel: toggle Servicios / Materiales (no se ven juntos) y colores de alerta.
       5. PDF opcional adjunto a cada OK de área (los mails de cada área).
+      6. **Estado Activa / Archivada** de la OC (ver preguntas abiertas). Afecta al listado y a la alerta.
+      7. *(Después)* **Disparar un correo desde cada OK**, escribiendo el mail a mano: pide la documentación de la OC X (con su fecha) para
+         poder continuar. Es una acción manual de una persona, no un aviso automático. Al armarlo, que pase por la cola y `email_logs`
+         como el resto del sistema (axioma 5).
+      8. *(Después)* Alertas de pólizas y de fin de obra. Producción mencionó un aviso a los **365 días**; se define cuando se retome.
 - [x] ~~Mails de aviso (cola + `email_logs`)~~ — **descartado**: Producción no quiere avisos por mail.
 - [x] ~~Panel de alertas como pantalla aparte~~ — **reemplazado**: el listado (`index`) es el panel.
 - [x] Seeder de ejemplo `SeguimientoOCEjemploSeeder` (90 OC falsas, solo desarrollo; ver abajo).
@@ -101,14 +106,19 @@ Salieron de hablar con Producción después de ver la hoja `13-SEGUIMIENTO-OC-CO
 - Panel → el componente `Search` del listado cambia (toggle, columnas distintas por pestaña, colores y orden por urgencia).
 - El tipo de la OC pasa a ser clave: con el toggle, una OC sin tipo no aparecería en ninguna pestaña (ver pregunta abierta).
 
-**Preguntas abiertas** (con lo que se asume si no se dice otra cosa)
-1. **OC sin tipo.** *A (propuesta):* el tipo pasa a ser obligatorio al cargar o editar, la única excepción a «nada es obligatorio». *B:* una
-   tercera pestaña «Sin tipo». Las OC viejas sin tipo se verían en esa pestaña en cualquier caso.
-2. **Valor por defecto de «se necesita».** *A (propuesta):* los cinco marcados, y se desmarca el que no aplica (peor es que se pase por alto un
-   OK necesario). *B:* RRHH, Seguridad e Higiene y Medio Ambiente marcados; Tesorería y Legales no.
-3. **Se asume** que las «áreas externas» son los cinco OK actuales, que el panel ordena por urgencia (rojo, amarillo, el resto, y dentro de
-   cada grupo por inicio de obra) y que el contacto del proveedor es solo un mail.
-4. **Se asume** que una OC con fin de obra real cargado, o sin fecha de inicio, **no genera alerta** (no se avisa por datos vacíos).
+**Decidido** (2026-10-07)
+- **El tipo es obligatorio** (servicio o material, siempre es uno de los dos). Es la única excepción a «nada es obligatorio».
+- **«Se necesita» arranca marcado en los cinco OK**; si no aplica, se desmarca.
+- Las «áreas externas» son los cinco OK actuales; el panel ordena por urgencia (rojo, amarillo, el resto, y dentro de cada grupo por inicio de obra).
+- El contacto del proveedor es solo un mail. Una OC **sin fecha de inicio de obra no genera alerta** (no se avisa por datos vacíos); tampoco la que
+  ya tiene fin de obra real cargado.
+- Las alertas de pólizas y de fin de obra quedan afuera por ahora (Producción habló de un aviso a los 365 días; se ve más adelante).
+
+**Preguntas abiertas: estado Activa / Archivada**
+1. **¿Se archiva a mano o solo?** *Propuesta:* a mano, con un botón «Archivar» / «Reactivar» en el detalle para quien puede editar.
+2. **¿Una OC archivada se puede seguir editando?** *Propuesta:* queda en solo lectura (sin modales ni edición); para tocarla hay que reactivarla.
+3. **¿Cómo se ven las archivadas?** *Propuesta:* el listado muestra solo las **activas**, con un filtro para ver las archivadas. Una archivada no genera alerta.
+4. Toda OC nueva nace **Activa**. Archivar y reactivar quedan en el historial.
 
 ## Formulario de carga (requisitos)
 

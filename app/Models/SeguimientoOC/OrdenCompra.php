@@ -28,10 +28,12 @@ class OrdenCompra extends Model implements HasMedia
 
     protected $fillable = [
         'numero_oc',
+        'legajo_electronico',
         'tipo',
         'area_id',
         'user_id',
         'proveedor_id',
+        'proveedor_contacto_email',
         'entrega_a_cargo_de',
         'fecha_oc_suscripta',
         'fecha_inicio_obra',

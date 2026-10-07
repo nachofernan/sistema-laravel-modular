@@ -27,6 +27,14 @@
                 <div><dt class="text-gray-500">Tipo</dt><dd class="font-medium text-gray-900">{{ $oc->tipo ? ucfirst($oc->tipo) : '—' }}</dd></div>
                 <div><dt class="text-gray-500">Entrega a cargo de</dt><dd class="font-medium text-gray-900">{{ $oc->entrega_a_cargo_de ? ucfirst($oc->entrega_a_cargo_de) : '—' }}</dd></div>
                 <div class="md:col-span-2"><dt class="text-gray-500">Proveedor</dt><dd class="font-medium text-gray-900">{{ $oc->proveedor?->razonsocial ?? '—' }}</dd></div>
+                <div><dt class="text-gray-500">Contacto del proveedor</dt><dd class="font-medium text-gray-900">
+                    @if ($oc->proveedor_contacto_email)
+                        <a href="mailto:{{ $oc->proveedor_contacto_email }}" class="text-blue-600 hover:text-blue-800">{{ $oc->proveedor_contacto_email }}</a>
+                    @else
+                        —
+                    @endif
+                </dd></div>
+                <div><dt class="text-gray-500">Legajo electrónico</dt><dd class="font-medium text-gray-900">{{ $oc->legajo_electronico ?? '—' }}</dd></div>
                 <div><dt class="text-gray-500">OC suscripta</dt><dd class="font-medium text-gray-900">{{ $fecha($oc->fecha_oc_suscripta) }}</dd></div>
                 <div><dt class="text-gray-500">Sedes</dt><dd class="font-medium text-gray-900">{{ $sedes->pluck('nombre')->implode(', ') ?: '—' }}</dd></div>
                 <div><dt class="text-gray-500">Área</dt><dd class="font-medium text-gray-900">{{ $oc->area?->nombre ?? '—' }}</dd></div>

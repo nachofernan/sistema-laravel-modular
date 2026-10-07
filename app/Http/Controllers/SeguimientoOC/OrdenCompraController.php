@@ -127,8 +127,11 @@ class OrdenCompraController extends Controller
     {
         return [
             'numero_oc' => 'nullable|string|max:50',
-            'tipo' => 'nullable|in:servicio,material',
+            'legajo_electronico' => 'nullable|string|max:50',
+            // El tipo es lo único obligatorio: el listado se separa por tipo y una OC sin tipo no aparecería en ninguna pestaña.
+            'tipo' => 'required|in:servicio,material',
             'proveedor_id' => ['nullable', 'integer', Rule::exists(Proveedor::class, 'id')],
+            'proveedor_contacto_email' => 'nullable|email|max:255',
             'entrega_a_cargo_de' => 'nullable|in:proveedor,baesa',
             'fecha_oc_suscripta' => 'nullable|date',
             'observaciones' => 'nullable|string|max:2000',

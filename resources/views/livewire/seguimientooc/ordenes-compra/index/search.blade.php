@@ -8,7 +8,7 @@
                        wire:model.live.debounce.300ms="search"
                        id="search"
                        class="block w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                       placeholder="Número de OC o proveedor...">
+                       placeholder="Número de OC, legajo o proveedor...">
             </div>
             <div>
                 <label for="tipo_filter" class="block text-sm font-medium text-gray-700 mb-2">Tipo</label>

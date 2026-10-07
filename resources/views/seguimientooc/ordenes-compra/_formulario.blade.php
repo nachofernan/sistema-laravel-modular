@@ -11,10 +11,10 @@
     </div>
 
     <div>
-        <label for="tipo" class="block text-sm font-medium text-gray-700 mb-2">Tipo</label>
-        <select name="tipo" id="tipo"
+        <label for="tipo" class="block text-sm font-medium text-gray-700 mb-2">Tipo *</label>
+        <select name="tipo" id="tipo" required
                 class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('tipo') border-red-500 @enderror">
-            <option value="">Sin definir</option>
+            <option value="">Elegí un tipo</option>
             <option value="servicio" @selected(old('tipo', $oc?->tipo) === 'servicio')>Servicio</option>
             <option value="material" @selected(old('tipo', $oc?->tipo) === 'material')>Material</option>
         </select>
@@ -31,6 +31,21 @@
             @endforeach
         </select>
         @error('proveedor_id') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+    </div>
+
+    <div>
+        <label for="proveedor_contacto_email" class="block text-sm font-medium text-gray-700 mb-2">Mail de contacto del proveedor</label>
+        <input type="email" name="proveedor_contacto_email" id="proveedor_contacto_email" value="{{ old('proveedor_contacto_email', $oc?->proveedor_contacto_email) }}" maxlength="255"
+               class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('proveedor_contacto_email') border-red-500 @enderror">
+        <p class="mt-1 text-xs text-gray-500">Puede ser un contacto distinto del registrado en Proveedores.</p>
+        @error('proveedor_contacto_email') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+    </div>
+
+    <div>
+        <label for="legajo_electronico" class="block text-sm font-medium text-gray-700 mb-2">Número de legajo electrónico</label>
+        <input type="text" name="legajo_electronico" id="legajo_electronico" value="{{ old('legajo_electronico', $oc?->legajo_electronico) }}" maxlength="50"
+               class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('legajo_electronico') border-red-500 @enderror">
+        @error('legajo_electronico') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
     </div>
 
     <div>

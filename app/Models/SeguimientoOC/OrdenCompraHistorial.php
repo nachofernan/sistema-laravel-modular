@@ -28,6 +28,8 @@ class OrdenCompraHistorial extends Model
     /** Nombre legible de cada columna, para mostrar el historial. */
     public const ETIQUETAS = [
         'numero_oc' => 'Número de OC',
+        'legajo_electronico' => 'Legajo electrónico',
+        'proveedor_contacto_email' => 'Mail de contacto del proveedor',
         'tipo' => 'Tipo',
         'area_id' => 'Área',
         'user_id' => 'Cargada por',

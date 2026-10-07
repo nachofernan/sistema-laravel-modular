@@ -94,21 +94,55 @@ test('editar la ficha actualiza los datos y las sedes sin cambiar el area', func
         ->and($oc->sedes()->pluck('id')->all())->toBe([$sedes[1]->id]);
 });
 
-test('al editar se pueden vaciar los datos de la ficha', function () {
+test('al editar se pueden vaciar los datos de la ficha menos el tipo', function () {
     $area = Area::factory()->create();
-    $oc = OrdenCompra::factory()->create(['area_id' => $area->id, 'numero_oc' => 'ZZQ-A-VACIAR', 'tipo' => 'servicio']);
+    $oc = OrdenCompra::factory()->create(['area_id' => $area->id, 'numero_oc' => 'ZZQ-A-VACIAR', 'tipo' => 'servicio', 'legajo_electronico' => 'LE-1/26', 'proveedor_contacto_email' => 'a@b.com']);
     $oc->asignarSedes([Sede::factory()->create()->id]);
 
     $this->actingAs(usuarioQueEditaOC($area))
-        ->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['numero_oc' => '', 'tipo' => '', 'fecha_oc_suscripta' => ''])
+        ->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['numero_oc' => '', 'tipo' => 'servicio', 'fecha_oc_suscripta' => '', 'legajo_electronico' => '', 'proveedor_contacto_email' => ''])
         ->assertRedirect();
 
     $oc = $oc->fresh();
 
     expect($oc->numero_oc)->toBeNull()
-        ->and($oc->tipo)->toBeNull()
+        ->and($oc->tipo)->toBe('servicio')
         ->and($oc->fecha_oc_suscripta)->toBeNull()
+        ->and($oc->legajo_electronico)->toBeNull()
+        ->and($oc->proveedor_contacto_email)->toBeNull()
         ->and($oc->sedes())->toHaveCount(0);
+});
+
+test('al editar el tipo no se puede dejar vacio', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->create(['area_id' => $area->id, 'tipo' => 'material']);
+
+    $this->actingAs(usuarioQueEditaOC($area))
+        ->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['tipo' => ''])
+        ->assertSessionHasErrors(['tipo']);
+
+    expect($oc->fresh()->tipo)->toBe('material');
+});
+
+test('el legajo y el mail de contacto se editan desde la ficha y se ven en datos generales', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->create(['area_id' => $area->id, 'legajo_electronico' => null, 'proveedor_contacto_email' => null]);
+
+    $this->actingAs(usuarioQueEditaOC($area))
+        ->put(route('seguimientooc.ordenes-compra.update', $oc->id), [
+            'tipo' => $oc->tipo,
+            'legajo_electronico' => 'LE-777/26',
+            'proveedor_contacto_email' => 'zzq.tecnico@proveedor.com.ar',
+        ])
+        ->assertRedirect();
+
+    $this->get(route('seguimientooc.ordenes-compra.show', $oc->id))
+        ->assertOk()
+        ->assertSee('Legajo electrónico')
+        ->assertSee('LE-777/26')
+        ->assertSee('mailto:zzq.tecnico@proveedor.com.ar', false)
+        ->assertSee('Mail de contacto del proveedor:')
+        ->assertSee('Legajo electrónico:');
 });
 
 test('las observaciones se editan desde la ficha, se ven en datos generales y quedan en el historial', function () {
@@ -116,7 +150,7 @@ test('las observaciones se editan desde la ficha, se ven en datos generales y qu
     $oc = OrdenCompra::factory()->create(['area_id' => $area->id, 'observaciones' => 'ZZQ descripción vieja']);
 
     $this->actingAs(usuarioQueEditaOC($area))
-        ->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['observaciones' => 'ZZQ descripción nueva'])
+        ->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['tipo' => $oc->tipo, 'observaciones' => 'ZZQ descripción nueva'])
         ->assertRedirect();
 
     expect($oc->fresh()->observaciones)->toBe('ZZQ descripción nueva');

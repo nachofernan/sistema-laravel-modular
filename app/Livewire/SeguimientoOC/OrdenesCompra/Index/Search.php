@@ -50,6 +50,7 @@ class Search extends Component
 
                 $query->where(function ($q) use ($proveedorIds) {
                     $q->where('numero_oc', 'like', '%'.$this->search.'%')
+                        ->orWhere('legajo_electronico', 'like', '%'.$this->search.'%')
                         ->orWhereIn('proveedor_id', $proveedorIds);
                 });
             })

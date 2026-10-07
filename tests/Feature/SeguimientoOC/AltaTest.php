@@ -71,14 +71,52 @@ test('una oc cargada queda en el area del usuario con sus sedes', function () {
         ->and($oc->sedes()->pluck('id')->sort()->values()->all())->toBe($sedes->pluck('id')->sort()->values()->all());
 });
 
-test('se puede cargar una oc sin ningun dato', function () {
+test('se puede cargar una oc con solo el tipo', function () {
     $area = Area::factory()->create();
 
     $this->actingAs(usuarioQueCargaOC($area))
-        ->post(route('seguimientooc.ordenes-compra.store'), [])
+        ->post(route('seguimientooc.ordenes-compra.store'), ['tipo' => 'material'])
         ->assertRedirect(route('seguimientooc.ordenes-compra.index'));
 
     expect(OrdenCompra::where('area_id', $area->id)->count())->toBe(1);
+});
+
+test('el tipo es obligatorio al cargar una oc', function () {
+    $area = Area::factory()->create();
+
+    $this->actingAs(usuarioQueCargaOC($area))
+        ->post(route('seguimientooc.ordenes-compra.store'), ['numero_oc' => 'ZZQ-SIN-TIPO'])
+        ->assertSessionHasErrors(['tipo']);
+
+    expect(OrdenCompra::where('numero_oc', 'ZZQ-SIN-TIPO')->count())->toBe(0);
+});
+
+test('al cargar una oc se guardan el legajo electronico y el mail de contacto del proveedor', function () {
+    $area = Area::factory()->create();
+
+    $this->actingAs(usuarioQueCargaOC($area))
+        ->post(route('seguimientooc.ordenes-compra.store'), [
+            'numero_oc' => 'ZZQ-CONTACTO',
+            'tipo' => 'servicio',
+            'legajo_electronico' => 'LE-1234/26',
+            'proveedor_contacto_email' => 'tecnico@proveedor.com.ar',
+        ])
+        ->assertRedirect();
+
+    $oc = OrdenCompra::where('numero_oc', 'ZZQ-CONTACTO')->firstOrFail();
+
+    expect($oc->legajo_electronico)->toBe('LE-1234/26')
+        ->and($oc->proveedor_contacto_email)->toBe('tecnico@proveedor.com.ar');
+});
+
+test('un mail de contacto invalido se rechaza', function () {
+    $area = Area::factory()->create();
+
+    $this->actingAs(usuarioQueCargaOC($area))
+        ->post(route('seguimientooc.ordenes-compra.store'), ['numero_oc' => 'ZZQ-MAIL-MAL', 'tipo' => 'servicio', 'proveedor_contacto_email' => 'no-es-un-mail'])
+        ->assertSessionHasErrors(['proveedor_contacto_email']);
+
+    expect(OrdenCompra::where('numero_oc', 'ZZQ-MAIL-MAL')->count())->toBe(0);
 });
 
 test('un usuario sin area no puede cargar una oc', function () {
@@ -104,7 +142,7 @@ test('al cargar una oc se guarda su descripcion en observaciones', function () {
     $area = Area::factory()->create();
 
     $this->actingAs(usuarioQueCargaOC($area))
-        ->post(route('seguimientooc.ordenes-compra.store'), ['numero_oc' => 'ZZQ-DESCRIPCION', 'observaciones' => 'Reparación de la bomba 3'])
+        ->post(route('seguimientooc.ordenes-compra.store'), ['numero_oc' => 'ZZQ-DESCRIPCION', 'tipo' => 'servicio', 'observaciones' => 'Reparación de la bomba 3'])
         ->assertRedirect();
 
     expect(OrdenCompra::where('numero_oc', 'ZZQ-DESCRIPCION')->value('observaciones'))->toBe('Reparación de la bomba 3');

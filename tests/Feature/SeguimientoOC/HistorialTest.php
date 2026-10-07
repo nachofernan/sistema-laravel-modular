@@ -114,7 +114,7 @@ test('editar la ficha desde la pantalla queda en el historial a nombre del usuar
     $user->assignRole([$acceso, $admin]);
 
     $this->actingAs($user)
-        ->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['numero_oc' => 'ZZQ-PANTALLA-2'])
+        ->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['numero_oc' => 'ZZQ-PANTALLA-2', 'tipo' => $oc->tipo])
         ->assertRedirect();
 
     $this->get(route('seguimientooc.ordenes-compra.show', $oc->id))
