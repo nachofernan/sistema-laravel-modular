@@ -359,3 +359,29 @@ y los mensajes tienen que poder ser charla. Un componente por tarjeta evita un m
 **Se descartó:** Un solo modal genérico para todas las tarjetas (concentra reglas de todas las secciones en un lugar); registrar
 la creación en el historial (ya está en la fecha de carga y en quién la cargó); permitir editar o borrar mensajes (se puede
 revisar más adelante).
+
+---
+
+## 2026-10-07 — Seguimiento de OC: un solo PDF por OC, en un disco público como el resto de los módulos
+
+**Decisión:** Cada OC tiene como máximo un PDF (Spatie MediaLibrary, colección `archivo`, disco `seguimientooc`), solo PDF y hasta
+10 MB. Subir uno nuevo reemplaza al anterior y subir o quitar queda en el historial. Sube, reemplaza y quita quien tiene
+`SeguimientoOC/OC/Editar`; lo ve quien puede ver la OC (su área o subáreas). La descarga pasa por el controlador, que chequea permiso y
+área. El disco es **público** (`storage/app/public/seguimientooc`), el mismo patrón que los demás módulos.
+
+**Motivo:** El módulo es una referencia para ordenar otras cosas, el original de cada OC vive en el legajo, y el sistema corre en una
+red interna. No se justifica un disco privado distinto al resto.
+
+**Límite conocido:** con un disco público, quien conozca la URL exacta del archivo en `/storage/seguimientooc/...` lo puede abrir sin
+pasar por el chequeo de área. El chequeo solo rige cuando se baja desde la pantalla. Se acepta por lo anterior.
+
+**Se descartó:** un disco privado fuera de la carpeta pública (más seguro, pero se aparta del patrón del proyecto); varios archivos por
+OC (los archivos "de verdad" están en el legajo).
+
+**Observaciones de testing (no son del módulo):**
+- `App\Models\Media::getConnectionName()` hace `DB::purge('mysql')` en cada uso. Eso descarta la transacción de `DatabaseTransactions`, así
+  que **los tests que suben archivos dejan filas sueltas en la tabla `media`** (los de Documentos dejan unas 30 por corrida). Agregar `mysql`
+  a `$connectionsToTransact` no lo arregla. El módulo lo resuelve borrando a mano sus filas en `ArchivoTest` (`afterEach`). Queda pendiente
+  decidir qué hacer con el `purge` y con los tests de Documentos.
+- `UserFactory` genera `legajo` y `email` únicos al azar; con muchos usuarios en la base de desarrollo, una colisión ocasional hace fallar un test
+  de forma intermitente.

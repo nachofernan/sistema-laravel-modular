@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class OrdenCompraController extends Controller
 {
@@ -18,7 +19,7 @@ class OrdenCompraController extends Controller
     {
         return [
             'auth',
-            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show']),
+            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show', 'archivo']),
             new Middleware('permission:SeguimientoOC/OC/Crear', only: ['create', 'store']),
             new Middleware('permission:SeguimientoOC/OC/Editar', only: ['edit', 'update']),
         ];
@@ -75,6 +76,20 @@ class OrdenCompraController extends Controller
             'oc' => $ordenCompra,
             'sedes' => $ordenCompra->sedes(),
         ]);
+    }
+
+    /**
+     * Muestra el PDF de la OC en el navegador. Pasa por acá (y no por la URL del disco) para chequear permiso y área:
+     * la OC de otra área, o una sin PDF, da 404. Cubierto por: el_pdf_se_ve_solo_si_la_oc_es_del_area_del_usuario.
+     */
+    public function archivo(Request $request, int $ordenCompra): BinaryFileResponse
+    {
+        $archivo = $this->buscarVisible($request, $ordenCompra)->archivo();
+
+        abort_if($archivo === null, 404);
+
+        return response()->file($archivo->getPath(), ['Content-Type' => 'application/pdf'])
+            ->setContentDisposition('inline', $archivo->file_name);
     }
 
     /**

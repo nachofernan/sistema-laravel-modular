@@ -18,6 +18,8 @@ Route::prefix('seguimientooc')->name('seguimientooc.')->group(function () {
             ->parameters(['ordenes-compra' => 'ordenCompra'])
             ->names('ordenes-compra');
 
+        Route::get('ordenes-compra/{ordenCompra}/archivo', [OrdenCompraController::class, 'archivo'])->name('ordenes-compra.archivo');
+
     });
 
 });

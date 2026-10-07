@@ -60,6 +60,9 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 - [x] **Mensajes** por OC (tabla `orden_compra_mensajes` con user, OC y mensaje), separados del historial para poder "charlar".
       Escribe cualquiera con acceso al módulo (no hace falta poder editar); un mensaje enviado no se edita ni se borra.
       `observaciones` **no** se elimina: queda como descripción libre de la OC en Datos generales (se carga en el alta y se edita en `/edit`).
+- [x] **PDF de la OC**: un solo archivo por OC (Spatie MediaLibrary, colección `archivo`, disco `seguimientooc`), solo PDF y hasta 10 MB.
+      Sube, reemplaza y quita quien puede editar; lo ve quien puede ver la OC (la descarga pasa por el controlador y chequea área).
+      Subir o quitar queda en el historial. El disco es público, igual que el de los demás módulos (decisión: red interna, el original está en el legajo).
 - [ ] Panel con alertas de vencimiento.
 - [ ] Mails de aviso (cola + `email_logs`).
 - [x] Seeder de ejemplo `SeguimientoOCEjemploSeeder` (90 OC falsas, solo desarrollo; ver abajo).

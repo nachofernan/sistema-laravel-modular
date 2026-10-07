@@ -52,6 +52,14 @@ return [
             'throw' => false,
         ],
 
+        'seguimientooc' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/seguimientooc'),
+            'url' => env('APP_URL').'/storage/seguimientooc',
+            'visibility' => 'public',
+            'throw' => false,
+        ],
+
         'tickets' => [
             'driver' => 'local',
             'root' => storage_path('app/public/tickets'),

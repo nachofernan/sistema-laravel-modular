@@ -12,11 +12,15 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
-class OrdenCompra extends Model
+class OrdenCompra extends Model implements HasMedia
 {
-    use HasFactory;
+    use HasFactory, InteractsWithMedia;
 
     protected $connection = 'seguimientooc';
 
@@ -112,6 +116,54 @@ class OrdenCompra extends Model
     public function mensajes(): HasMany
     {
         return $this->hasMany(OrdenCompraMensaje::class);
+    }
+
+    /**
+     * El PDF de la OC: una sola colección de un solo archivo, en el disco del módulo (MediaLibrary).
+     */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('archivo')
+            ->useDisk('seguimientooc')
+            ->singleFile()
+            ->acceptsMimeTypes(['application/pdf']);
+    }
+
+    public function archivo(): ?Media
+    {
+        return $this->getFirstMedia('archivo');
+    }
+
+    /**
+     * Guarda el PDF (reemplaza al anterior, si había) y lo deja anotado en el historial.
+     * Cubierto por: subir_un_pdf_lo_guarda_reemplaza_al_anterior_y_queda_en_el_historial.
+     */
+    public function reemplazarArchivo(UploadedFile $pdf): void
+    {
+        $antes = $this->archivo()?->file_name;
+
+        $nuevo = $this->addMedia($pdf)
+            ->usingFileName($pdf->getClientOriginalName())
+            ->toMediaCollection('archivo');
+
+        $this->registrarCambio('archivo', $antes, $nuevo->file_name);
+    }
+
+    /**
+     * Borra el PDF y lo deja anotado en el historial. Cubierto por: quitar_el_pdf_lo_borra_y_queda_en_el_historial.
+     */
+    public function quitarArchivo(): void
+    {
+        $archivo = $this->archivo();
+
+        if (! $archivo) {
+            return;
+        }
+
+        $nombre = $archivo->file_name;
+        $archivo->delete();
+
+        $this->registrarCambio('archivo', $nombre, null);
     }
 
     /**

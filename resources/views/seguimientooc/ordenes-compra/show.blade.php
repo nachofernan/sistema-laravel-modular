@@ -36,6 +36,9 @@
             </dl>
         </div>
 
+        <!-- Archivo: el PDF de la OC -->
+        @livewire(\App\Livewire\SeguimientoOC\OrdenesCompra\Show\Archivo::class, ['oc' => $oc])
+
         {{-- Cada tarjeta es un componente con su propio modal de edición. --}}
         @unless ($esMaterial)
             @livewire(\App\Livewire\SeguimientoOC\OrdenesCompra\Show\Fechas::class, ['oc' => $oc])
