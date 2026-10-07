@@ -17,7 +17,12 @@
 
         <!-- Datos generales -->
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">Datos generales</h2>
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-900">Datos generales</h2>
+                @can('SeguimientoOC/OC/Editar')
+                    <a href="{{ route('seguimientooc.ordenes-compra.edit', $oc->id) }}" class="text-sm text-blue-600 hover:text-blue-800 transition-colors">Editar</a>
+                @endcan
+            </div>
             <dl class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
                 <div><dt class="text-gray-500">Número de OC</dt><dd class="font-medium text-gray-900">{{ $oc->numero_oc ?? '—' }}</dd></div>
                 <div><dt class="text-gray-500">Tipo</dt><dd class="font-medium text-gray-900">{{ $oc->tipo ? ucfirst($oc->tipo) : '—' }}</dd></div>
