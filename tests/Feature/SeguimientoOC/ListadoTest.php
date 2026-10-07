@@ -127,3 +127,22 @@ test('el detalle de una oc de materiales oculta las secciones de servicios', fun
         ->assertSee('Póliza de anticipo financiero')
         ->assertDontSee('Documentación y OK de las áreas');
 });
+
+test('el listado no muestra un ok que no se necesita y no se dio', function () {
+    $area = Area::factory()->create();
+    OrdenCompra::factory()->servicio()->create([
+        'area_id' => $area->id,
+        'numero_oc' => 'ZZQ-CHIPS',
+        'requiere_ok_rrhh' => true, 'fecha_ok_rrhh' => null,
+        'requiere_ok_tesoreria' => false, 'fecha_ok_tesoreria' => null,
+        'requiere_ok_legales' => false, 'fecha_ok_legales' => '2026-05-05',
+    ]);
+
+    $this->actingAs(usuarioDeSeguimiento($area));
+
+    Livewire::test(Search::class)
+        ->assertSee('ZZQ-CHIPS')
+        ->assertSeeHtml('Pendiente RRHH')          // se necesita y falta
+        ->assertDontSeeHtml('Pendiente Tes')       // no se necesita y no se dio: no aparece
+        ->assertSeeHtml('OK Leg: 05/05/2026');     // no se necesitaba, pero se dio: sí aparece
+});

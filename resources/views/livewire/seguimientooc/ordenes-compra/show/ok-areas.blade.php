@@ -1,5 +1,12 @@
 @php
     $fecha = fn ($f) => $f?->format('d/m/Y') ?? '—';
+    $areas = [
+        'rrhh' => 'RRHH',
+        'seh' => 'Seguridad e Higiene',
+        'ma' => 'Medio Ambiente',
+        'tesoreria' => 'Tesorería',
+        'legales' => 'Legales',
+    ];
 @endphp
 <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
     <div class="flex items-center justify-between mb-1">
@@ -14,11 +21,27 @@
     <p class="text-sm text-gray-500 mb-4">Pedido de documentación al proveedor: <span class="font-medium text-gray-900">{{ $fecha($oc->fecha_pedido_documentacion) }}</span></p>
 
     <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-        @foreach (['RRHH' => $oc->fecha_ok_rrhh, 'Seguridad e Higiene' => $oc->fecha_ok_seh, 'Medio Ambiente' => $oc->fecha_ok_ma, 'Tesorería' => $oc->fecha_ok_tesoreria, 'Legales' => $oc->fecha_ok_legales] as $area => $f)
-            <div class="rounded-md border p-3 {{ $f ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-gray-50' }}">
-                <div class="text-xs text-gray-500">{{ $area }}</div>
-                <div class="text-sm font-medium {{ $f ? 'text-green-800' : 'text-gray-500' }}">{{ $f ? 'OK '.$fecha($f) : 'Pendiente' }}</div>
-            </div>
+        @foreach ($areas as $clave => $nombre)
+            @php
+                $f = $oc->{"fecha_ok_$clave"};
+                $necesita = $oc->{"requiere_ok_$clave"};
+            @endphp
+            @if ($f)
+                <div class="rounded-md border p-3 border-green-200 bg-green-50">
+                    <div class="text-xs text-gray-500">{{ $nombre }}</div>
+                    <div class="text-sm font-medium text-green-800">OK {{ $fecha($f) }}</div>
+                </div>
+            @elseif (! $necesita)
+                <div class="rounded-md border border-dashed p-3 border-gray-200 bg-white">
+                    <div class="text-xs text-gray-400">{{ $nombre }}</div>
+                    <div class="text-sm text-gray-400">No aplica</div>
+                </div>
+            @else
+                <div class="rounded-md border p-3 border-gray-200 bg-gray-50">
+                    <div class="text-xs text-gray-500">{{ $nombre }}</div>
+                    <div class="text-sm font-medium text-gray-500">Pendiente</div>
+                </div>
+            @endif
         @endforeach
     </div>
 
@@ -29,14 +52,20 @@
             <x-slot name="content">
                 <div class="space-y-4">
                     <x-seguimientooc.campo-fecha modelo="fecha_pedido_documentacion" label="Pedido de documentación al proveedor" />
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <x-seguimientooc.campo-fecha modelo="fecha_ok_rrhh" label="OK de RRHH" />
-                        <x-seguimientooc.campo-fecha modelo="fecha_ok_seh" label="OK de Seguridad e Higiene" />
-                        <x-seguimientooc.campo-fecha modelo="fecha_ok_ma" label="OK de Medio Ambiente" />
-                        <x-seguimientooc.campo-fecha modelo="fecha_ok_tesoreria" label="OK de Tesorería" />
-                        <x-seguimientooc.campo-fecha modelo="fecha_ok_legales" label="OK de Legales" />
+
+                    <div class="space-y-3">
+                        @foreach ($areas as $clave => $nombre)
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
+                                <x-seguimientooc.campo-fecha :modelo="'fecha_ok_'.$clave" :label="'OK de '.$nombre" />
+                                <label class="inline-flex items-center text-sm text-gray-700 pb-2">
+                                    <input type="checkbox" wire:model="requiere_ok_{{ $clave }}"
+                                           class="rounded border-gray-300 text-blue-600 focus:ring-blue-500 mr-2">
+                                    Se necesita este OK
+                                </label>
+                            </div>
+                        @endforeach
                     </div>
-                    <p class="text-xs text-gray-500">Dejá una fecha vacía si el OK todavía está pendiente.</p>
+                    <p class="text-xs text-gray-500">Dejá la fecha vacía si el OK todavía está pendiente. Desmarcá «Se necesita» si este OK no hace falta para esta OC.</p>
                 </div>
             </x-slot>
 

@@ -51,6 +51,9 @@ class OrdenCompraFactory extends Factory
                 'fecha_ok_ma' => $ok(),
                 'fecha_ok_tesoreria' => $reparo || $adjudicacion ? $ok() : null,
                 'fecha_ok_legales' => $reparo || $adjudicacion ? $ok() : null,
+                // Tesorería y Legales suelen hacer falta solo cuando hay póliza; en el resto, a veces no.
+                'requiere_ok_tesoreria' => $reparo || $adjudicacion || $this->faker->boolean(40),
+                'requiere_ok_legales' => $reparo || $adjudicacion || $this->faker->boolean(40),
                 'poliza_adjudicacion' => $adjudicacion,
                 'poliza_adjudicacion_numero' => $adjudicacion ? $this->faker->numerify('######') : null,
                 'poliza_adjudicacion_fecha' => $adjudicacion ? $fechaAdjudicacion : null,

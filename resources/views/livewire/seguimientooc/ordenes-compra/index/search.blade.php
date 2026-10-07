@@ -64,7 +64,9 @@
                             <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-500">{{ $oc->fecha_fin_obra?->format('d/m/Y') ?? '—' }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-center">
                                 @if($oc->tipo === 'servicio')
-                                    @foreach (['RRHH' => $oc->fecha_ok_rrhh, 'SeH' => $oc->fecha_ok_seh, 'MA' => $oc->fecha_ok_ma, 'Tes' => $oc->fecha_ok_tesoreria, 'Leg' => $oc->fecha_ok_legales] as $area => $fecha)
+                                    @foreach (['RRHH' => [$oc->fecha_ok_rrhh, $oc->requiere_ok_rrhh], 'SeH' => [$oc->fecha_ok_seh, $oc->requiere_ok_seh], 'MA' => [$oc->fecha_ok_ma, $oc->requiere_ok_ma], 'Tes' => [$oc->fecha_ok_tesoreria, $oc->requiere_ok_tesoreria], 'Leg' => [$oc->fecha_ok_legales, $oc->requiere_ok_legales]] as $area => [$fecha, $necesita])
+                                        {{-- Un OK que no se necesita (y no se dio) no se muestra. --}}
+                                        @continue(! $fecha && ! $necesita)
                                         <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium {{ $fecha ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-500' }}"
                                               title="{{ $fecha ? 'OK '.$area.': '.$fecha->format('d/m/Y') : 'Pendiente '.$area }}">{{ $area }}</span>
                                     @endforeach

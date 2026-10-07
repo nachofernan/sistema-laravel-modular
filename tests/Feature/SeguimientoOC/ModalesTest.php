@@ -178,6 +178,70 @@ test('un usuario sin permiso de editar no puede guardar los ok de areas', functi
     expect($oc->fresh()->fecha_ok_legales)->toBeNull();
 });
 
+test('una oc nueva necesita los cinco ok por defecto', function () {
+    $oc = OrdenCompra::create(['tipo' => 'servicio']);
+
+    // En memoria, recién armada, y también como quedó guardada en la base.
+    expect($oc->requiere_ok_rrhh)->toBeTrue()
+        ->and($oc->requiere_ok_legales)->toBeTrue();
+
+    $guardada = $oc->fresh();
+
+    expect([$guardada->requiere_ok_rrhh, $guardada->requiere_ok_seh, $guardada->requiere_ok_ma, $guardada->requiere_ok_tesoreria, $guardada->requiere_ok_legales])
+        ->each->toBeTrue();
+});
+
+test('el modal de ok de areas permite marcar que un ok no se necesita', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'requiere_ok_legales' => true, 'fecha_ok_legales' => null]);
+    $user = usuarioDeModales($area);
+
+    $this->actingAs($user);
+
+    Livewire::test(OkAreas::class, ['oc' => $oc])
+        ->call('editar')
+        ->assertSet('requiere_ok_legales', true)
+        ->set('requiere_ok_legales', false)
+        ->call('guardar')
+        ->assertSet('open', false);
+
+    expect($oc->fresh()->requiere_ok_legales)->toBeFalse()
+        ->and(OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('columna', 'requiere_ok_legales')->first()->only(['antes', 'despues', 'user_id']))
+        ->toBe(['antes' => 'Sí', 'despues' => 'No', 'user_id' => $user->id]);
+});
+
+test('la tarjeta de ok de areas muestra no aplica solo cuando no se necesita y no tiene fecha', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create([
+        'area_id' => $area->id,
+        'requiere_ok_tesoreria' => false, 'fecha_ok_tesoreria' => null,
+        'requiere_ok_legales' => false, 'fecha_ok_legales' => '2026-05-05',
+        'requiere_ok_rrhh' => true, 'fecha_ok_rrhh' => null,
+    ]);
+
+    $this->actingAs(usuarioDeModales($area));
+
+    Livewire::test(OkAreas::class, ['oc' => $oc])
+        ->assertSee('No aplica')                      // Tesorería: no se necesita y no tiene fecha
+        ->assertSee('OK 05/05/2026')                  // Legales: no se necesita, pero igual dio el OK
+        ->assertSee('Pendiente');                     // RRHH: se necesita y falta
+});
+
+test('un usuario sin permiso de editar no ve la casilla de se necesita ni puede cambiarla', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'requiere_ok_ma' => true]);
+
+    $this->actingAs(usuarioDeModales($area, puedeEditar: false));
+
+    Livewire::test(OkAreas::class, ['oc' => $oc])
+        ->assertDontSeeHtml('wire:model="requiere_ok_ma"')
+        ->set('requiere_ok_ma', false)
+        ->call('guardar')
+        ->assertForbidden();
+
+    expect($oc->fresh()->requiere_ok_ma)->toBeTrue();
+});
+
 // --- Pólizas ----------------------------------------------------------------
 
 test('el modal de poliza de adjudicacion guarda y convierte el si no', function () {

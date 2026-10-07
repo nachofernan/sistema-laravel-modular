@@ -65,7 +65,7 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
       Subir o quitar queda en el historial. El disco es público, igual que el de los demás módulos (decisión: red interna, el original está en el legajo).
 - [ ] **Cambios pedidos por Producción (2026-10-07)**, en este orden (un commit por etapa; detalle en la sección de abajo):
       1. [x] Ficha: mail de contacto del proveedor (a mano), número de legajo electrónico y **tipo obligatorio** (hecho).
-      2. «Se necesita» por cada OK de área (algunas OC no necesitan Tesorería o Legales). Por defecto, **los cinco marcados**.
+      2. [x] «Se necesita» por cada OK de área (algunas OC no necesitan Tesorería o Legales). Por defecto **los cinco marcados**; se desmarcan en el modal de OK (hecho).
       3. Lógica de alerta: inicio de obra vs. OK pendientes (amarillo a 15 días, rojo a 3).
       4. El listado pasa a ser el panel: toggle Servicios / Materiales (no se ven juntos) y colores de alerta.
       5. PDF opcional adjunto a cada OK de área (los mails de cada área).
@@ -78,6 +78,9 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 - [x] ~~Panel de alertas como pantalla aparte~~ — **reemplazado**: el listado (`index`) es el panel.
 - [x] Seeder de ejemplo `SeguimientoOCEjemploSeeder` (90 OC falsas, solo desarrollo; ver abajo).
 - [ ] **Comando de instalación del módulo** (ver más abajo). Va al final.
+- [ ] **Antes del PR: consolidar las migraciones** del módulo en una sola por tabla (hoy hay varias `add_*` que se fueron sumando) y
+      re-crear las tablas en desarrollo con el seeder de ejemplo. Estamos en desarrollo puro, así que no hay datos reales que cuidar; en
+      producción tiene que entrar el juego limpio. Pedir confirmación antes de borrar las tablas de `seguimientooc_dev`.
 - [ ] Test del flujo principal, docs, PR a `main`.
 
 ## Definiciones de Producción (2026-10-07)

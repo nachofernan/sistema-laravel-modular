@@ -45,6 +45,11 @@ class OrdenCompra extends Model implements HasMedia
         'fecha_ok_ma',
         'fecha_ok_tesoreria',
         'fecha_ok_legales',
+        'requiere_ok_rrhh',
+        'requiere_ok_seh',
+        'requiere_ok_ma',
+        'requiere_ok_tesoreria',
+        'requiere_ok_legales',
         'poliza_adjudicacion',
         'poliza_adjudicacion_numero',
         'poliza_adjudicacion_fecha',
@@ -58,6 +63,15 @@ class OrdenCompra extends Model implements HasMedia
         'poliza_reparo_observaciones',
         'poliza_anticipo',
         'observaciones',
+    ];
+
+    /** Por defecto se necesitan los cinco OK (igual que el default de la base), también en una OC recién armada en memoria. */
+    protected $attributes = [
+        'requiere_ok_rrhh' => true,
+        'requiere_ok_seh' => true,
+        'requiere_ok_ma' => true,
+        'requiere_ok_tesoreria' => true,
+        'requiere_ok_legales' => true,
     ];
 
     protected $casts = [
@@ -79,6 +93,11 @@ class OrdenCompra extends Model implements HasMedia
         'poliza_reparo_fecha_devolucion' => 'date',
         'poliza_reparo_devolucion_ok_proveedor' => 'date',
         'poliza_anticipo' => 'boolean',
+        'requiere_ok_rrhh' => 'boolean',
+        'requiere_ok_seh' => 'boolean',
+        'requiere_ok_ma' => 'boolean',
+        'requiere_ok_tesoreria' => 'boolean',
+        'requiere_ok_legales' => 'boolean',
     ];
 
     /**
