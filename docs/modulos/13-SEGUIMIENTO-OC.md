@@ -54,7 +54,7 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 - [x] Edición de la ficha principal en `/edit` (comparte el parcial `_formulario` con el alta).
 - [x] **Historial de cambios**: tabla con user, OC, columna, antes y después. Se registra desde el modelo (observer), así
       captura todo cambio sin importar de dónde venga. **Va antes que los modales** para que ya nazcan auditados.
-- [ ] **Modales por tarjeta** (hecho: fechas de obra, que marca el patrón; faltan OK de las áreas, adjudicación, reparo y anticipo) (un componente Livewire por tarjeta, decisión: A; no un modal que se transforme): fechas de
+- [x] **Modales por tarjeta** (un componente Livewire por tarjeta, con el trait EditaOrdenCompra para la seguridad común): fechas de obra, OK de las áreas, adjudicación, reparo y anticipo (un componente Livewire por tarjeta, decisión: A; no un modal que se transforme): fechas de
       obra, OK de las áreas, póliza de adjudicación, póliza de reparo y un micromodal para la póliza de anticipo.
 - [ ] **Mensajes** por OC (tabla con user, OC y mensaje), que reemplaza al campo `observaciones` general. Ojo: el seeder de
       ejemplo usa `observaciones` como marca; hay que moverla antes de quitar la columna.

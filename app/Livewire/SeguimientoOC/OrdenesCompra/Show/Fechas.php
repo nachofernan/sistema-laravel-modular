@@ -2,18 +2,17 @@
 
 namespace App\Livewire\SeguimientoOC\OrdenesCompra\Show;
 
-use App\Models\SeguimientoOC\OrdenCompra;
 use Livewire\Component;
 
 /**
- * Tarjeta "Fechas" del detalle de una OC, con su modal de edición (inicio, fin y fin real de obra).
- * La fecha de OC suscripta se muestra acá pero se edita en la ficha principal.
+ * Tarjeta "Fechas" del detalle de una OC de servicios, con su modal de edición (inicio, fin y fin real de obra).
+ * La fecha de OC suscripta es de la ficha principal y se edita en /edit.
  */
 class Fechas extends Component
 {
-    public OrdenCompra $oc;
+    use EditaOrdenCompra;
 
-    public bool $open = false;
+    private const CAMPOS = ['fecha_inicio_obra', 'fecha_fin_obra', 'fecha_fin_real_obra'];
 
     public ?string $fecha_inicio_obra = null;
 
@@ -27,14 +26,15 @@ class Fechas extends Component
         'fecha_fin_real_obra.date' => 'La fecha de fin real de obra no es válida.',
     ];
 
-    public function mount(OrdenCompra $oc): void
-    {
-        $this->oc = $this->ordenVisible($oc);
-    }
-
     public function editar(): void
     {
-        $this->abrirConLosDatosActuales();
+        $this->resetErrorBag();
+
+        foreach (self::CAMPOS as $campo) {
+            $this->$campo = $this->aFechaDeInput($this->oc->$campo);
+        }
+
+        $this->open = true;
     }
 
     /**
@@ -42,46 +42,17 @@ class Fechas extends Component
      */
     public function guardar(): void
     {
-        // El @can de la vista no protege al componente: el chequeo va también acá.
-        abort_unless(auth()->user()->can('SeguimientoOC/OC/Editar'), 403);
-        $this->oc = $this->ordenVisible($this->oc);
+        $this->exigirEdicion();
 
-        $this->validate([
-            'fecha_inicio_obra' => ['nullable', 'date'],
-            'fecha_fin_obra' => ['nullable', 'date'],
-            'fecha_fin_real_obra' => ['nullable', 'date'],
-        ]);
+        $this->validate(array_fill_keys(self::CAMPOS, ['nullable', 'date']));
 
-        $this->oc->update([
-            'fecha_inicio_obra' => $this->fecha_inicio_obra ?: null,
-            'fecha_fin_obra' => $this->fecha_fin_obra ?: null,
-            'fecha_fin_real_obra' => $this->fecha_fin_real_obra ?: null,
-        ]);
+        $this->oc->update(collect(self::CAMPOS)->mapWithKeys(fn ($campo) => [$campo => $this->$campo ?: null])->all());
 
-        $this->open = false;
-        $this->dispatch('oc-actualizada');
-        $this->dispatch('fechas-guardadas');
+        $this->cerrarYAvisar();
     }
 
     public function render()
     {
         return view('livewire.seguimientooc.ordenes-compra.show.fechas');
-    }
-
-    private function abrirConLosDatosActuales(): void
-    {
-        $this->resetErrorBag();
-        $this->fecha_inicio_obra = $this->oc->fecha_inicio_obra?->format('Y-m-d');
-        $this->fecha_fin_obra = $this->oc->fecha_fin_obra?->format('Y-m-d');
-        $this->fecha_fin_real_obra = $this->oc->fecha_fin_real_obra?->format('Y-m-d');
-        $this->open = true;
-    }
-
-    /**
-     * La OC solo si el usuario la puede ver (su área o subáreas); si no, 404.
-     */
-    private function ordenVisible(OrdenCompra $oc): OrdenCompra
-    {
-        return OrdenCompra::visiblesPara(auth()->user())->findOrFail($oc->id);
     }
 }

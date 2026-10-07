@@ -2,6 +2,10 @@
 
 use App\Livewire\SeguimientoOC\OrdenesCompra\Show\Fechas;
 use App\Livewire\SeguimientoOC\OrdenesCompra\Show\Historial;
+use App\Livewire\SeguimientoOC\OrdenesCompra\Show\OkAreas;
+use App\Livewire\SeguimientoOC\OrdenesCompra\Show\PolizaAdjudicacion;
+use App\Livewire\SeguimientoOC\OrdenesCompra\Show\PolizaAnticipo;
+use App\Livewire\SeguimientoOC\OrdenesCompra\Show\PolizaReparo;
 use App\Models\SeguimientoOC\OrdenCompra;
 use App\Models\SeguimientoOC\OrdenCompraHistorial;
 use App\Models\User;
@@ -53,7 +57,7 @@ test('el modal de fechas guarda y deja el cambio en el historial', function () {
         ->call('guardar')
         ->assertSet('open', false)
         ->assertDispatched('oc-actualizada')
-        ->assertDispatched('fechas-guardadas');
+        ->assertDispatched('tarjeta-guardada');
 
     $oc = $oc->fresh();
 
@@ -116,16 +120,210 @@ test('el componente de fechas no se monta con una oc de otra area', function () 
     expect(fn () => Livewire::test(Fechas::class, ['oc' => $oc]))->toThrow(ModelNotFoundException::class);
 });
 
-test('en una oc de materiales la tarjeta de fechas no ofrece editar', function () {
+// --- OK de las áreas ------------------------------------------------------
+
+test('el modal de ok de areas guarda y deja el cambio en el historial', function () {
     $area = Area::factory()->create();
-    $oc = OrdenCompra::factory()->material()->create(['area_id' => $area->id]);
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'fecha_ok_rrhh' => null, 'fecha_ok_seh' => '2026-03-03']);
+    $user = usuarioDeModales($area);
+
+    $this->actingAs($user);
+
+    Livewire::test(OkAreas::class, ['oc' => $oc])
+        ->call('editar')
+        ->assertSet('fecha_ok_seh', '2026-03-03')
+        ->set('fecha_ok_rrhh', '2026-04-01')
+        ->set('fecha_ok_seh', '')
+        ->set('fecha_pedido_documentacion', '2026-02-20')
+        ->call('guardar')
+        ->assertSet('open', false)
+        ->assertDispatched('tarjeta-guardada');
+
+    $oc = $oc->fresh();
+
+    expect($oc->fecha_ok_rrhh->format('Y-m-d'))->toBe('2026-04-01')
+        ->and($oc->fecha_ok_seh)->toBeNull()
+        ->and($oc->fecha_pedido_documentacion->format('Y-m-d'))->toBe('2026-02-20')
+        ->and(OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('user_id', $user->id)->pluck('columna')->sort()->values()->all())
+        ->toBe(['fecha_ok_rrhh', 'fecha_ok_seh', 'fecha_pedido_documentacion']);
+});
+
+test('el modal de ok de areas rechaza una fecha invalida', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'fecha_ok_ma' => null]);
 
     $this->actingAs(usuarioDeModales($area));
 
-    Livewire::test(Fechas::class, ['oc' => $oc])
+    Livewire::test(OkAreas::class, ['oc' => $oc])
+        ->call('editar')
+        ->set('fecha_ok_ma', 'ayer')
+        ->call('guardar')
+        ->assertHasErrors(['fecha_ok_ma']);
+
+    expect($oc->fresh()->fecha_ok_ma)->toBeNull();
+});
+
+test('un usuario sin permiso de editar no puede guardar los ok de areas', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'fecha_ok_legales' => null]);
+
+    $this->actingAs(usuarioDeModales($area, puedeEditar: false));
+
+    Livewire::test(OkAreas::class, ['oc' => $oc])
+        ->assertDontSeeHtml('wire:click="editar"')
+        ->set('fecha_ok_legales', '2026-05-05')
+        ->call('guardar')
+        ->assertForbidden();
+
+    expect($oc->fresh()->fecha_ok_legales)->toBeNull();
+});
+
+// --- Pólizas ----------------------------------------------------------------
+
+test('el modal de poliza de adjudicacion guarda y convierte el si no', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'poliza_adjudicacion' => null, 'poliza_adjudicacion_numero' => null]);
+
+    $this->actingAs(usuarioDeModales($area));
+
+    $modal = Livewire::test(PolizaAdjudicacion::class, ['oc' => $oc])
+        ->call('editar')
+        ->assertSet('poliza_adjudicacion', '')
+        ->set('poliza_adjudicacion', '1')
+        ->set('poliza_adjudicacion_numero', '123456')
+        ->set('poliza_adjudicacion_fecha', '2026-06-01')
+        ->set('poliza_adjudicacion_vencimiento', '2026-12-01')
+        ->set('poliza_adjudicacion_observaciones', 'Falta el endoso')
+        ->call('guardar')
+        ->assertSet('open', false);
+
+    $oc = $oc->fresh();
+
+    expect($oc->poliza_adjudicacion)->toBeTrue()
+        ->and($oc->poliza_adjudicacion_numero)->toBe('123456')
+        ->and($oc->poliza_adjudicacion_vencimiento->format('Y-m-d'))->toBe('2026-12-01')
+        ->and($oc->poliza_adjudicacion_observaciones)->toBe('Falta el endoso');
+
+    // "No" se guarda como falso y "Sin definir" como null (no son lo mismo).
+    $modal->call('editar')->set('poliza_adjudicacion', '0')->call('guardar');
+    expect($oc->fresh()->poliza_adjudicacion)->toBeFalse();
+
+    $modal->call('editar')->set('poliza_adjudicacion', '')->call('guardar');
+    expect($oc->fresh()->poliza_adjudicacion)->toBeNull();
+});
+
+test('el modal de poliza de reparo guarda y deja el cambio en el historial', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create([
+        'area_id' => $area->id,
+        'poliza_reparo' => false,
+        'poliza_reparo_numero' => null,
+        'poliza_reparo_fecha' => null,
+        'poliza_reparo_fecha_devolucion' => null,
+        'poliza_reparo_devolucion_ok_proveedor' => null,
+        'poliza_reparo_observaciones' => null,
+    ]);
+
+    $this->actingAs(usuarioDeModales($area));
+
+    Livewire::test(PolizaReparo::class, ['oc' => $oc])
+        ->call('editar')
+        ->assertSet('poliza_reparo', '0')
+        ->set('poliza_reparo', '1')
+        ->set('poliza_reparo_numero', '7654321')
+        ->set('poliza_reparo_fecha', '2026-03-06')
+        ->set('poliza_reparo_fecha_devolucion', '2027-03-06')
+        ->set('poliza_reparo_devolucion_ok_proveedor', '2027-03-10')
+        ->call('guardar')
+        ->assertSet('open', false);
+
+    $oc = $oc->fresh();
+
+    expect($oc->poliza_reparo)->toBeTrue()
+        ->and($oc->poliza_reparo_numero)->toBe('7654321')
+        ->and($oc->poliza_reparo_fecha_devolucion->format('Y-m-d'))->toBe('2027-03-06')
+        ->and($oc->poliza_reparo_devolucion_ok_proveedor->format('Y-m-d'))->toBe('2027-03-10')
+        ->and(OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('columna', 'poliza_reparo')->first()->only(['antes', 'despues']))
+        ->toBe(['antes' => 'No', 'despues' => 'Sí']);
+});
+
+test('un usuario sin permiso de editar no puede guardar las polizas', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'poliza_adjudicacion' => null, 'poliza_reparo' => null]);
+
+    $this->actingAs(usuarioDeModales($area, puedeEditar: false));
+
+    Livewire::test(PolizaAdjudicacion::class, ['oc' => $oc])->set('poliza_adjudicacion', '1')->call('guardar')->assertForbidden();
+    Livewire::test(PolizaReparo::class, ['oc' => $oc])->set('poliza_reparo', '1')->call('guardar')->assertForbidden();
+
+    $oc = $oc->fresh();
+
+    expect($oc->poliza_adjudicacion)->toBeNull()
+        ->and($oc->poliza_reparo)->toBeNull();
+});
+
+test('el micromodal de anticipo guarda el si no y rechaza otros valores', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'poliza_anticipo' => null]);
+
+    $this->actingAs(usuarioDeModales($area));
+
+    Livewire::test(PolizaAnticipo::class, ['oc' => $oc])
+        ->call('editar')
+        ->set('poliza_anticipo', '1')
+        ->call('guardar')
+        ->assertSet('open', false);
+
+    expect($oc->fresh()->poliza_anticipo)->toBeTrue();
+
+    Livewire::test(PolizaAnticipo::class, ['oc' => $oc])
+        ->call('editar')
+        ->set('poliza_anticipo', 'tal-vez')
+        ->call('guardar')
+        ->assertHasErrors(['poliza_anticipo']);
+
+    expect($oc->fresh()->poliza_anticipo)->toBeTrue();
+});
+
+test('un usuario sin permiso de editar no puede guardar el anticipo', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'poliza_anticipo' => null]);
+
+    $this->actingAs(usuarioDeModales($area, puedeEditar: false));
+
+    Livewire::test(PolizaAnticipo::class, ['oc' => $oc])->set('poliza_anticipo', '1')->call('guardar')->assertForbidden();
+
+    expect($oc->fresh()->poliza_anticipo)->toBeNull();
+});
+
+// --- Composición del detalle -----------------------------------------------
+
+test('el detalle de un servicio muestra todas las tarjetas y la oc suscripta en datos generales', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'fecha_oc_suscripta' => '2026-07-21', 'fecha_inicio_obra' => '2026-08-02']);
+
+    $this->actingAs(usuarioDeModales($area))
+        ->get(route('seguimientooc.ordenes-compra.show', $oc->id))
+        ->assertOk()
+        ->assertSeeInOrder(['Datos generales', 'OC suscripta', '21/07/2026', 'Inicio de obra', '02/08/2026'])
+        ->assertSee('Documentación y OK de las áreas')
+        ->assertSee('Póliza de garantía de adjudicación')
+        ->assertSee('Póliza de garantía de fondo de reparo')
+        ->assertDontSee('Póliza de anticipo financiero');
+});
+
+test('el detalle de un material solo muestra anticipo y no la tarjeta de fechas', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->material()->create(['area_id' => $area->id]);
+
+    $this->actingAs(usuarioDeModales($area))
+        ->get(route('seguimientooc.ordenes-compra.show', $oc->id))
+        ->assertOk()
         ->assertSee('OC suscripta')
-        ->assertDontSee('Inicio de obra')
-        ->assertDontSeeHtml('wire:click="editar"');
+        ->assertSee('Póliza de anticipo financiero')
+        ->assertDontSee('Fin real de obra')
+        ->assertDontSee('Documentación y OK de las áreas')
+        ->assertDontSee('Póliza de garantía de fondo de reparo');
 });
 
 // --- Historial ------------------------------------------------------------
