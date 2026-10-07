@@ -5,7 +5,6 @@ namespace App\Http\Controllers\SeguimientoOC;
 use App\Http\Controllers\Controller;
 use App\Models\Proveedores\Proveedor;
 use App\Models\SeguimientoOC\OrdenCompra;
-use App\Models\User;
 use App\Models\Usuarios\Sede;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,13 +71,9 @@ class OrdenCompraController extends Controller
     {
         $ordenCompra = $this->buscarVisible($request, $ordenCompra);
 
-        $historial = $ordenCompra->historial()->latest('id')->limit(30)->get();
-
         return view('seguimientooc.ordenes-compra.show', [
             'oc' => $ordenCompra,
             'sedes' => $ordenCompra->sedes(),
-            'historial' => $historial,
-            'usuarios' => User::whereIn('id', $historial->pluck('user_id')->filter())->get()->keyBy('id'),
         ]);
     }
 

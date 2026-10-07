@@ -36,17 +36,7 @@
         </div>
 
         <!-- Fechas -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">Fechas</h2>
-            <dl class="grid grid-cols-1 md:grid-cols-4 gap-x-6 gap-y-4 text-sm">
-                <div><dt class="text-gray-500">OC suscripta</dt><dd class="font-medium text-gray-900">{{ $fecha($oc->fecha_oc_suscripta) }}</dd></div>
-                @unless ($esMaterial)
-                    <div><dt class="text-gray-500">Inicio de obra</dt><dd class="font-medium text-gray-900">{{ $fecha($oc->fecha_inicio_obra) }}</dd></div>
-                    <div><dt class="text-gray-500">Fin de obra (según OC)</dt><dd class="font-medium text-gray-900">{{ $fecha($oc->fecha_fin_obra) }}</dd></div>
-                    <div><dt class="text-gray-500">Fin real de obra</dt><dd class="font-medium text-gray-900">{{ $fecha($oc->fecha_fin_real_obra) }}</dd></div>
-                @endunless
-            </dl>
-        </div>
+        @livewire(\App\Livewire\SeguimientoOC\OrdenesCompra\Show\Fechas::class, ['oc' => $oc])
 
         @unless ($esMaterial)
             <!-- OK de las áreas -->
@@ -102,23 +92,6 @@
         </div>
 
         <!-- Historial de cambios -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">Historial de cambios</h2>
-            @forelse ($historial as $cambio)
-                <div class="py-2 border-b border-gray-100 last:border-0 text-sm">
-                    <div class="text-gray-500">
-                        {{ $cambio->created_at->format('d/m/Y H:i') }} · {{ $usuarios[$cambio->user_id]->name ?? 'Sin usuario' }}
-                    </div>
-                    <div class="text-gray-900">
-                        <span class="font-medium">{{ $cambio->etiqueta() }}:</span>
-                        <span class="text-gray-500">{{ $cambio->antes ?? 'vacío' }}</span>
-                        →
-                        <span class="font-medium">{{ $cambio->despues ?? 'vacío' }}</span>
-                    </div>
-                </div>
-            @empty
-                <p class="text-sm text-gray-500">Todavía no hay cambios registrados.</p>
-            @endforelse
-        </div>
+        @livewire(\App\Livewire\SeguimientoOC\OrdenesCompra\Show\Historial::class, ['oc' => $oc])
     </div>
 </x-app-layout>
