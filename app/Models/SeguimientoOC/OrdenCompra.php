@@ -210,6 +210,81 @@ class OrdenCompra extends Model implements HasMedia
         return $this->estado === 'archivada';
     }
 
+    /** Desde cuántos días antes del inicio de obra un OK pendiente se marca en amarillo y en rojo. Un solo lugar para ajustarlos. */
+    public const ALERTA_AMARILLO_DIAS = 15;
+
+    public const ALERTA_ROJO_DIAS = 3;
+
+    /** Las áreas externas que dan OK, con el nombre para mostrar. */
+    public const AREAS_OK = [
+        'rrhh' => 'RRHH',
+        'seh' => 'Seguridad e Higiene',
+        'ma' => 'Medio Ambiente',
+        'tesoreria' => 'Tesorería',
+        'legales' => 'Legales',
+    ];
+
+    /**
+     * Los OK que se necesitan y todavía no tienen fecha: ['rrhh' => 'RRHH', ...]. Los que no se necesitan no cuentan.
+     * Cubierto por: ok_pendientes_lista_solo_los_que_se_necesitan_y_no_tienen_fecha.
+     */
+    public function okPendientes(): array
+    {
+        return array_filter(
+            self::AREAS_OK,
+            fn (string $nombre, string $area) => $this->{"requiere_ok_$area"} && $this->{"fecha_ok_$area"} === null,
+            ARRAY_FILTER_USE_BOTH,
+        );
+    }
+
+    /**
+     * La alerta de una OC de servicios: compara el inicio de obra con los OK que faltan.
+     * 'amarillo' si el inicio está a 15 días o menos; 'rojo' si está a 3 días o menos (o la obra ya empezó).
+     * Sin alerta (null): materiales, archivada, obra terminada, sin fecha de inicio, o sin ningún OK pendiente.
+     * Cubierto por: la_alerta_pasa_de_nada_a_amarillo_y_a_rojo_segun_los_dias_al_inicio_de_obra y
+     * no_hay_alerta_sin_inicio_de_obra_ni_en_materiales_ni_archivada_ni_con_la_obra_terminada.
+     */
+    public function alerta(?Carbon $hoy = null): ?string
+    {
+        if ($this->tipo !== 'servicio' || $this->estaArchivada() || $this->fecha_fin_real_obra !== null
+            || $this->fecha_inicio_obra === null || $this->okPendientes() === []) {
+            return null;
+        }
+
+        $hoy = ($hoy ?? now())->copy()->startOfDay();
+        $inicio = $this->fecha_inicio_obra->copy()->startOfDay();
+
+        return match (true) {
+            $inicio->lte($hoy->copy()->addDays(self::ALERTA_ROJO_DIAS)) => 'rojo',
+            $inicio->lte($hoy->copy()->addDays(self::ALERTA_AMARILLO_DIAS)) => 'amarillo',
+            default => null,
+        };
+    }
+
+    /**
+     * Ordena primero las OC con alerta roja, después las amarillas y al final el resto; dentro de cada grupo, por inicio de obra
+     * (las sin fecha de inicio, al final). Repite en SQL la regla de alerta() para poder paginar en la base.
+     * Cubierto por: el_orden_por_urgencia_en_la_base_coincide_con_la_alerta.
+     */
+    public function scopeOrdenadasPorUrgencia(Builder $query, ?Carbon $hoy = null): Builder
+    {
+        $hoy = ($hoy ?? now())->copy()->startOfDay();
+
+        $pendiente = collect(array_keys(self::AREAS_OK))
+            ->map(fn (string $area) => "(requiere_ok_$area = 1 AND fecha_ok_$area IS NULL)")
+            ->implode(' OR ');
+        $enCurso = "tipo = 'servicio' AND estado = 'activa' AND fecha_fin_real_obra IS NULL AND fecha_inicio_obra IS NOT NULL AND ($pendiente)";
+
+        return $query
+            ->orderByRaw(
+                "CASE WHEN $enCurso AND fecha_inicio_obra <= ? THEN 0 WHEN $enCurso AND fecha_inicio_obra <= ? THEN 1 ELSE 2 END",
+                [$hoy->copy()->addDays(self::ALERTA_ROJO_DIAS)->toDateString(), $hoy->copy()->addDays(self::ALERTA_AMARILLO_DIAS)->toDateString()],
+            )
+            ->orderByRaw('fecha_inicio_obra IS NULL')
+            ->orderBy('fecha_inicio_obra')
+            ->orderByDesc('id');
+    }
+
     /**
      * Anota un cambio en el historial. El usuario es el logueado; sin sesión (seeder, tinker) queda vacío.
      */
