@@ -314,3 +314,27 @@ la ruta coincidía); en local, además, la raíz forzada apuntaba a una URL de e
 
 **Se descartó:** Dejar el parche y solo corregir el `.env` local (opción A): mantenía el contrapeso
 frágil en producción y dos entornos dependiendo de valores que se compensan entre sí.
+
+---
+
+## 2026-10-07 — Módulo Seguimiento de OC: módulo beta dentro de la plataforma, una sola tabla, sedes sin join entre bases
+
+**Decisión:** Seguimiento de OC (pedido de la Gerencia de Producción) se construye como un módulo más de la
+plataforma, con base propia (`seguimientooc`), sin validaciones fuertes ni campos obligatorios, y se
+complejiza a medida que haga falta. Detalle en `docs/modulos/13-SEGUIMIENTO-OC.md`.
+- **Una sola tabla** `ordenes_compra` para materiales y servicios (columna `tipo`); lo que no aplica se oculta en la vista.
+- **`numero_oc` no es único** (el Excel de origen repite números).
+- **Visibilidad por `area_id`** del creador y sus subáreas. Gerencia queda para más adelante.
+- **Sedes (multi-selección):** tabla pivote `orden_compra_sede` con modelo mínimo `OrdenCompraSede`; las `Sede` se
+  buscan en `usuarios` con una consulta aparte, sin join entre bases.
+- **Alta del módulo con un comando artisan propio** (a hacer al final, para producción, con confirmaciones por
+  paso) en lugar de un `*ModuleSeeder`. Es un comando específico del módulo, no un `module:up` genérico.
+
+**Motivo:** El pedido es chico y urgente, y se prefiere complejizar después antes que descomplejizar algo no
+pedido. El comando evita hacer a mano, en producción, el alta del módulo, los permisos y el usuario inicial.
+
+**Se descartó:** Un Laravel independiente sin integración (se pierden usuarios, áreas y proveedores); dos tablas
+separadas para materiales y servicios (duplica modelo, controlador y vistas sin necesidad); `belongsToMany` con el
+nombre de la base en la pivote, como hizo Concursos (join entre bases, contra el axioma 1); un `module:up`
+genérico (YAGNI: todavía no hay un segundo módulo que lo use). Alta por seeder: se aparta del axioma 3, que lo
+nombra, por decisión explícita del responsable del proyecto.

@@ -43,13 +43,38 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 - [x] Crear branch `feat/seguimiento-oc`.
 - [x] Este documento de contexto.
 - [x] Explorar el patrón de un módulo existente (resultado abajo).
-- [ ] Recibir el CSV y diseñar la tabla de OC (columnas).
-- [ ] Base de datos + conexión + migración + modelo.
-- [ ] Alta del módulo en la tabla `modulos` + permisos.
-- [ ] Listado / alta / edición.
+- [x] Recibir el CSV y diseñar la tabla de OC (columnas). Una sola tabla `ordenes_compra` (+ pivote `orden_compra_sede`).
+- [x] Base de datos (`seguimientooc_dev`) + conexión `seguimientooc` + migraciones + modelo `OrdenCompra` + sedes.
+- [ ] Permisos del módulo (`SeguimientoOC/...`) y entrada en `config/sidebar.php`.
+- [ ] Visibilidad por `area_id` del usuario y sus subáreas.
+- [ ] Listado / alta / edición (cargar las sedes de todas las filas de una vez, no una consulta por OC).
 - [ ] Panel con alertas de vencimiento.
 - [ ] Mails de aviso (cola + `email_logs`).
-- [ ] Test del flujo principal, docs, PR.
+- [ ] Seeders de ejemplo (proveedores que existan), hasta tener el Excel real de carga inicial.
+- [ ] **Comando de instalación del módulo** (ver más abajo). Va al final.
+- [ ] Test del flujo principal, docs, PR a `main`.
+
+## Comando de instalación (pendiente, va al final)
+
+El alta del módulo **no** se hace con seeder (decisión registrada en `docs/DECISIONES.md`, 2026-10-07). Se
+hará con un comando artisan **específico de este módulo** (no un `module:up` genérico; si aparece un segundo
+módulo que lo necesite, se generaliza ahí). Se usa una sola vez, en producción, cuando todo esté terminado.
+Hace, paso a paso y **pidiendo confirmación en cada uno**:
+1. Correr las migraciones: `--database=seguimientooc --path=database/migrations/SeguimientoOC`.
+2. Dar de alta el módulo en la tabla `modulos` (base `usuarios`).
+3. Crear los roles/permisos `SeguimientoOC/...` (los que el módulo termine usando).
+4. Asignar a `user_id` 156 como usuario del módulo con todos los permisos.
+
+El comando debe reflejar lo que el módulo termine siendo (lista final de permisos), por eso se hace al final.
+Los comandos que dejen de usarse se deprecan y se guardan en un historial.
+
+## Decisiones de modelado ya cerradas
+
+- `numero_oc` no es único. Ningún campo es obligatorio.
+- `proveedor_id`, `area_id`, `user_id` y `sede_id` son columnas **sin constraint** (otras bases); la relación se resuelve en Eloquent.
+- Los OK de RRHH, SeH, MA, tesorería y legales son fechas (vacía = pendiente).
+- `tipo` y `entrega_a_cargo_de` son texto libre en la base; el enum se agrega cuando haya un formulario con select.
+- Migrar siempre con `php artisan migrate --database=seguimientooc --path=database/migrations/SeguimientoOC`.
 
 ## Hallazgos de la exploración
 
