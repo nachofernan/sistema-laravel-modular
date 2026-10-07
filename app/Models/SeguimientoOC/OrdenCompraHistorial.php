@@ -31,6 +31,7 @@ class OrdenCompraHistorial extends Model
         'legajo_electronico' => 'Legajo electrónico',
         'proveedor_contacto_email' => 'Mail de contacto del proveedor',
         'tipo' => 'Tipo',
+        'estado' => 'Estado',
         'area_id' => 'Área',
         'user_id' => 'Cargada por',
         'proveedor_id' => 'Proveedor',

@@ -21,7 +21,7 @@ class OrdenCompraController extends Controller
             'auth',
             new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show', 'archivo']),
             new Middleware('permission:SeguimientoOC/OC/Crear', only: ['create', 'store']),
-            new Middleware('permission:SeguimientoOC/OC/Editar', only: ['edit', 'update']),
+            new Middleware('permission:SeguimientoOC/OC/Editar', only: ['edit', 'update', 'archivar', 'reactivar']),
         ];
     }
 
@@ -118,6 +118,28 @@ class OrdenCompraController extends Controller
         $ordenCompra->asignarSedes($datos['sedes'] ?? []);
 
         return redirect()->route('seguimientooc.ordenes-compra.show', $ordenCompra->id)->with('info', 'Orden de compra actualizada');
+    }
+
+    /**
+     * Archiva la OC (sale del listado de activas). La de otra área da 404.
+     * Cubierto por: archivar_y_reactivar_una_oc_queda_en_el_historial.
+     */
+    public function archivar(Request $request, int $ordenCompra): RedirectResponse
+    {
+        $this->buscarVisible($request, $ordenCompra)->archivar();
+
+        return redirect()->route('seguimientooc.ordenes-compra.show', $ordenCompra)->with('info', 'Orden de compra archivada');
+    }
+
+    /**
+     * Vuelve a activar una OC archivada. La de otra área da 404.
+     * Cubierto por: archivar_y_reactivar_una_oc_queda_en_el_historial.
+     */
+    public function reactivar(Request $request, int $ordenCompra): RedirectResponse
+    {
+        $this->buscarVisible($request, $ordenCompra)->reactivar();
+
+        return redirect()->route('seguimientooc.ordenes-compra.show', $ordenCompra)->with('info', 'Orden de compra reactivada');
     }
 
     /**

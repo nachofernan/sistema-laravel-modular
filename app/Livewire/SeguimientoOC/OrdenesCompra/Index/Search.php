@@ -16,9 +16,13 @@ class Search extends Component
 
     public $tipo_filter = '';
 
+    /** Por defecto solo se ven las activas; las archivadas se piden a propósito. */
+    public $estado = 'activa';
+
     protected $queryString = [
         'search' => ['except' => ''],
         'tipo_filter' => ['except' => ''],
+        'estado' => ['except' => 'activa'],
     ];
 
     public function mount()
@@ -32,6 +36,11 @@ class Search extends Component
     }
 
     public function updatingTipoFilter()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingEstado()
     {
         $this->resetPage();
     }
@@ -55,6 +64,7 @@ class Search extends Component
                 });
             })
             ->when($this->tipo_filter, fn ($query) => $query->where('tipo', $this->tipo_filter))
+            ->where('estado', $this->estado === 'archivada' ? 'archivada' : 'activa')
             ->with('ordenCompraSedes')
             ->orderByDesc('fecha_oc_suscripta')
             ->orderByDesc('id')

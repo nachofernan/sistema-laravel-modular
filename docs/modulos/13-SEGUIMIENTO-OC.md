@@ -69,7 +69,7 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
       3. Lógica de alerta: inicio de obra vs. OK pendientes (amarillo a 15 días, rojo a 3).
       4. El listado pasa a ser el panel: toggle Servicios / Materiales (no se ven juntos) y colores de alerta.
       5. PDF opcional adjunto a cada OK de área (los mails de cada área).
-      6. **Estado Activa / Archivada** de la OC (ver preguntas abiertas). Afecta al listado y a la alerta.
+      6. [x] **Estado Activa / Archivada** (hecho): se archiva y reactiva a mano desde el detalle (quien puede editar); **una archivada se puede seguir editando, por ahora**; el listado muestra solo las activas, con un selector para ver las archivadas; queda en el historial. Una archivada no genera alerta.
       7. *(Después)* **Disparar un correo desde cada OK**, escribiendo el mail a mano: pide la documentación de la OC X (con su fecha) para
          poder continuar. Es una acción manual de una persona, no un aviso automático. Al armarlo, que pase por la cola y `email_logs`
          como el resto del sistema (axioma 5).
@@ -117,11 +117,8 @@ Salieron de hablar con Producción después de ver la hoja `13-SEGUIMIENTO-OC-CO
   ya tiene fin de obra real cargado.
 - Las alertas de pólizas y de fin de obra quedan afuera por ahora (Producción habló de un aviso a los 365 días; se ve más adelante).
 
-**Preguntas abiertas: estado Activa / Archivada**
-1. **¿Se archiva a mano o solo?** *Propuesta:* a mano, con un botón «Archivar» / «Reactivar» en el detalle para quien puede editar.
-2. **¿Una OC archivada se puede seguir editando?** *Propuesta:* queda en solo lectura (sin modales ni edición); para tocarla hay que reactivarla.
-3. **¿Cómo se ven las archivadas?** *Propuesta:* el listado muestra solo las **activas**, con un filtro para ver las archivadas. Una archivada no genera alerta.
-4. Toda OC nueva nace **Activa**. Archivar y reactivar quedan en el historial.
+**Estado Activa / Archivada: decidido** (2026-10-07). Se archiva a mano; una archivada **se puede seguir editando por ahora** (se revisa más adelante);
+el listado muestra solo las activas; toda OC nueva nace activa; archivar y reactivar quedan en el historial.
 
 ## Formulario de carga (requisitos)
 

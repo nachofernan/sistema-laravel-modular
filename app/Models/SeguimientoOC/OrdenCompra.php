@@ -30,6 +30,7 @@ class OrdenCompra extends Model implements HasMedia
         'numero_oc',
         'legajo_electronico',
         'tipo',
+        'estado',
         'area_id',
         'user_id',
         'proveedor_id',
@@ -67,6 +68,7 @@ class OrdenCompra extends Model implements HasMedia
 
     /** Por defecto se necesitan los cinco OK (igual que el default de la base), también en una OC recién armada en memoria. */
     protected $attributes = [
+        'estado' => 'activa',
         'requiere_ok_rrhh' => true,
         'requiere_ok_seh' => true,
         'requiere_ok_ma' => true,
@@ -188,6 +190,27 @@ class OrdenCompra extends Model implements HasMedia
     }
 
     /**
+     * Pasa la OC a «archivada» (queda en el historial). Cubierto por: archivar_y_reactivar_una_oc_queda_en_el_historial.
+     */
+    public function archivar(): void
+    {
+        $this->update(['estado' => 'archivada']);
+    }
+
+    /**
+     * Vuelve la OC a «activa» (queda en el historial). Cubierto por: archivar_y_reactivar_una_oc_queda_en_el_historial.
+     */
+    public function reactivar(): void
+    {
+        $this->update(['estado' => 'activa']);
+    }
+
+    public function estaArchivada(): bool
+    {
+        return $this->estado === 'archivada';
+    }
+
+    /**
      * Anota un cambio en el historial. El usuario es el logueado; sin sesión (seeder, tinker) queda vacío.
      */
     public function registrarCambio(string $columna, ?string $antes, ?string $despues): void
@@ -210,6 +233,7 @@ class OrdenCompra extends Model implements HasMedia
             $valor instanceof Carbon => $valor->format('d/m/Y'),
             is_bool($valor) => $valor ? 'Sí' : 'No',
             $columna === 'proveedor_id' => Proveedor::find($valor)?->razonsocial ?? (string) $valor,
+            $columna === 'estado' => ucfirst((string) $valor),
             default => (string) $valor,
         };
     }

@@ -66,6 +66,8 @@ class SeguimientoOCEjemploSeeder extends Seeder
                 'proveedor_contacto_email' => fake()->boolean(70) ? fake()->safeEmail() : null,
                 'legajo_electronico' => fake()->boolean(80) ? 'LE-'.fake()->numerify('####').'/26' : null,
                 'observaciones' => self::MARCA.fake()->randomElement(self::DESCRIPCIONES),
+                // Las obras ya terminadas se archivan casi siempre, como en la práctica.
+                'estado' => $orden->fecha_fin_real_obra && fake()->boolean(70) ? 'archivada' : 'activa',
             ])->save();
 
             if ($sedeIds) {

@@ -17,9 +17,27 @@
         <!-- Datos generales (se editan en /edit) -->
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <div class="flex items-center justify-between mb-4">
-                <h2 class="text-lg font-semibold text-gray-900">Datos generales</h2>
+                <h2 class="text-lg font-semibold text-gray-900">
+                    Datos generales
+                    @if ($oc->estaArchivada())
+                        <span class="ml-2 align-middle inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-200 text-gray-700">Archivada</span>
+                    @endif
+                </h2>
                 @can('SeguimientoOC/OC/Editar')
-                    <a href="{{ route('seguimientooc.ordenes-compra.edit', $oc->id) }}" class="text-sm text-blue-600 hover:text-blue-800 transition-colors">Editar</a>
+                    <div class="flex items-center gap-4">
+                        <a href="{{ route('seguimientooc.ordenes-compra.edit', $oc->id) }}" class="text-sm text-blue-600 hover:text-blue-800 transition-colors">Editar</a>
+                        @if ($oc->estaArchivada())
+                            <form method="POST" action="{{ route('seguimientooc.ordenes-compra.reactivar', $oc->id) }}">
+                                @csrf
+                                <button type="submit" class="text-sm text-green-700 hover:text-green-900 transition-colors">Reactivar</button>
+                            </form>
+                        @else
+                            <form method="POST" action="{{ route('seguimientooc.ordenes-compra.archivar', $oc->id) }}">
+                                @csrf
+                                <button type="submit" class="text-sm text-gray-600 hover:text-gray-900 transition-colors">Archivar</button>
+                            </form>
+                        @endif
+                    </div>
                 @endcan
             </div>
             <dl class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm">
