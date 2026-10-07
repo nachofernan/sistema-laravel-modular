@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Models\SeguimientoOC;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Un cambio de una columna de una OC: quién, cuándo, qué había antes y qué hay ahora.
+ * Lo escribe OrdenCompra (ver booted() y asignarSedes()); no se edita a mano.
+ */
+class OrdenCompraHistorial extends Model
+{
+    public const UPDATED_AT = null;
+
+    protected $connection = 'seguimientooc';
+
+    protected $table = 'orden_compra_historial';
+
+    protected $fillable = [
+        'orden_compra_id',
+        'user_id',
+        'columna',
+        'antes',
+        'despues',
+    ];
+
+    /** Nombre legible de cada columna, para mostrar el historial. */
+    public const ETIQUETAS = [
+        'numero_oc' => 'Número de OC',
+        'tipo' => 'Tipo',
+        'area_id' => 'Área',
+        'user_id' => 'Cargada por',
+        'proveedor_id' => 'Proveedor',
+        'sedes' => 'Sedes',
+        'entrega_a_cargo_de' => 'Entrega a cargo de',
+        'fecha_oc_suscripta' => 'OC suscripta',
+        'fecha_inicio_obra' => 'Inicio de obra',
+        'fecha_fin_obra' => 'Fin de obra (según OC)',
+        'fecha_fin_real_obra' => 'Fin real de obra',
+        'fecha_pedido_documentacion' => 'Pedido de documentación',
+        'fecha_ok_rrhh' => 'OK RRHH',
+        'fecha_ok_seh' => 'OK Seguridad e Higiene',
+        'fecha_ok_ma' => 'OK Medio Ambiente',
+        'fecha_ok_tesoreria' => 'OK Tesorería',
+        'fecha_ok_legales' => 'OK Legales',
+        'poliza_adjudicacion' => 'Póliza de adjudicación (requerida)',
+        'poliza_adjudicacion_numero' => 'Póliza de adjudicación: número',
+        'poliza_adjudicacion_fecha' => 'Póliza de adjudicación: fecha',
+        'poliza_adjudicacion_vencimiento' => 'Póliza de adjudicación: vencimiento',
+        'poliza_adjudicacion_observaciones' => 'Póliza de adjudicación: observaciones',
+        'poliza_reparo' => 'Póliza de fondo de reparo (requerida)',
+        'poliza_reparo_numero' => 'Póliza de fondo de reparo: número',
+        'poliza_reparo_fecha' => 'Póliza de fondo de reparo: fecha',
+        'poliza_reparo_fecha_devolucion' => 'Póliza de fondo de reparo: fecha de devolución',
+        'poliza_reparo_devolucion_ok_proveedor' => 'Póliza de fondo de reparo: devolución confirmada',
+        'poliza_reparo_observaciones' => 'Póliza de fondo de reparo: observaciones',
+        'poliza_anticipo' => 'Póliza de anticipo financiero',
+    ];
+
+    public function ordenCompra(): BelongsTo
+    {
+        return $this->belongsTo(OrdenCompra::class);
+    }
+
+    public function etiqueta(): string
+    {
+        return self::ETIQUETAS[$this->columna] ?? $this->columna;
+    }
+}

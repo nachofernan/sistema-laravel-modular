@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class OrdenCompra extends Model
 {
@@ -83,6 +84,59 @@ class OrdenCompra extends Model
     }
 
     /**
+     * Cada cambio de una columna queda en el historial (una fila por columna), sin importar desde dónde
+     * se haga. La creación no se registra. Cubierto por: cambiar_tres_campos_registra_tres_filas_en_el_historial.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (OrdenCompra $ordenCompra) {
+            foreach (array_keys($ordenCompra->getChanges()) as $columna) {
+                if ($columna === 'updated_at') {
+                    continue;
+                }
+
+                $ordenCompra->registrarCambio(
+                    $columna,
+                    self::valorLegible($columna, $ordenCompra->getOriginal($columna)),
+                    self::valorLegible($columna, $ordenCompra->getAttribute($columna)),
+                );
+            }
+        });
+    }
+
+    public function historial(): HasMany
+    {
+        return $this->hasMany(OrdenCompraHistorial::class);
+    }
+
+    /**
+     * Anota un cambio en el historial. El usuario es el logueado; sin sesión (seeder, tinker) queda vacío.
+     */
+    public function registrarCambio(string $columna, ?string $antes, ?string $despues): void
+    {
+        $this->historial()->create([
+            'user_id' => auth()->id(),
+            'columna' => $columna,
+            'antes' => $antes,
+            'despues' => $despues,
+        ]);
+    }
+
+    /**
+     * Valor tal como se muestra en el historial: fechas dd/mm/aaaa, sí/no, y el proveedor por su razón social.
+     */
+    private static function valorLegible(string $columna, mixed $valor): ?string
+    {
+        return match (true) {
+            $valor === null => null,
+            $valor instanceof Carbon => $valor->format('d/m/Y'),
+            is_bool($valor) => $valor ? 'Sí' : 'No',
+            $columna === 'proveedor_id' => Proveedor::find($valor)?->razonsocial ?? (string) $valor,
+            default => (string) $valor,
+        };
+    }
+
+    /**
      * Área (gerencia) dueña de la OC (base usuarios).
      */
     public function area(): BelongsTo
@@ -116,10 +170,14 @@ class OrdenCompra extends Model
     }
 
     /**
-     * Reemplaza las sedes de la OC por las indicadas. Cubierto por: la_oc_guarda_y_devuelve_sus_sedes.
+     * Reemplaza las sedes de la OC por las indicadas. Si cambian (y la OC no es recién creada), deja una sola
+     * fila 'sedes' en el historial. Cubierto por: la_oc_guarda_y_devuelve_sus_sedes y
+     * cambiar_las_sedes_registra_una_sola_fila_en_el_historial.
      */
     public function asignarSedes(array $sedeIds): void
     {
+        $antes = $this->nombresDeSedes();
+
         $this->ordenCompraSedes()->delete();
 
         foreach (array_unique($sedeIds) as $sedeId) {
@@ -127,6 +185,17 @@ class OrdenCompra extends Model
         }
 
         $this->unsetRelation('ordenCompraSedes');
+
+        $despues = $this->nombresDeSedes();
+
+        if (! $this->wasRecentlyCreated && $antes !== $despues) {
+            $this->registrarCambio('sedes', $antes ?: null, $despues ?: null);
+        }
+    }
+
+    private function nombresDeSedes(): string
+    {
+        return $this->sedes()->pluck('nombre')->sort()->implode(', ');
     }
 
     /**
