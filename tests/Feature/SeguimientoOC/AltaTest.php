@@ -99,3 +99,13 @@ test('un tipo invalido o un proveedor inexistente se rechazan', function () {
 
     expect(OrdenCompra::where('area_id', $area->id)->count())->toBe(0);
 });
+
+test('al cargar una oc se guarda su descripcion en observaciones', function () {
+    $area = Area::factory()->create();
+
+    $this->actingAs(usuarioQueCargaOC($area))
+        ->post(route('seguimientooc.ordenes-compra.store'), ['numero_oc' => 'ZZQ-DESCRIPCION', 'observaciones' => 'Reparación de la bomba 3'])
+        ->assertRedirect();
+
+    expect(OrdenCompra::where('numero_oc', 'ZZQ-DESCRIPCION')->value('observaciones'))->toBe('Reparación de la bomba 3');
+});

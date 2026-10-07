@@ -65,4 +65,12 @@
         </div>
         @error('sedes.*') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
     </div>
+
+    <div class="md:col-span-2">
+        <label for="observaciones" class="block text-sm font-medium text-gray-700 mb-2">Observaciones</label>
+        <textarea name="observaciones" id="observaciones" rows="3" maxlength="2000"
+                  placeholder="Una descripción de qué se trata esta OC"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('observaciones') border-red-500 @enderror">{{ old('observaciones', $oc?->observaciones) }}</textarea>
+        @error('observaciones') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+    </div>
 </div>

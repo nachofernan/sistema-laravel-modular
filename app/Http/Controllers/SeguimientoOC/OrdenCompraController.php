@@ -116,6 +116,7 @@ class OrdenCompraController extends Controller
             'proveedor_id' => ['nullable', 'integer', Rule::exists(Proveedor::class, 'id')],
             'entrega_a_cargo_de' => 'nullable|in:proveedor,baesa',
             'fecha_oc_suscripta' => 'nullable|date',
+            'observaciones' => 'nullable|string|max:2000',
             'sedes' => 'nullable|array',
             'sedes.*' => ['integer', Rule::exists(Sede::class, 'id')],
         ];

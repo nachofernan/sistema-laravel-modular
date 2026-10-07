@@ -33,6 +33,7 @@ class OrdenCompraHistorial extends Model
         'user_id' => 'Cargada por',
         'proveedor_id' => 'Proveedor',
         'sedes' => 'Sedes',
+        'observaciones' => 'Observaciones',
         'entrega_a_cargo_de' => 'Entrega a cargo de',
         'fecha_oc_suscripta' => 'OC suscripta',
         'fecha_inicio_obra' => 'Inicio de obra',

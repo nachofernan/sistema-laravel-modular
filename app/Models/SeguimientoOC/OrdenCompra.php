@@ -109,6 +109,11 @@ class OrdenCompra extends Model
         return $this->hasMany(OrdenCompraHistorial::class);
     }
 
+    public function mensajes(): HasMany
+    {
+        return $this->hasMany(OrdenCompraMensaje::class);
+    }
+
     /**
      * Anota un cambio en el historial. El usuario es el logueado; sin sesión (seeder, tinker) queda vacío.
      */

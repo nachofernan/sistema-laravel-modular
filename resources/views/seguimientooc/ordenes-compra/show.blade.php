@@ -32,6 +32,7 @@
                 <div><dt class="text-gray-500">Área</dt><dd class="font-medium text-gray-900">{{ $oc->area?->nombre ?? '—' }}</dd></div>
                 <div><dt class="text-gray-500">Cargada por</dt><dd class="font-medium text-gray-900">{{ $oc->creador?->name ?? '—' }}</dd></div>
                 <div><dt class="text-gray-500">Fecha de carga</dt><dd class="font-medium text-gray-900">{{ $fecha($oc->created_at) }}</dd></div>
+                <div class="md:col-span-3"><dt class="text-gray-500">Observaciones</dt><dd class="text-gray-900 whitespace-pre-line">{{ $oc->observaciones ?? '—' }}</dd></div>
             </dl>
         </div>
 
@@ -47,10 +48,8 @@
             @livewire(\App\Livewire\SeguimientoOC\OrdenesCompra\Show\PolizaAnticipo::class, ['oc' => $oc])
         @endif
 
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">Observaciones</h2>
-            <p class="text-sm text-gray-900">{{ $oc->observaciones ?? '—' }}</p>
-        </div>
+        <!-- Mensajes: la charla sobre la OC (fijos, no se editan) -->
+        @livewire(\App\Livewire\SeguimientoOC\OrdenesCompra\Show\Mensajes::class, ['oc' => $oc])
 
         <!-- Historial de cambios -->
         @livewire(\App\Livewire\SeguimientoOC\OrdenesCompra\Show\Historial::class, ['oc' => $oc])

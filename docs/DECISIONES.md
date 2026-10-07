@@ -338,3 +338,24 @@ separadas para materiales y servicios (duplica modelo, controlador y vistas sin 
 nombre de la base en la pivote, como hizo Concursos (join entre bases, contra el axioma 1); un `module:up`
 genérico (YAGNI: todavía no hay un segundo módulo que lo use). Alta por seeder: se aparta del axioma 3, que lo
 nombra, por decisión explícita del responsable del proyecto.
+
+---
+
+## 2026-10-07 — Seguimiento de OC: historial y mensajes separados, y observaciones como descripción de la OC
+
+**Decisión:** La OC tiene dos registros distintos y a propósito separados.
+- **Historial** (`orden_compra_historial`): una fila por columna modificada (OC, usuario, columna, antes, después). Se escribe
+  desde el modelo (`OrdenCompra::booted()` y `asignarSedes()`), así que captura todo cambio sin importar desde dónde se haga.
+  No registra la creación. Las sedes (pivote) se registran como una sola fila `sedes` con la lista de nombres.
+- **Mensajes** (`orden_compra_mensajes`): la charla entre usuarios sobre la OC. Escribe cualquiera con acceso al módulo y un
+  mensaje enviado no se edita ni se borra. Es una conversación, no una auditoría.
+- **`observaciones`** se conserva como descripción libre de la OC (qué se trata), en Datos generales; no se reemplaza por los mensajes.
+- La edición de la ficha va en `/edit` y cada tarjeta del detalle (fechas, OK de áreas, pólizas) edita con su propio modal
+  Livewire; un trait (`EditaOrdenCompra`) concentra el chequeo de permiso y de visibilidad de todos esos modales.
+
+**Motivo:** Mezclar auditoría y conversación hace que ninguna de las dos sirva: el historial tiene que ser confiable y automático,
+y los mensajes tienen que poder ser charla. Un componente por tarjeta evita un modal que se "metamorfosea" según el caso.
+
+**Se descartó:** Un solo modal genérico para todas las tarjetas (concentra reglas de todas las secciones en un lugar); registrar
+la creación en el historial (ya está en la fecha de carga y en quién la cargó); permitir editar o borrar mensajes (se puede
+revisar más adelante).

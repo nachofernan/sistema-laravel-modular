@@ -110,3 +110,19 @@ test('al editar se pueden vaciar los datos de la ficha', function () {
         ->and($oc->fecha_oc_suscripta)->toBeNull()
         ->and($oc->sedes())->toHaveCount(0);
 });
+
+test('las observaciones se editan desde la ficha, se ven en datos generales y quedan en el historial', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->create(['area_id' => $area->id, 'observaciones' => 'ZZQ descripción vieja']);
+
+    $this->actingAs(usuarioQueEditaOC($area))
+        ->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['observaciones' => 'ZZQ descripción nueva'])
+        ->assertRedirect();
+
+    expect($oc->fresh()->observaciones)->toBe('ZZQ descripción nueva');
+
+    $this->get(route('seguimientooc.ordenes-compra.show', $oc->id))
+        ->assertOk()
+        ->assertSeeInOrder(['Datos generales', 'Observaciones', 'ZZQ descripción nueva'])
+        ->assertSee('Observaciones:');
+});

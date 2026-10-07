@@ -57,8 +57,9 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 - [x] **Modales por tarjeta** (decisión: un componente Livewire por tarjeta, no un modal que se transforme; el trait EditaOrdenCompra
       concentra el chequeo de permiso y de visibilidad): fechas de obra, OK de las áreas, póliza de adjudicación, póliza de reparo
       y un micromodal para la póliza de anticipo. La OC suscripta vive en Datos generales (se edita en `/edit`).
-- [ ] **Mensajes** por OC (tabla con user, OC y mensaje), que reemplaza al campo `observaciones` general. Ojo: el seeder de
-      ejemplo usa `observaciones` como marca; hay que moverla antes de quitar la columna.
+- [x] **Mensajes** por OC (tabla `orden_compra_mensajes` con user, OC y mensaje), separados del historial para poder "charlar".
+      Escribe cualquiera con acceso al módulo (no hace falta poder editar); un mensaje enviado no se edita ni se borra.
+      `observaciones` **no** se elimina: queda como descripción libre de la OC en Datos generales (se carga en el alta y se edita en `/edit`).
 - [ ] Panel con alertas de vencimiento.
 - [ ] Mails de aviso (cola + `email_logs`).
 - [x] Seeder de ejemplo `SeguimientoOCEjemploSeeder` (90 OC falsas, solo desarrollo; ver abajo).
@@ -76,7 +77,7 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 
 `php artisan db:seed --class=SeguimientoOCEjemploSeeder` crea 90 OC falsas (55 servicios, 35 materiales) en el área de
 un usuario con el rol `SeguimientoOC/OC/Administrar` y sus subáreas, con proveedores y sedes que ya existan. Se puede
-repetir: antes de crear borra las que generó antes (marca `Dato de ejemplo (seeder)` en `observaciones`). No corre en
+repetir: antes de crear borra las que generó antes (las reconoce por el prefijo `[Ejemplo] ` en `observaciones`). No corre en
 producción y no está en `DatabaseSeeder`. Se descarta cuando Producción valide el modelo y pase el Excel real.
 
 ## Comando de instalación (pendiente, va al final)
