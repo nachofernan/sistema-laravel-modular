@@ -104,7 +104,7 @@ Salieron de hablar con Producción después de ver la hoja `13-SEGUIMIENTO-OC-CO
 - PDF por OK → cinco colecciones de MediaLibrary nuevas en `OrdenCompra`, subida en el modal de OK de áreas, ruta de descarga con control de
   área (se generaliza la del PDF de la OC) y limpieza de la tabla `media` en los tests (ver `docs/DECISIONES.md`, 2026-10-07).
 - Panel → el componente `Search` del listado cambia (toggle, columnas distintas por pestaña, colores y orden por urgencia).
-- El tipo de la OC pasa a ser clave: con el toggle, una OC sin tipo no aparecería en ninguna pestaña (ver pregunta abierta).
+- El tipo de la OC pasa a ser clave: con el toggle, una OC sin tipo no aparecería en ninguna pestaña, por eso es obligatorio (decidido).
 
 **Decidido** (2026-10-07)
 - **El tipo es obligatorio** (servicio o material, siempre es uno de los dos). Es la única excepción a «nada es obligatorio».
