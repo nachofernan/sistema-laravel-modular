@@ -5,9 +5,12 @@ namespace App\Models\SeguimientoOC;
 use App\Models\Proveedores\Proveedor;
 use App\Models\User;
 use App\Models\Usuarios\Area;
+use App\Models\Usuarios\Sede;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OrdenCompra extends Model
 {
@@ -84,6 +87,34 @@ class OrdenCompra extends Model
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class);
+    }
+
+    public function ordenCompraSedes(): HasMany
+    {
+        return $this->hasMany(OrdenCompraSede::class);
+    }
+
+    /**
+     * Sedes (centrales) de la OC. Se buscan en la base usuarios con los sede_id de la pivote,
+     * sin join entre bases. Cubierto por: la_oc_guarda_y_devuelve_sus_sedes.
+     */
+    public function sedes(): Collection
+    {
+        return Sede::whereIn('id', $this->ordenCompraSedes->pluck('sede_id'))->get();
+    }
+
+    /**
+     * Reemplaza las sedes de la OC por las indicadas. Cubierto por: la_oc_guarda_y_devuelve_sus_sedes.
+     */
+    public function asignarSedes(array $sedeIds): void
+    {
+        $this->ordenCompraSedes()->delete();
+
+        foreach (array_unique($sedeIds) as $sedeId) {
+            $this->ordenCompraSedes()->create(['sede_id' => $sedeId]);
+        }
+
+        $this->unsetRelation('ordenCompraSedes');
     }
 
     /**
