@@ -46,14 +46,29 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 - [x] Recibir el CSV y diseñar la tabla de OC (columnas). Una sola tabla `ordenes_compra` (+ pivote `orden_compra_sede`).
 - [x] Base de datos (`seguimientooc_dev`) + conexión `seguimientooc` + migraciones + modelo `OrdenCompra` + sedes.
 - [x] Permisos y roles definidos y levantados en desarrollo por tinker (ver sección más abajo).
-- [ ] Ruta, controlador mínimo y entrada en `config/sidebar.php`.
-- [ ] Visibilidad por `area_id` del usuario y sus subáreas.
-- [ ] Listado / alta / edición (cargar las sedes de todas las filas de una vez, no una consulta por OC).
+- [x] Ruta, controlador mínimo y entrada en `config/sidebar.php` (+ prefijo en `SidebarService`).
+- [x] Visibilidad por `area_id` del usuario y sus subáreas (`scopeVisiblesPara`).
+- [x] Listado (Blade + Livewire) con búsqueda por OC/proveedor y filtro por tipo.
+- [ ] **Formulario de alta** (ver requisitos abajo), edición y detalle.
 - [ ] Panel con alertas de vencimiento.
 - [ ] Mails de aviso (cola + `email_logs`).
-- [ ] Seeders de ejemplo (proveedores que existan), hasta tener el Excel real de carga inicial.
+- [x] Seeder de ejemplo `SeguimientoOCEjemploSeeder` (90 OC falsas, solo desarrollo; ver abajo).
 - [ ] **Comando de instalación del módulo** (ver más abajo). Va al final.
 - [ ] Test del flujo principal, docs, PR a `main`.
+
+## Formulario de carga (requisitos)
+
+- **Alta con lo básico**, igual para servicios y materiales: el formulario **no** cambia según el tipo.
+  Campos básicos a definir con el usuario (número de OC, tipo, proveedor, sedes, quién entrega, fecha de OC suscripta).
+- **Edición y detalle** (`edit` / `show`) muestran las opciones completas: fechas de obra, OK de cada área, pólizas.
+- Sigue sin haber campos obligatorios ni validación del número de OC.
+
+## Datos de ejemplo
+
+`php artisan db:seed --class=SeguimientoOCEjemploSeeder` crea 90 OC falsas (55 servicios, 35 materiales) en el área de
+un usuario con el rol `SeguimientoOC/OC/Administrar` y sus subáreas, con proveedores y sedes que ya existan. Se puede
+repetir: antes de crear borra las que generó antes (marca `Dato de ejemplo (seeder)` en `observaciones`). No corre en
+producción y no está en `DatabaseSeeder`. Se descarta cuando Producción valide el modelo y pase el Excel real.
 
 ## Comando de instalación (pendiente, va al final)
 

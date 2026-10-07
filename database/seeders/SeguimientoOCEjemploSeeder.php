@@ -1,0 +1,65 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Proveedores\Proveedor;
+use App\Models\SeguimientoOC\OrdenCompra;
+use App\Models\User;
+use App\Models\Usuarios\Sede;
+use Illuminate\Database\Seeder;
+
+/**
+ * Datos de EJEMPLO para ver el módulo Seguimiento de OC con contenido (no son datos reales).
+ * Solo desarrollo: no está en DatabaseSeeder y se niega a correr en producción.
+ *
+ * Uso: php artisan db:seed --class=SeguimientoOCEjemploSeeder
+ *
+ * Las OC quedan en el área de un usuario con el rol SeguimientoOC/OC/Administrar (y repartidas en sus
+ * subáreas). Se pueden volver a generar: antes de crear, borra las que este seeder creó antes.
+ */
+class SeguimientoOCEjemploSeeder extends Seeder
+{
+    private const MARCA = 'Dato de ejemplo (seeder)';
+
+    public function run(): void
+    {
+        if (app()->isProduction()) {
+            $this->command->error('Este seeder es solo para desarrollo. No se ejecuta en producción.');
+
+            return;
+        }
+
+        $usuario = User::role('SeguimientoOC/OC/Administrar')->whereNotNull('area_id')->first();
+
+        if (! $usuario) {
+            $this->command->error('No hay ningún usuario con el rol SeguimientoOC/OC/Administrar y un área asignada.');
+
+            return;
+        }
+
+        $areaIds = [$usuario->area->id, ...$usuario->area->descendantIds()];
+        $proveedorIds = Proveedor::inRandomOrder()->limit(30)->pluck('id')->all();
+        $sedeIds = Sede::pluck('id')->all();
+
+        OrdenCompra::where('observaciones', self::MARCA)->delete();
+
+        $ordenes = OrdenCompra::factory()->servicio()->count(55)->make()
+            ->concat(OrdenCompra::factory()->material()->count(35)->make());
+
+        foreach ($ordenes as $orden) {
+            $orden->fill([
+                'area_id' => fake()->randomElement($areaIds),
+                'user_id' => $usuario->id,
+                'proveedor_id' => $proveedorIds ? fake()->randomElement($proveedorIds) : null,
+                'observaciones' => self::MARCA,
+            ])->save();
+
+            if ($sedeIds) {
+                $cantidad = fake()->boolean(15) ? fake()->numberBetween(2, min(3, count($sedeIds))) : 1;
+                $orden->asignarSedes(fake()->randomElements($sedeIds, $cantidad));
+            }
+        }
+
+        $this->command->info('Se crearon '.$ordenes->count().' OC de ejemplo en el área "'.$usuario->area->nombre.'" y sus subáreas.');
+    }
+}
