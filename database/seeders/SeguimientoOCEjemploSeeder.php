@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Proveedores\Proveedor;
 use App\Models\SeguimientoOC\OrdenCompra;
 use App\Models\User;
+use App\Models\Usuarios\Area;
 use App\Models\Usuarios\Sede;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
@@ -15,11 +16,16 @@ use Illuminate\Database\Seeder;
  *
  * Uso: php artisan db:seed --class=SeguimientoOCEjemploSeeder
  *
- * Las OC quedan en el área de un usuario con el rol SeguimientoOC/OC/Administrar (y repartidas en sus
- * subáreas). Se pueden volver a generar: antes de crear, borra las que este seeder creó antes.
+ * Carga dos juegos completos: uno en el área del usuario 156 y otro en el área de los usuarios 441 y 289
+ * (repartido entre ellos como creadores). Se pueden volver a generar: antes de crear, borra las que este seeder creó antes.
  */
 class SeguimientoOCEjemploSeeder extends Seeder
 {
+    /** Usuario propio (desarrollo) y usuarios que van a revisar la propuesta (comparten área). */
+    private const USUARIO_PROPIO = 156;
+
+    private const USUARIOS_REVISORES = [441, 289];
+
     /** Prefijo de las observaciones de ejemplo: así se reconocen para borrarlas antes de volver a generar. */
     private const MARCA = '[Ejemplo] ';
 
@@ -51,30 +57,45 @@ class SeguimientoOCEjemploSeeder extends Seeder
             return;
         }
 
-        $usuario = User::role('SeguimientoOC/OC/Administrar')->whereNotNull('area_id')->first();
+        $propio = User::with('area')->find(self::USUARIO_PROPIO);
+        $revisores = User::with('area')->findMany(self::USUARIOS_REVISORES);
 
-        if (! $usuario) {
-            $this->command->error('No hay ningún usuario con el rol SeguimientoOC/OC/Administrar y un área asignada.');
+        if (! $propio?->area || $revisores->count() !== count(self::USUARIOS_REVISORES) || $revisores->contains(fn (User $u) => ! $u->area)) {
+            $this->command->error('Faltan usuarios (o su área) entre: '.implode(', ', [self::USUARIO_PROPIO, ...self::USUARIOS_REVISORES]).'.');
 
             return;
         }
 
-        $areaIds = [$usuario->area->id, ...$usuario->area->descendantIds()];
+        OrdenCompra::where('observaciones', 'like', self::MARCA.'%')->delete();
+
+        // Un juego completo para el usuario propio, en su área...
+        $this->cargarJuego([$propio], $propio->area);
+
+        // ...y otro juego completo para el área de los revisores, repartido entre ellos (queda como «Cargada por»).
+        // Visibilidad: se ve por área, así que los revisores que comparten área ven el juego entero.
+        $this->cargarJuego($revisores->all(), $revisores->first()->area);
+    }
+
+    /**
+     * Crea un juego completo de OC (servicios con sus casos de alerta y materiales) en el área y sus subáreas;
+     * el usuario creador de cada OC se alterna entre $usuarios.
+     */
+    private function cargarJuego(array $usuarios, Area $area): void
+    {
+        $areaIds = [$area->id, ...$area->descendantIds()];
         $proveedorIds = Proveedor::inRandomOrder()->limit(30)->pluck('id')->all();
         $sedeIds = Sede::pluck('id')->all();
-
-        OrdenCompra::where('observaciones', 'like', self::MARCA.'%')->delete();
 
         $servicios = collect(self::CASOS_DE_SERVICIO)
             ->flatMap(fn (int $cantidad, string $caso) => OrdenCompra::factory()->servicio()->count($cantidad)->make()
                 ->map(fn (OrdenCompra $orden) => $orden->fill($this->fechasDelCaso($caso))));
 
-        $ordenes = $servicios->concat(OrdenCompra::factory()->material()->count(35)->make())->shuffle();
+        $ordenes = $servicios->concat(OrdenCompra::factory()->material()->count(35)->make())->shuffle()->values();
 
-        foreach ($ordenes as $orden) {
+        foreach ($ordenes as $i => $orden) {
             $orden->fill([
                 'area_id' => fake()->randomElement($areaIds),
-                'user_id' => $usuario->id,
+                'user_id' => $usuarios[$i % count($usuarios)]->id,
                 'proveedor_id' => $proveedorIds ? fake()->randomElement($proveedorIds) : null,
                 'proveedor_contacto_email' => fake()->boolean(70) ? fake()->safeEmail() : null,
                 'legajo_electronico' => fake()->boolean(80) ? 'LE-'.fake()->numerify('####').'/26' : null,
@@ -89,7 +110,7 @@ class SeguimientoOCEjemploSeeder extends Seeder
             }
         }
 
-        $this->command->info('Se crearon '.$ordenes->count().' OC de ejemplo en el área "'.$usuario->area->nombre.'" y sus subáreas.');
+        $this->command->info('Se crearon '.$ordenes->count().' OC de ejemplo en "'.$area->nombre.'" y sus subáreas, cargadas por '.collect($usuarios)->pluck('name')->implode(' y ').'.');
     }
 
     /**
