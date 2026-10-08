@@ -6,6 +6,7 @@ use App\Models\Proveedores\Proveedor;
 use App\Models\SeguimientoOC\OrdenCompra;
 use App\Models\User;
 use App\Models\Usuarios\Sede;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
 /**
@@ -33,6 +34,15 @@ class SeguimientoOCEjemploSeeder extends Seeder
         'Inspección de grúas puente',
     ];
 
+    /** Cuántas OC de servicios de cada caso se generan (el resto de la lista son los materiales). */
+    private const CASOS_DE_SERVICIO = [
+        'rojo' => 6,         // inicio dentro de 3 días (o ya empezó) y falta algún OK
+        'amarillo' => 12,    // inicio entre 4 y 15 días y falta algún OK
+        'lejano' => 12,      // inicio lejano, con OK pendientes: sin alerta todavía
+        'completo' => 6,     // todos los OK necesarios dados: sin alerta
+        'terminado' => 19,   // obra terminada (casi todas archivadas)
+    ];
+
     public function run(): void
     {
         if (app()->isProduction()) {
@@ -55,8 +65,11 @@ class SeguimientoOCEjemploSeeder extends Seeder
 
         OrdenCompra::where('observaciones', 'like', self::MARCA.'%')->delete();
 
-        $ordenes = OrdenCompra::factory()->servicio()->count(55)->make()
-            ->concat(OrdenCompra::factory()->material()->count(35)->make());
+        $servicios = collect(self::CASOS_DE_SERVICIO)
+            ->flatMap(fn (int $cantidad, string $caso) => OrdenCompra::factory()->servicio()->count($cantidad)->make()
+                ->map(fn (OrdenCompra $orden) => $orden->fill($this->fechasDelCaso($caso))));
+
+        $ordenes = $servicios->concat(OrdenCompra::factory()->material()->count(35)->make())->shuffle();
 
         foreach ($ordenes as $orden) {
             $orden->fill([
@@ -77,5 +90,53 @@ class SeguimientoOCEjemploSeeder extends Seeder
         }
 
         $this->command->info('Se crearon '.$ordenes->count().' OC de ejemplo en el área "'.$usuario->area->nombre.'" y sus subáreas.');
+    }
+
+    /**
+     * Fechas, OK de las áreas y «se necesita» de una OC de servicios según el caso, para que la alerta
+     * (OrdenCompra::alerta) dé justo lo que dice el caso.
+     */
+    private function fechasDelCaso(string $caso): array
+    {
+        $hoy = Carbon::today();
+
+        $inicio = $hoy->copy()->addDays(match ($caso) {
+            'rojo' => fake()->numberBetween(-10, OrdenCompra::ALERTA_ROJO_DIAS),
+            'amarillo' => fake()->numberBetween(OrdenCompra::ALERTA_ROJO_DIAS + 1, OrdenCompra::ALERTA_AMARILLO_DIAS),
+            'lejano' => fake()->numberBetween(OrdenCompra::ALERTA_AMARILLO_DIAS + 5, 90),
+            'completo' => fake()->numberBetween(-20, 40),
+            'terminado' => fake()->numberBetween(-200, -60),
+        });
+        $suscripta = $inicio->copy()->subDays(fake()->numberBetween(10, 40));
+        $pedido = $suscripta->copy()->addDays(fake()->numberBetween(0, 5));
+        $fin = $inicio->copy()->addDays(fake()->numberBetween(15, 90));
+
+        $datos = [
+            'fecha_oc_suscripta' => $suscripta,
+            'fecha_pedido_documentacion' => $pedido,
+            'fecha_inicio_obra' => $inicio,
+            'fecha_fin_obra' => $fin,
+            'fecha_fin_real_obra' => $caso === 'terminado'
+                ? $fin->copy()->addDays(fake()->numberBetween(-5, 10))->min($hoy->copy()->subDay())
+                : null,
+        ];
+
+        // Los casos con alerta (o que pueden tenerla) dejan de 1 a 3 OK necesarios sin dar; los demás los dan todos.
+        $areas = array_keys(OrdenCompra::AREAS_OK);
+        $pendientes = in_array($caso, ['rojo', 'amarillo', 'lejano'], true)
+            ? fake()->randomElements($areas, fake()->numberBetween(1, 3))
+            : [];
+
+        foreach ($areas as $area) {
+            $pendiente = in_array($area, $pendientes, true);
+            $necesita = $pendiente || fake()->boolean(85);
+
+            $datos["requiere_ok_$area"] = $necesita;
+            $datos["fecha_ok_$area"] = $pendiente || ! $necesita
+                ? null
+                : $pedido->copy()->addDays(fake()->numberBetween(1, 30))->min($hoy);
+        }
+
+        return $datos;
     }
 }
