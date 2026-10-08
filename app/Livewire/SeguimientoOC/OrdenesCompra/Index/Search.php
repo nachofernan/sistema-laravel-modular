@@ -90,8 +90,24 @@ class Search extends Component
             'proveedores' => $proveedores,
             'sedes' => $sedes,
             'esServicio' => $esServicio,
+            'conteos' => $this->conteoPorTipo(),
             'resumen' => $esServicio && $this->estado !== 'archivada' ? $this->resumenDeAlertas() : null,
         ]);
+    }
+
+    /**
+     * Cuántas OC hay en cada pestaña para el estado elegido (todas las del usuario, sin contar la búsqueda).
+     */
+    private function conteoPorTipo(): array
+    {
+        $porTipo = OrdenCompra::query()
+            ->visiblesPara(auth()->user())
+            ->where('estado', $this->estado === 'archivada' ? 'archivada' : 'activa')
+            ->selectRaw('tipo, count(*) as cantidad')
+            ->groupBy('tipo')
+            ->pluck('cantidad', 'tipo');
+
+        return ['servicio' => (int) ($porTipo['servicio'] ?? 0), 'material' => (int) ($porTipo['material'] ?? 0)];
     }
 
     /**
