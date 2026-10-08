@@ -44,6 +44,10 @@
                     <div class="text-xs text-gray-500">{{ $nombre }}</div>
                     <div class="text-sm font-medium text-gray-500">Pendiente</div>
                     @include('seguimientooc.ordenes-compra._ok-pdf')
+                    @can('SeguimientoOC/OC/Editar')
+                        <button type="button" wire:click="abrirSolicitud('{{ $clave }}')"
+                                class="mt-1 text-xs text-blue-600 hover:text-blue-800 transition-colors">Solicitar OK</button>
+                    @endcan
                 </div>
             @endif
         @endforeach
@@ -93,6 +97,33 @@
                     <button wire:click="guardar"
                             class="px-3 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 transition-colors">
                         Guardar
+                    </button>
+                </div>
+            </x-slot>
+        </x-dialog-modal>
+
+        <x-dialog-modal wire:model="solicitudAbierta" maxWidth="md">
+            <x-slot name="title">Solicitar el OK de {{ $areas[$solicitudArea] ?? '' }}</x-slot>
+
+            <x-slot name="content">
+                <div class="space-y-3">
+                    <label for="solicitudEmail" class="block text-sm font-medium text-gray-700">Mail de destino</label>
+                    <input type="email" id="solicitudEmail" wire:model="solicitudEmail" wire:keydown.enter="enviarSolicitud"
+                           class="block w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    @error('solicitudEmail') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+                    <p class="text-xs text-gray-500">Se envía un aviso «se solicita el OK» con los datos de la OC y un link para verla.</p>
+                </div>
+            </x-slot>
+
+            <x-slot name="footer">
+                <div class="flex justify-between items-center w-full">
+                    <button wire:click="$set('solicitudAbierta', false)"
+                            class="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 transition-colors">
+                        Cancelar
+                    </button>
+                    <button wire:click="enviarSolicitud"
+                            class="px-3 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 transition-colors">
+                        Enviar
                     </button>
                 </div>
             </x-slot>

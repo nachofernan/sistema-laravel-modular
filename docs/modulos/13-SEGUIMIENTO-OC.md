@@ -70,16 +70,14 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
       4. [x] El listado es el panel (hecho): toggle Servicios / Materiales (nunca juntos), columnas propias de cada tipo, en servicios las OC en rojo y amarillo van primero, los chips de los OK pendientes se pintan (la fila no se tiñe ni hay texto de «falta el OK de»: alcanza con los chips) y un resumen cuenta cuántas hay en rojo y en amarillo.
       5. [x] PDF opcional adjunto a cada OK de área (hecho): uno por área (colecciones `ok_<area>`), solo PDF y hasta 10 MB; se sube en el modal de OK junto con las fechas y se quita desde ahí. Se ve como link en la tarjeta (ruta `ok-archivo`, mismo control de área que el PDF de la OC) y sube/quita queda en el historial (`PDF del OK …`).
       6. [x] **Estado Activa / Archivada** (hecho): se archiva y reactiva a mano desde el detalle (quien puede editar); **una archivada se puede seguir editando, por ahora**; el listado muestra solo las activas, con un selector para ver las archivadas; queda en el historial. Una archivada no genera alerta.
-      7. *(Después)* **Disparar un correo desde cada OK**, escribiendo el mail a mano: pide la documentación de la OC X (con su fecha) para
-         poder continuar. Es una acción manual de una persona, no un aviso automático. Al armarlo, que pase por la cola y `email_logs`
-         como el resto del sistema (axioma 5).
+      7. [x] **Solicitar el OK por correo** (hecho, versión mínima): botón «Solicitar OK» en cada caja de OK **pendiente** (quien puede editar); el mail de destino se escribe a mano en un modal y se manda un aviso fijo «se solicita el OK» (`App\Mail\SeguimientoOC\SolicitudOk`). Reusa lo que ya existía: `EmailHelper::enviarPrioritario` → cola `emails-priority` → filtro de dominios → `email_logs` (`emailable` = la OC). Queda en el historial («Solicitud de OK a …»). **Pendiente de confirmar con Producción:** texto definitivo del mail y copiar al usuario logueado (CC).
       8. *(Después)* Alertas de pólizas y de fin de obra. Producción mencionó un aviso a los **365 días**; se define cuando se retome.
 - [x] ~~Mails de aviso (cola + `email_logs`)~~ — **descartado**: Producción no quiere avisos por mail.
 - [x] ~~Panel de alertas como pantalla aparte~~ — **reemplazado**: el listado (`index`) es el panel.
 - [x] Seeder de ejemplo `SeguimientoOCEjemploSeeder` (90 OC falsas, solo desarrollo; ver abajo).
 - [ ] **Comando de instalación del módulo** (ver más abajo). Va al final.
 - [x] **Migraciones consolidadas** (hecho): una por tabla (`ordenes_compra`, `orden_compra_sede`, `orden_compra_historial`, `orden_compra_mensajes`); las tres `add_*` (contacto y legajo, «se necesita», estado) se plegaron en la de `ordenes_compra`. El esquema resultante se comparó contra `seguimientooc_dev` en una base descartable: idéntico. No se borró ninguna tabla de dev; solo se quitaron de su tabla `migrations` las tres filas de los archivos eliminados.
-- [ ] **Antes del PR: disparar un correo desde cada OK** (etapa 7). El PR va recién cuando Producción apruebe el módulo.
+- [ ] El PR a `main` va recién cuando Producción apruebe el módulo.
 - [ ] Test del flujo principal, docs, PR a `main`.
 
 ## Definiciones de Producción (2026-10-07)

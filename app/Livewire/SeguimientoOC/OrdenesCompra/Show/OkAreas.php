@@ -2,6 +2,9 @@
 
 namespace App\Livewire\SeguimientoOC\OrdenesCompra\Show;
 
+use App\Helpers\EmailHelper;
+use App\Mail\SeguimientoOC\SolicitudOk;
+use App\Models\SeguimientoOC\OrdenCompra;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -18,6 +21,13 @@ class OkAreas extends Component
 
     /** PDF elegido por área (rrhh, seh, ...), a guardar junto con el resto del modal. */
     public array $pdfs = [];
+
+    /** Modal «Solicitar OK»: el área a la que se le pide y el mail de destino (se escribe a mano). */
+    public bool $solicitudAbierta = false;
+
+    public ?string $solicitudArea = null;
+
+    public string $solicitudEmail = '';
 
     private const AREAS = ['rrhh', 'seh', 'ma', 'tesoreria', 'legales'];
 
@@ -97,6 +107,57 @@ class OkAreas extends Component
         $this->reset('pdfs');
         $this->oc->unsetRelation('media');
         $this->cerrarYAvisar();
+    }
+
+    public function abrirSolicitud(string $area): void
+    {
+        $this->exigirEdicion();
+        abort_unless(in_array($area, self::AREAS, true), 422);
+
+        $this->resetErrorBag();
+        $this->solicitudArea = $area;
+        $this->solicitudEmail = '';
+        $this->solicitudAbierta = true;
+    }
+
+    /**
+     * Manda el aviso «se solicita el OK» al mail escrito a mano. Va por la cola de mails con registro en email_logs
+     * (EmailHelper) y queda anotado en el historial de la OC.
+     * Cubierto por: solicitar_un_ok_encola_el_mail_y_queda_en_el_historial.
+     */
+    public function enviarSolicitud(): void
+    {
+        $this->exigirEdicion();
+        abort_unless(in_array($this->solicitudArea, self::AREAS, true), 422);
+
+        $this->validate(['solicitudEmail' => ['required', 'email', 'max:255']], [
+            'solicitudEmail.required' => 'Escribí el mail de destino.',
+            'solicitudEmail.email' => 'El mail no es válido.',
+        ]);
+
+        $nombreArea = OrdenCompra::AREAS_OK[$this->solicitudArea];
+
+        EmailHelper::enviarPrioritario(
+            $this->solicitudEmail,
+            new SolicitudOk(
+                $this->oc->numero_oc ?? 'sin número',
+                $this->oc->proveedor?->razonsocial,
+                $nombreArea,
+                auth()->user()->name,
+                $this->oc->fecha_pedido_documentacion?->format('d/m/Y'),
+                route('seguimientooc.ordenes-compra.show', $this->oc->id),
+            ),
+            'seguimientooc_solicitud_ok',
+            "OC {$this->oc->numero_oc} - solicitud de OK de {$nombreArea}",
+            OrdenCompra::class,
+            $this->oc->id,
+        );
+
+        $this->oc->registrarCambio("ok_{$this->solicitudArea}_solicitud", null, $this->solicitudEmail);
+
+        $this->reset('solicitudAbierta', 'solicitudArea', 'solicitudEmail');
+        $this->dispatch('oc-actualizada');
+        $this->dispatch('tarjeta-guardada', componente: $this->getId());
     }
 
     /**

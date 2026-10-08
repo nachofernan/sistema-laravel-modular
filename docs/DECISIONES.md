@@ -403,3 +403,15 @@ no contestó cuando se acerca el inicio de obra.
 
 **Se descartó:** Avisos por mail (resumen diario o semanal); una pantalla de panel separada del listado; las alertas de pólizas y de fin de
 obra (se pueden retomar si hacen falta); avisar por datos vacíos (generaría cientos de alertas con las OC viejas del Excel).
+
+## 2026-10-08 — Seguimiento de OC: solicitar el OK de un área por correo
+
+**Decisión:** Cada OK pendiente tiene un botón «Solicitar OK» (quien puede editar). Se escribe el mail de destino a mano y se envía un aviso fijo
+«se solicita el OK» por la infraestructura de mails que ya existe (`EmailHelper::enviarPrioritario`: cola, filtro de dominios y `email_logs`).
+Cada solicitud queda en el historial de la OC.
+
+**Motivo:** Es una acción manual de una persona, no un aviso automático (no contradice el «sin mails de aviso» del 2026-10-07). Reusar el
+despachador evita infraestructura nueva y cumple el axioma 5.
+
+**Quedó abierto:** texto definitivo del mail y copia (CC) al usuario logueado; el job actual no soporta CC y se agregaría después, si se confirma.
+
