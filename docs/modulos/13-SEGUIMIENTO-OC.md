@@ -78,9 +78,8 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 - [x] ~~Panel de alertas como pantalla aparte~~ — **reemplazado**: el listado (`index`) es el panel.
 - [x] Seeder de ejemplo `SeguimientoOCEjemploSeeder` (90 OC falsas, solo desarrollo; ver abajo).
 - [ ] **Comando de instalación del módulo** (ver más abajo). Va al final.
-- [ ] **Antes del PR: consolidar las migraciones** del módulo en una sola por tabla (hoy hay varias `add_*` que se fueron sumando) y
-      re-crear las tablas en desarrollo con el seeder de ejemplo. Estamos en desarrollo puro, así que no hay datos reales que cuidar; en
-      producción tiene que entrar el juego limpio. Pedir confirmación antes de borrar las tablas de `seguimientooc_dev`.
+- [x] **Migraciones consolidadas** (hecho): una por tabla (`ordenes_compra`, `orden_compra_sede`, `orden_compra_historial`, `orden_compra_mensajes`); las tres `add_*` (contacto y legajo, «se necesita», estado) se plegaron en la de `ordenes_compra`. El esquema resultante se comparó contra `seguimientooc_dev` en una base descartable: idéntico. No se borró ninguna tabla de dev; solo se quitaron de su tabla `migrations` las tres filas de los archivos eliminados.
+- [ ] **Antes del PR: disparar un correo desde cada OK** (etapa 7). El PR va recién cuando Producción apruebe el módulo.
 - [ ] Test del flujo principal, docs, PR a `main`.
 
 ## Definiciones de Producción (2026-10-07)

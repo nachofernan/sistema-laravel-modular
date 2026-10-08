@@ -10,6 +10,8 @@ return new class extends Migration
      * Run the migrations.
      *
      * Ningún dato es obligatorio. area_id, user_id y proveedor_id apuntan a otras bases (sin constraint).
+     * Toda OC nace «activa» (se archiva a mano) y con los cinco OK de área «necesarios»: es peor que se pase por alto
+     * un OK necesario que tener que desmarcar uno que no aplica.
      */
     public function up(): void
     {
@@ -18,10 +20,14 @@ return new class extends Migration
 
             // Identificación
             $table->string('numero_oc')->nullable()->index();
+            $table->string('legajo_electronico', 50)->nullable();
             $table->string('tipo')->nullable(); // servicio | material
+            $table->string('estado', 20)->default('activa')->index(); // activa | archivada
             $table->unsignedBigInteger('area_id')->nullable()->index();
             $table->unsignedBigInteger('user_id')->nullable();
             $table->unsignedBigInteger('proveedor_id')->nullable()->index();
+            // Se carga a mano: puede ser un contacto técnico distinto del que figura en Proveedores.
+            $table->string('proveedor_contacto_email')->nullable();
 
             // Entrega
             $table->string('entrega_a_cargo_de')->nullable(); // proveedor | baesa
@@ -35,10 +41,15 @@ return new class extends Migration
             // Pedido de documentación y OK de cada área (fecha vacía = pendiente)
             $table->date('fecha_pedido_documentacion')->nullable();
             $table->date('fecha_ok_rrhh')->nullable();
+            $table->boolean('requiere_ok_rrhh')->default(true);
             $table->date('fecha_ok_seh')->nullable();
+            $table->boolean('requiere_ok_seh')->default(true);
             $table->date('fecha_ok_ma')->nullable();
+            $table->boolean('requiere_ok_ma')->default(true);
             $table->date('fecha_ok_tesoreria')->nullable();
+            $table->boolean('requiere_ok_tesoreria')->default(true);
             $table->date('fecha_ok_legales')->nullable();
+            $table->boolean('requiere_ok_legales')->default(true);
 
             // Póliza de garantía de adjudicación
             $table->boolean('poliza_adjudicacion')->nullable();
