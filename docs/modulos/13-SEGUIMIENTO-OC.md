@@ -75,7 +75,7 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 - [x] ~~Mails de aviso (cola + `email_logs`)~~ — **descartado**: Producción no quiere avisos por mail.
 - [x] ~~Panel de alertas como pantalla aparte~~ — **reemplazado**: el listado (`index`) es el panel.
 - [x] Seeder de ejemplo `SeguimientoOCEjemploSeeder` (90 OC falsas, solo desarrollo; ver abajo).
-- [ ] **Comando de instalación del módulo** (ver más abajo). Va al final.
+- [x] **Comando de instalación** `php artisan seguimientooc:instalar [--usuario=156]` (hecho, ver más abajo).
 - [x] **Migraciones consolidadas** (hecho): una por tabla (`ordenes_compra`, `orden_compra_sede`, `orden_compra_historial`, `orden_compra_mensajes`); las tres `add_*` (contacto y legajo, «se necesita», estado) se plegaron en la de `ordenes_compra`. El esquema resultante se comparó contra `seguimientooc_dev` en una base descartable: idéntico. No se borró ninguna tabla de dev; solo se quitaron de su tabla `migrations` las tres filas de los archivos eliminados.
 - [ ] El PR a `main` va recién cuando Producción apruebe el módulo.
 - [ ] Test del flujo principal, docs, PR a `main`.
@@ -131,19 +131,19 @@ un usuario con el rol `SeguimientoOC/OC/Administrar` y sus subáreas, con provee
 repetir: antes de crear borra las que generó antes (las reconoce por el prefijo `[Ejemplo] ` en `observaciones`). No corre en
 producción y no está en `DatabaseSeeder`. Se descarta cuando Producción valide el modelo y pase el Excel real.
 
-## Comando de instalación (pendiente, va al final)
+## Comando de instalación (hecho)
 
-El alta del módulo **no** se hace con seeder (decisión registrada en `docs/DECISIONES.md`, 2026-10-07). Se
-hará con un comando artisan **específico de este módulo** (no un `module:up` genérico; si aparece un segundo
-módulo que lo necesite, se generaliza ahí). Se usa una sola vez, en producción, cuando todo esté terminado.
-Hace, paso a paso y **pidiendo confirmación en cada uno**:
+El alta del módulo **no** se hace con seeder (decisión registrada en `docs/DECISIONES.md`, 2026-10-07). Se hace con un comando artisan
+**específico de este módulo** (`App\Console\Commands\SeguimientoOCInstalar`; si aparece un segundo módulo que lo necesite, se generaliza).
+Se corre una vez, en producción, **después de crear la base y completar `DB_*_SEGUIMIENTOOC` en el `.env`** (si no conecta, avisa y corta).
+Pide confirmación en cada paso y se puede repetir sin duplicar nada:
 1. Correr las migraciones: `--database=seguimientooc --path=database/migrations/SeguimientoOC`.
 2. Dar de alta el módulo en la tabla `modulos` (base `usuarios`).
-3. Crear los roles/permisos `SeguimientoOC/...` (los que el módulo termine usando).
-4. Asignar a `user_id` 156 como usuario del módulo con todos los permisos.
+3. Crear los roles/permisos: `SeguimientoOC/Acceso` (`OC/Ver`) y `SeguimientoOC/OC/Administrar` (`OC/Crear`, `OC/Editar`).
+   El permiso `OC/Eliminar` que existe en dev **no se crea**: el módulo no borra OC (se archivan).
+4. Asignar los dos roles al usuario `--usuario` (por defecto el 156).
 
-El comando debe reflejar lo que el módulo termine siendo (lista final de permisos), por eso se hace al final.
-Los comandos que dejen de usarse se deprecan y se guardan en un historial.
+Al final recuerda `php artisan storage:link` (para que se vean los PDF). Cubierto por `InstalarTest`.
 
 ## Módulo, permisos y roles (definidos)
 
