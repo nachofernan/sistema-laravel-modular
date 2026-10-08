@@ -176,10 +176,12 @@ class OrdenCompraController extends Controller
         ];
     }
 
+    /**
+     * Las sedes para elegir. El proveedor no va acá: lo busca el componente BuscadorProveedor.
+     */
     private function opcionesDelFormulario(): array
     {
         return [
-            'proveedores' => Proveedor::orderBy('razonsocial')->get(['id', 'razonsocial']),
             'sedes' => Sede::orderBy('nombre')->get(),
         ];
     }

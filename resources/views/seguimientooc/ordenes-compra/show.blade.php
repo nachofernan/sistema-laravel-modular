@@ -50,7 +50,12 @@
             <dl class="grid grid-cols-2 gap-x-6 gap-y-3">
                 <x-seguimientooc.dato etiqueta="Número de OC" :valor="$oc->numero_oc" />
                 <x-seguimientooc.dato etiqueta="Legajo electrónico" :valor="$oc->legajo_electronico" />
-                <x-seguimientooc.dato etiqueta="Proveedor" :valor="$oc->proveedor?->razonsocial" class="col-span-2" />
+                {{-- El nombre lleva a la ficha del proveedor solo si el usuario puede entrar a ese módulo (y está activo). --}}
+                @if ($oc->proveedor && Route::has('proveedores.proveedors.show') && auth()->user()->hasRole('Proveedores/Acceso') && auth()->user()->can('Proveedores/Proveedores/Ver'))
+                    <x-seguimientooc.dato etiqueta="Proveedor" class="col-span-2"><a href="{{ route('proveedores.proveedors.show', $oc->proveedor) }}" target="_blank" class="text-blue-600 hover:text-blue-800">{{ $oc->proveedor->razonsocial }}</a></x-seguimientooc.dato>
+                @else
+                    <x-seguimientooc.dato etiqueta="Proveedor" :valor="$oc->proveedor?->razonsocial" class="col-span-2" />
+                @endif
                 <x-seguimientooc.dato etiqueta="Contacto del proveedor" class="col-span-2">@if ($oc->proveedor_contacto_email)<a href="mailto:{{ $oc->proveedor_contacto_email }}" class="text-blue-600 hover:text-blue-800 break-all">{{ $oc->proveedor_contacto_email }}</a>@endif</x-seguimientooc.dato>
                 <x-seguimientooc.dato etiqueta="OC suscripta" :valor="$fecha($oc->fecha_oc_suscripta)" />
                 <x-seguimientooc.dato etiqueta="Entrega a cargo de" :valor="['proveedor' => 'Proveedor', 'baesa' => 'BAESA'][$oc->entrega_a_cargo_de] ?? null" />
