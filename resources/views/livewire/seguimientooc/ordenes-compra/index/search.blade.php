@@ -2,7 +2,6 @@
     // Abreviatura de cada área para los chips; el nombre completo viene del modelo.
     $abreviaturas = ['rrhh' => 'RRHH', 'seh' => 'SeH', 'ma' => 'MA', 'tesoreria' => 'Tes', 'legales' => 'Leg'];
     $colorPendiente = ['rojo' => 'bg-red-100 text-red-800', 'amarillo' => 'bg-yellow-100 text-yellow-800'];
-    $colorFila = ['rojo' => 'bg-red-50', 'amarillo' => 'bg-yellow-50'];
     $nombreTipo = $esServicio ? 'servicios' : 'materiales';
 @endphp
 <div>
@@ -88,7 +87,7 @@
                     <tbody class="bg-white divide-y divide-gray-200">
                         @foreach ($ordenes as $oc)
                         @php $alerta = $esServicio ? $oc->alerta() : null; @endphp
-                        <tr class="hover:bg-gray-50 transition-colors {{ $colorFila[$alerta] ?? '' }}">
+                        <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <a href="{{ route('seguimientooc.ordenes-compra.show', $oc->id) }}" class="text-sm font-medium text-gray-900 hover:text-blue-600 transition-colors">{{ $oc->numero_oc ?? 'Sin número' }}</a>
                                 @if ($oc->legajo_electronico)
@@ -118,11 +117,6 @@
                                         <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium {{ $fecha ? 'bg-green-100 text-green-800' : ($colorPendiente[$alerta] ?? 'bg-gray-100 text-gray-500') }}"
                                               title="{{ $fecha ? 'OK '.$abreviatura.': '.$fecha->format('d/m/Y') : 'Pendiente '.$abreviatura }}">{{ $abreviatura }}</span>
                                     @endforeach
-                                    @if ($alerta)
-                                        <div class="mt-1 text-xs {{ $alerta === 'rojo' ? 'text-red-700' : 'text-yellow-700' }}">
-                                            Falta el OK de: {{ implode(', ', $oc->okPendientes()) }}
-                                        </div>
-                                    @endif
                                 </td>
                             @else
                                 <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-500">{{ $oc->fecha_oc_suscripta?->format('d/m/Y') ?? '—' }}</td>

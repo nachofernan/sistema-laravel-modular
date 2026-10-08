@@ -85,7 +85,7 @@ test('en servicios las oc en rojo van primero y despues las amarillas', function
     Livewire::test(Search::class)->assertSeeInOrder(['ZZQ-1-ROJO', 'ZZQ-2-AMARILLO', 'ZZQ-3-NORMAL']);
 });
 
-test('el panel muestra en rojo que areas no contestaron', function () {
+test('el panel pinta en rojo los chips de los OK que faltan y en verde los que ya contestaron', function () {
     $area = Area::factory()->create();
     servicioQueEmpiezaEn($area, 2, 'ZZQ-FALTAN', [
         'fecha_ok_seh' => now()->subDays(5), 'fecha_ok_tesoreria' => now()->subDays(5), 'fecha_ok_legales' => now()->subDays(5),
@@ -94,29 +94,27 @@ test('el panel muestra en rojo que areas no contestaron', function () {
     $this->actingAs(usuarioDelPanel($area));
 
     Livewire::test(Search::class)
-        ->assertSee('Falta el OK de: RRHH, Medio Ambiente')
-        ->assertSeeHtml('bg-red-50')                      // la fila
         ->assertSeeHtml('bg-red-100 text-red-800')        // los chips de lo que falta
-        ->assertSeeHtml('bg-green-100 text-green-800');   // los que ya contestaron
+        ->assertSeeHtml('bg-green-100 text-green-800')    // los que ya contestaron
+        ->assertDontSee('Falta el OK de:')
+        ->assertDontSeeHtml('bg-red-50');                 // la fila no se tiñe
 });
 
-test('en amarillo se pinta distinto y una oc sin alerta no avisa nada', function () {
+test('en amarillo los chips pendientes se pintan distinto y una oc sin alerta los deja grises', function () {
     $area = Area::factory()->create();
     servicioQueEmpiezaEn($area, 12, 'ZZQ-AMARILLA');
 
     $this->actingAs(usuarioDelPanel($area));
 
     Livewire::test(Search::class)
-        ->assertSee('Falta el OK de:')
-        ->assertSeeHtml('bg-yellow-50')
-        ->assertDontSeeHtml('bg-red-50');
+        ->assertSeeHtml('bg-yellow-100 text-yellow-800')
+        ->assertDontSeeHtml('bg-red-100 text-red-800');
 
     OrdenCompra::where('numero_oc', 'ZZQ-AMARILLA')->update(['fecha_inicio_obra' => now()->addDays(60)]);
 
     Livewire::test(Search::class)
         ->assertSee('ZZQ-AMARILLA')
-        ->assertDontSee('Falta el OK de:')
-        ->assertDontSeeHtml('bg-yellow-50');
+        ->assertDontSeeHtml('bg-yellow-100 text-yellow-800');
 });
 
 test('el resumen cuenta las oc en rojo y en amarillo del usuario', function () {
@@ -145,8 +143,7 @@ test('las archivadas no generan alerta ni resumen', function () {
         ->set('estado', 'archivada')
         ->assertSee('ZZQ-ARCHIVADA')
         ->assertDontSee('en rojo')
-        ->assertDontSee('Falta el OK de:')
-        ->assertDontSeeHtml('bg-red-50');
+        ->assertDontSeeHtml('bg-red-100 text-red-800');
 });
 
 test('la pestaña de materiales tiene sus propias columnas y no muestra alertas', function () {
