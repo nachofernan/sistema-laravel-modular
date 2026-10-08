@@ -70,6 +70,43 @@ test('elegir un proveedor lo deja en el input oculto del formulario y se puede c
         ->assertSeeHtml('name="proveedor_id" value=""');
 });
 
+test('al cambiar de proveedor queda a la vista el anterior y se puede volver a elegir', function () {
+    $original = Proveedor::factory()->create(['razonsocial' => 'ZZQ Original SA']);
+
+    $this->actingAs(usuarioDelBuscador(Area::factory()->create()));
+
+    Livewire::test(BuscadorProveedor::class, ['proveedorId' => $original->id])
+        ->assertDontSee('Antes estaba')
+        ->call('quitar')
+        ->assertSet('proveedorId', null)
+        ->assertSee('Antes estaba')
+        ->assertSee('ZZQ Original SA')
+        ->call('elegir', $original->id)
+        ->assertSet('proveedorId', $original->id)
+        ->assertDontSee('Antes estaba');
+});
+
+test('el buscador no ofrece proveedores con el estado excluido', function () {
+    Proveedor::factory()->create(['razonsocial' => 'ZZQ Vigente SA', 'estado_id' => 1]);
+    $excluido = Proveedor::factory()->create(['razonsocial' => 'ZZQ Dado de Baja SA', 'estado_id' => 4]);
+
+    $this->actingAs(usuarioDelBuscador(Area::factory()->create()));
+
+    Livewire::test(BuscadorProveedor::class)
+        ->set('buscar', 'ZZQ')
+        ->assertSee('ZZQ Vigente SA')
+        ->assertDontSee('ZZQ Dado de Baja SA')
+        ->call('elegir', $excluido->id)
+        ->assertNotFound();
+
+    // El que la OC ya tenía se puede recuperar aunque hoy esté excluido.
+    Livewire::test(BuscadorProveedor::class, ['proveedorId' => $excluido->id])
+        ->assertSee('ZZQ Dado de Baja SA')
+        ->call('quitar')
+        ->call('elegir', $excluido->id)
+        ->assertSet('proveedorId', $excluido->id);
+});
+
 test('elegir un proveedor inexistente da 404', function () {
     $this->actingAs(usuarioDelBuscador(Area::factory()->create()));
 

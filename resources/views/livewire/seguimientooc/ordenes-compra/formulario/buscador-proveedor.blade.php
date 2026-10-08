@@ -40,5 +40,17 @@
             @endif
         </div>
         <p class="mt-1 text-xs text-gray-500">Escribí al menos dos letras. Si todavía no está definido, dejalo vacío.</p>
+
+        @if ($anterior)
+            {{-- El que estaba antes de tocar «Cambiar»: para no perder de vista cuál era. --}}
+            <div class="mt-2 flex items-center justify-between gap-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2">
+                <div class="min-w-0 text-sm text-amber-900">
+                    <div class="truncate">Antes estaba: <span class="font-semibold">{{ $anterior->razonsocial }}</span></div>
+                    <div class="text-xs text-amber-800">Si guardás sin elegir otro, la OC queda sin proveedor.</div>
+                </div>
+                <button type="button" wire:click="elegir({{ $anterior->id }})"
+                        class="shrink-0 px-2.5 py-1 text-xs font-medium text-amber-900 bg-white border border-amber-300 rounded-md hover:bg-amber-100 transition-colors">Volver a elegirlo</button>
+            </div>
+        @endif
     @endif
 </div>

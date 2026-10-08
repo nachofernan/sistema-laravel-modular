@@ -13,7 +13,7 @@
             <div class="flex {{ $propio ? 'justify-end' : 'justify-start' }}">
                 <div class="max-w-[85%] rounded-lg px-3 py-2 {{ $propio ? 'bg-blue-50 border border-blue-100' : 'bg-gray-50 border border-gray-100' }}">
                     <div class="text-xs text-gray-500 mb-0.5">
-                        <span class="font-medium text-gray-700">{{ $autores[$m->user_id]->name ?? 'Usuario eliminado' }}</span>
+                        <span class="font-medium text-gray-700">{{ $autores[$m->user_id]->realname ?? $autores[$m->user_id]->name ?? 'Usuario eliminado' }}</span>
                         · {{ $m->created_at->format('d/m/Y H:i') }}
                     </div>
                     <p class="text-sm text-gray-900 whitespace-pre-line break-words">{{ $m->mensaje }}</p>

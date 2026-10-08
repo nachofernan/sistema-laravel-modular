@@ -9,6 +9,14 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-10-08
+
+### Seguimiento de OC — rediseño visual del panel, el detalle y el formulario
+El listado pasa de tabla a panel de tarjetas agrupadas por urgencia; el detalle va en dos columnas con tarjetas
+compartidas y un aviso de alerta en los OK; el formulario se ordena por secciones y elige el proveedor con un
+buscador Livewire (sin los proveedores eliminados). Sin cambios de reglas, rutas ni permisos.
+Ver `docs/updates/2026-10-08_rediseno-visual-seguimiento-oc.md` y `docs/DECISIONES.md` (2026-10-08).
+
 ## 2026-10-07
 
 ### Livewire — URLs de assets y update duplicaban el path de la raíz forzada

@@ -415,3 +415,23 @@ despachador evita infraestructura nueva y cumple el axioma 5.
 
 **Quedó abierto:** texto definitivo del mail y copia (CC) al usuario logueado; el job actual no soporta CC y se agregaría después, si se confirma.
 
+## 2026-10-08 — Seguimiento de OC: rediseño visual del panel, el detalle y el formulario
+
+**Decisión:** Se rediseñan las vistas del módulo sin tocar reglas de negocio, rutas ni permisos.
+
+- **El panel deja de ser una tabla:** una tarjeta por OC, agrupadas en «Urgentes», «Próximas» y «Sin alerta» (el orden ya venía así de
+  `scopeOrdenadasPorUrgencia`), con contadores arriba y las pestañas con su cantidad.
+- **Los chips de OK van en cinco posiciones fijas.** El OK que no se necesita (y no se dio) deja un hueco punteado en vez de no mostrarse,
+  para poder leer los chips en columna. Sigue sin color y sin alertar.
+- **Vuelve una señal de alerta además de los chips**, pero distinta de la que se sacó: una franja fina a la izquierda de la tarjeta en el panel
+  (la tarjeta no se tiñe) y, en el detalle, un aviso dentro de la tarjeta de OK que dice cuándo empieza la obra y qué áreas faltan.
+- **El detalle va en dos columnas:** ficha, PDF e historial (plegado) a la izquierda; OK, fechas, pólizas y mensajes a la derecha.
+- **El proveedor se elige con un buscador** (componente Livewire `Formulario\BuscadorProveedor`) en lugar de un select con todos. No ofrece los
+  proveedores en estado «Eliminado» (`estado_id` 4), igual que Anexo Solped; el que una OC ya tenía se conserva y se puede recuperar.
+- **Los mensajes muestran el nombre real** (`realname`) de quien escribe; el historial sigue con el nombre de usuario.
+
+**Motivo:** El módulo se le va a mostrar a Producción y la información estaba toda con el mismo peso visual. El buscador evita cargar la lista
+completa de proveedores en cada formulario.
+
+**Se descartó:** Filtrar el panel por nivel de alerta (obligaría a repetir la regla de alerta en SQL por tercera vez); teñir la tarjeta entera.
+

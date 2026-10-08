@@ -8,12 +8,14 @@
         <x-slot:actions>
             @can('SeguimientoOC/OC/Editar')
                 @if ($oc->estaArchivada())
-                    <form method="POST" action="{{ route('seguimientooc.ordenes-compra.reactivar', $oc->id) }}">
+                    <form method="POST" action="{{ route('seguimientooc.ordenes-compra.reactivar', $oc->id) }}"
+                          onsubmit="return confirm('¿Reactivar esta OC? Vuelve al panel de activas y a generar alertas.')">
                         @csrf
                         <button type="submit" class="{{ $boton }} bg-white border border-green-300 text-green-700 hover:bg-green-50">Reactivar</button>
                     </form>
                 @else
-                    <form method="POST" action="{{ route('seguimientooc.ordenes-compra.archivar', $oc->id) }}">
+                    <form method="POST" action="{{ route('seguimientooc.ordenes-compra.archivar', $oc->id) }}"
+                          onsubmit="return confirm('¿Archivar esta OC? Sale del panel de activas y deja de generar alertas.')">
                         @csrf
                         <button type="submit" class="{{ $boton }} bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Archivar</button>
                     </form>

@@ -162,6 +162,33 @@ Fila en `modulos`: nombre `SeguimientoOC`, estado `activo`. El nombre en minúsc
 usuario 156 con `assignRole` (sin pisar los que ya tenía). Esos mismos pasos, con confirmaciones, son los que hará el
 comando de instalación.
 
+## Vistas y componentes (rediseño del 2026-10-08)
+
+El detalle de la decisión está en `docs/DECISIONES.md` (2026-10-08) y el de los cambios en `docs/updates/2026-10-08_rediseno-visual-seguimiento-oc.md`.
+
+| Pantalla | Cómo se arma |
+|----------|--------------|
+| Panel (`index`) | `Index\Search`: barra única (tipo con cantidades, búsqueda, activas/archivadas), contadores de alerta y una tarjeta por OC agrupadas por urgencia. |
+| Detalle (`show`) | Dos columnas: ficha, PDF e historial a la izquierda; OK de las áreas (con el aviso de alerta), fechas, pólizas y mensajes a la derecha. |
+| Alta y edición | `_formulario` por secciones; el proveedor se elige con `Formulario\BuscadorProveedor`. |
+
+**Componentes Blade del módulo** (`resources/views/components/seguimientooc/`):
+
+- `tarjeta`: marco de las tarjetas del detalle (título, insignia, acciones, «Guardado» y el botón Editar, que respeta `SeguimientoOC/OC/Editar`).
+- `pie-modal`: Cancelar / Guardar de los modales.
+- `dato`: par etiqueta/valor; sin valor muestra una raya tenue.
+- `insignia-requerida`: Requerida / No requerida / Sin definir de una póliza.
+- `guardado` y `campo-fecha` ya existían.
+
+**Buscador de proveedor** (`App\Livewire\SeguimientoOC\OrdenesCompra\Formulario\BuscadorProveedor`): busca por razón social, fantasía o CUIT
+(desde dos letras, hasta ocho resultados, sin los de estado «Eliminado»), y deja el elegido en un input oculto `proveedor_id` que viaja con el
+formulario; quien valida y guarda sigue siendo el controlador. Exige `SeguimientoOC/OC/Crear` o `/Editar`. Al tocar «Cambiar» recuerda al
+anterior y permite volver a elegirlo. Cubierto por `BuscadorProveedorTest`.
+
+**Otras notas:** `OkAreas` se redibuja con el evento `oc-actualizada` (para que el aviso de alerta siga al inicio de obra); `Search` suma un
+conteo por tipo para las pestañas; el nombre del proveedor en el detalle enlaza a su ficha solo si el usuario tiene `Proveedores/Acceso` y
+`Proveedores/Proveedores/Ver`; archivar y reactivar piden confirmación en el navegador; los mensajes muestran el `realname` de quien escribe.
+
 ## Decisiones de modelado ya cerradas
 
 - `numero_oc` no es único. Ningún campo es obligatorio.

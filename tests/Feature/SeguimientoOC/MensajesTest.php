@@ -17,7 +17,8 @@ use Spatie\Permission\PermissionRegistrar;
  */
 function usuarioDeSoloLectura(?Area $area, bool $conAcceso = true, string $nombre = 'ZZQ Lector'): User
 {
-    $user = User::factory()->create(['area_id' => $area?->id, 'name' => $nombre]);
+    // Los mensajes muestran el nombre real (realname), no el de usuario.
+    $user = User::factory()->create(['area_id' => $area?->id, 'name' => $nombre, 'realname' => $nombre]);
 
     if ($conAcceso) {
         $acceso = Role::firstOrCreate(['name' => 'SeguimientoOC/Acceso', 'guard_name' => 'web']);
