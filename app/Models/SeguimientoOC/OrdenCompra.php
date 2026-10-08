@@ -150,11 +150,60 @@ class OrdenCompra extends Model implements HasMedia
             ->useDisk('seguimientooc')
             ->singleFile()
             ->acceptsMimeTypes(['application/pdf']);
+
+        // Un PDF opcional por cada OK de área (la respuesta de esa área), en la colección ok_<area>.
+        foreach (array_keys(self::AREAS_OK) as $area) {
+            $this->addMediaCollection("ok_$area")
+                ->useDisk('seguimientooc')
+                ->singleFile()
+                ->acceptsMimeTypes(['application/pdf']);
+        }
     }
 
     public function archivo(): ?Media
     {
         return $this->getFirstMedia('archivo');
+    }
+
+    /**
+     * El PDF adjunto al OK de un área (rrhh, seh, ma, tesoreria, legales), si lo hay.
+     */
+    public function okArchivo(string $area): ?Media
+    {
+        return $this->getFirstMedia("ok_$area");
+    }
+
+    /**
+     * Guarda el PDF del OK de un área (reemplaza al anterior) y lo deja anotado en el historial.
+     * Cubierto por: subir_el_pdf_de_un_ok_lo_guarda_reemplaza_al_anterior_y_queda_en_el_historial.
+     */
+    public function reemplazarOkArchivo(string $area, UploadedFile $pdf): void
+    {
+        $antes = $this->okArchivo($area)?->file_name;
+
+        $nuevo = $this->addMedia($pdf)
+            ->usingFileName($pdf->getClientOriginalName())
+            ->toMediaCollection("ok_$area");
+
+        $this->registrarCambio("ok_{$area}_archivo", $antes, $nuevo->file_name);
+    }
+
+    /**
+     * Borra el PDF del OK de un área y lo deja anotado en el historial.
+     * Cubierto por: quitar_el_pdf_de_un_ok_lo_borra_y_queda_en_el_historial.
+     */
+    public function quitarOkArchivo(string $area): void
+    {
+        $archivo = $this->okArchivo($area);
+
+        if (! $archivo) {
+            return;
+        }
+
+        $nombre = $archivo->file_name;
+        $archivo->delete();
+
+        $this->registrarCambio("ok_{$area}_archivo", $nombre, null);
     }
 
     /**

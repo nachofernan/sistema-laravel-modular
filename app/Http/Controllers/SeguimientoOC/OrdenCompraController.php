@@ -19,7 +19,7 @@ class OrdenCompraController extends Controller
     {
         return [
             'auth',
-            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show', 'archivo']),
+            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show', 'archivo', 'okArchivo']),
             new Middleware('permission:SeguimientoOC/OC/Crear', only: ['create', 'store']),
             new Middleware('permission:SeguimientoOC/OC/Editar', only: ['edit', 'update', 'archivar', 'reactivar']),
         ];
@@ -85,6 +85,20 @@ class OrdenCompraController extends Controller
     public function archivo(Request $request, int $ordenCompra): BinaryFileResponse
     {
         $archivo = $this->buscarVisible($request, $ordenCompra)->archivo();
+
+        abort_if($archivo === null, 404);
+
+        return response()->file($archivo->getPath(), ['Content-Type' => 'application/pdf'])
+            ->setContentDisposition('inline', $archivo->file_name);
+    }
+
+    /**
+     * Muestra el PDF adjunto al OK de un área, con el mismo control de área que el PDF de la OC.
+     * Cubierto por: el_pdf_de_un_ok_se_ve_solo_si_la_oc_es_del_area_del_usuario.
+     */
+    public function okArchivo(Request $request, int $ordenCompra, string $area): BinaryFileResponse
+    {
+        $archivo = $this->buscarVisible($request, $ordenCompra)->okArchivo($area);
 
         abort_if($archivo === null, 404);
 

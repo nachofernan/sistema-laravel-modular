@@ -26,20 +26,24 @@
                 $f = $oc->{"fecha_ok_$clave"};
                 $necesita = $oc->{"requiere_ok_$clave"};
             @endphp
+            @php $pdf = $oc->okArchivo($clave); @endphp
             @if ($f)
                 <div class="rounded-md border p-3 border-green-200 bg-green-50">
                     <div class="text-xs text-gray-500">{{ $nombre }}</div>
                     <div class="text-sm font-medium text-green-800">OK {{ $fecha($f) }}</div>
+                    @include('seguimientooc.ordenes-compra._ok-pdf')
                 </div>
             @elseif (! $necesita)
                 <div class="rounded-md border border-dashed p-3 border-gray-200 bg-white">
                     <div class="text-xs text-gray-400">{{ $nombre }}</div>
                     <div class="text-sm text-gray-400">No aplica</div>
+                    @include('seguimientooc.ordenes-compra._ok-pdf')
                 </div>
             @else
                 <div class="rounded-md border p-3 border-gray-200 bg-gray-50">
                     <div class="text-xs text-gray-500">{{ $nombre }}</div>
                     <div class="text-sm font-medium text-gray-500">Pendiente</div>
+                    @include('seguimientooc.ordenes-compra._ok-pdf')
                 </div>
             @endif
         @endforeach
@@ -55,6 +59,7 @@
 
                     <div class="space-y-3">
                         @foreach ($areas as $clave => $nombre)
+                            @php $pdf = $oc->okArchivo($clave); @endphp
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
                                 <x-seguimientooc.campo-fecha :modelo="'fecha_ok_'.$clave" :label="'OK de '.$nombre" />
                                 <label class="inline-flex items-center text-sm text-gray-700 pb-2">
@@ -62,10 +67,20 @@
                                            class="rounded border-gray-300 text-blue-600 focus:ring-blue-500 mr-2">
                                     Se necesita este OK
                                 </label>
+                                <div class="md:col-span-2 text-sm">
+                                    @if ($pdf)
+                                        <span class="text-gray-700">📄 {{ $pdf->file_name }}</span>
+                                        <button type="button" wire:click="quitarPdf('{{ $clave }}')" wire:confirm="¿Quitar el PDF del OK de {{ $nombre }}?"
+                                                class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar</button>
+                                    @endif
+                                    <input type="file" wire:model="pdfs.{{ $clave }}" accept="application/pdf"
+                                           class="mt-1 block text-xs text-gray-700 file:mr-3 file:px-2 file:py-1 file:rounded-md file:border-0 file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
+                                    @error("pdfs.$clave") <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                </div>
                             </div>
                         @endforeach
                     </div>
-                    <p class="text-xs text-gray-500">Dejá la fecha vacía si el OK todavía está pendiente. Desmarcá «Se necesita» si este OK no hace falta para esta OC.</p>
+                    <p class="text-xs text-gray-500">Dejá la fecha vacía si el OK todavía está pendiente. Desmarcá «Se necesita» si este OK no hace falta para esta OC. Podés adjuntar un PDF por área (opcional, hasta 10 MB).</p>
                 </div>
             </x-slot>
 
