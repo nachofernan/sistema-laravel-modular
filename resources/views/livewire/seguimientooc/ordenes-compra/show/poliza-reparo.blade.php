@@ -1,26 +1,28 @@
 @php
-    $fecha = fn ($f) => $f?->format('d/m/Y') ?? '—';
-    $siNo = fn ($v) => $v === null ? '—' : ($v ? 'Sí' : 'No');
+    $fecha = fn ($f) => $f?->format('d/m/Y');
+    // Si no se requiere (o no se definió) y no hay nada cargado, alcanza con una línea.
+    $conDatos = $oc->poliza_reparo
+        || filled($oc->poliza_reparo_numero) || $oc->poliza_reparo_fecha || $oc->poliza_reparo_fecha_devolucion
+        || $oc->poliza_reparo_devolucion_ok_proveedor || filled($oc->poliza_reparo_observaciones);
 @endphp
-<div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-    <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-semibold text-gray-900">Póliza de garantía de fondo de reparo</h2>
-        <div class="flex items-center gap-3">
-            <x-seguimientooc.guardado :componente="$this->getId()" />
-            @can('SeguimientoOC/OC/Editar')
-                <button wire:click="editar" class="text-sm text-blue-600 hover:text-blue-800 transition-colors">Editar</button>
-            @endcan
-        </div>
-    </div>
+<x-seguimientooc.tarjeta titulo="Póliza de garantía de fondo de reparo" :componente="$this->getId()" editable>
+    <x-slot:insignia>
+        <x-seguimientooc.insignia-requerida :valor="$oc->poliza_reparo" />
+    </x-slot:insignia>
 
-    <dl class="grid grid-cols-1 md:grid-cols-4 gap-x-6 gap-y-4 text-sm">
-        <div><dt class="text-gray-500">Requerida</dt><dd class="font-medium text-gray-900">{{ $siNo($oc->poliza_reparo) }}</dd></div>
-        <div><dt class="text-gray-500">Número</dt><dd class="font-medium text-gray-900">{{ $oc->poliza_reparo_numero ?? '—' }}</dd></div>
-        <div><dt class="text-gray-500">Fecha</dt><dd class="font-medium text-gray-900">{{ $fecha($oc->poliza_reparo_fecha) }}</dd></div>
-        <div><dt class="text-gray-500">Fecha en que se debe devolver</dt><dd class="font-medium text-gray-900">{{ $fecha($oc->poliza_reparo_fecha_devolucion) }}</dd></div>
-        <div><dt class="text-gray-500">Devolución confirmada por el proveedor</dt><dd class="font-medium text-gray-900">{{ $fecha($oc->poliza_reparo_devolucion_ok_proveedor) }}</dd></div>
-        <div class="md:col-span-3"><dt class="text-gray-500">Observaciones</dt><dd class="text-gray-900">{{ $oc->poliza_reparo_observaciones ?? '—' }}</dd></div>
-    </dl>
+    @if ($conDatos)
+        <dl class="grid grid-cols-2 gap-x-6 gap-y-3">
+            <x-seguimientooc.dato etiqueta="Número" :valor="$oc->poliza_reparo_numero" />
+            <x-seguimientooc.dato etiqueta="Fecha" :valor="$fecha($oc->poliza_reparo_fecha)" />
+            <x-seguimientooc.dato etiqueta="Fecha en que se debe devolver" :valor="$fecha($oc->poliza_reparo_fecha_devolucion)" />
+            <x-seguimientooc.dato etiqueta="Devolución confirmada por el proveedor" :valor="$fecha($oc->poliza_reparo_devolucion_ok_proveedor)" />
+            <x-seguimientooc.dato etiqueta="Observaciones" class="col-span-2">@if (filled($oc->poliza_reparo_observaciones))<span class="font-normal whitespace-pre-line">{{ $oc->poliza_reparo_observaciones }}</span>@endif</x-seguimientooc.dato>
+        </dl>
+    @else
+        <p class="text-sm text-gray-400">
+            {{ $oc->poliza_reparo === null ? 'Todavía no se definió si hace falta esta póliza.' : 'Esta OC no lleva esta póliza.' }}
+        </p>
+    @endif
 
     @can('SeguimientoOC/OC/Editar')
         <x-dialog-modal wire:model="open" maxWidth="lg">
@@ -58,17 +60,8 @@
             </x-slot>
 
             <x-slot name="footer">
-                <div class="flex justify-between items-center w-full">
-                    <button wire:click="$set('open', false)"
-                            class="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 transition-colors">
-                        Cancelar
-                    </button>
-                    <button wire:click="guardar"
-                            class="px-3 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 transition-colors">
-                        Guardar
-                    </button>
-                </div>
+                <x-seguimientooc.pie-modal />
             </x-slot>
         </x-dialog-modal>
     @endcan
-</div>
+</x-seguimientooc.tarjeta>

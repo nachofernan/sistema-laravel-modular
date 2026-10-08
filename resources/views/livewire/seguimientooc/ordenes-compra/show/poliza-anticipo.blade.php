@@ -1,18 +1,15 @@
-@php
-    $siNo = fn ($v) => $v === null ? '—' : ($v ? 'Sí' : 'No');
-@endphp
-<div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-    <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-semibold text-gray-900">Póliza de anticipo financiero</h2>
-        <div class="flex items-center gap-3">
-            <x-seguimientooc.guardado :componente="$this->getId()" />
-            @can('SeguimientoOC/OC/Editar')
-                <button wire:click="editar" class="text-sm text-blue-600 hover:text-blue-800 transition-colors">Editar</button>
-            @endcan
-        </div>
-    </div>
+<x-seguimientooc.tarjeta titulo="Póliza de anticipo financiero" :componente="$this->getId()" editable>
+    <x-slot:insignia>
+        <x-seguimientooc.insignia-requerida :valor="$oc->poliza_anticipo" />
+    </x-slot:insignia>
 
-    <p class="text-sm font-medium text-gray-900">{{ $siNo($oc->poliza_anticipo) }}</p>
+    <p class="text-sm {{ $oc->poliza_anticipo ? 'text-gray-700' : 'text-gray-400' }}">
+        {{ match ($oc->poliza_anticipo) {
+            null => 'Todavía no se definió si hace falta esta póliza.',
+            true => 'Esta OC lleva póliza de anticipo.',
+            false => 'Esta OC no lleva esta póliza.',
+        } }}
+    </p>
 
     @can('SeguimientoOC/OC/Editar')
         <x-dialog-modal wire:model="open" maxWidth="sm">
@@ -29,17 +26,8 @@
             </x-slot>
 
             <x-slot name="footer">
-                <div class="flex justify-between items-center w-full">
-                    <button wire:click="$set('open', false)"
-                            class="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 transition-colors">
-                        Cancelar
-                    </button>
-                    <button wire:click="guardar"
-                            class="px-3 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 transition-colors">
-                        Guardar
-                    </button>
-                </div>
+                <x-seguimientooc.pie-modal />
             </x-slot>
         </x-dialog-modal>
     @endcan
-</div>
+</x-seguimientooc.tarjeta>

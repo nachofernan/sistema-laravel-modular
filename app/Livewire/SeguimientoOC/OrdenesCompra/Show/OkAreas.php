@@ -5,6 +5,7 @@ namespace App\Livewire\SeguimientoOC\OrdenesCompra\Show;
 use App\Helpers\EmailHelper;
 use App\Mail\SeguimientoOC\SolicitudOk;
 use App\Models\SeguimientoOC\OrdenCompra;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -172,6 +173,12 @@ class OkAreas extends Component
 
         $this->oc->unsetRelation('media');
         $this->dispatch('oc-actualizada');
+    }
+
+    #[On('oc-actualizada')]
+    public function refrescar(): void
+    {
+        // Solo vuelve a dibujar: el aviso de alerta depende del inicio de obra, que se edita en la tarjeta de fechas.
     }
 
     public function render()
