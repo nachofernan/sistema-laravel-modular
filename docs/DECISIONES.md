@@ -435,3 +435,32 @@ completa de proveedores en cada formulario.
 
 **Se descartó:** Filtrar el panel por nivel de alerta (obligaría a repetir la regla de alerta en SQL por tercera vez); teñir la tarjeta entera.
 
+
+## 2026-10-13 — Seguimiento de OC: seguimiento de la entrega en las OC de materiales
+
+**Decisión:** Las OC de materiales pasan a tener su propio seguimiento, centrado en la entrega.
+
+- **El semáforo de materiales es la fecha de entrega contra hoy:** rojo a 3 días o menos (o vencida), amarillo a 10 o menos, el resto sin
+  alerta. Los umbrales viven en `OrdenCompra::ALERTA_ENTREGA_ROJO_DIAS` y `ALERTA_ENTREGA_AMARILLO_DIAS`. Sin fecha de entrega no alerta.
+- **La alerta dura hasta que la OC se archive**, sin mirar el estado evolutivo: una OC «Cumplida (total)» o «Finalizada» sigue alertando.
+  La única excepción es «Se dio de baja», que queda en el panel de activas pero sin alerta. **Provisorio:** Producción lo va a revisar.
+- **El estado evolutivo es manual y de referencia** (un select); no se calcula a partir de las fechas ni dispara nada, salvo la excepción de
+  «Se dio de baja». Valores, en orden: Pendiente fecha, Pendiente retiro proveedor, Pendiente entrega proveedor, Pendiente entrega Central,
+  Cumplida (parcial), Cumplida (total), Se dio de baja, Finalizada.
+- **Archivar sigue siendo un estado aparte** (`estado` activa/archivada), que manda sobre todo lo demás. El pedido original traía «Archivada»
+  dentro del evolutivo: se reemplazó por «Finalizada» para no tener dos fuentes de verdad.
+- **Estado evolutivo y traslado de BAESA son `string`**, con la lista en constantes del modelo (`ESTADOS_EVOLUTIVOS`, `TRASLADOS_BAESA`) y
+  validación con `Rule::in`.
+- **La póliza de anticipo pasa a ser «anticipo financiero»:** sí/no sin «sin definir» (por defecto No) y una fecha de pago opcional; con
+  anticipo y sin fecha, está pendiente de pago. La tarjeta se muestra solo en materiales.
+- **Traslado, fecha de retiro y fecha de entrega en Central solo aplican si la entrega está a cargo de BAESA.** Si la OC pasa a Proveedor,
+  esos datos se ocultan pero no se borran. Los días de traslado se calculan al mostrar (`diasDeTraslado()`), no se guardan.
+- **Se editó la migración consolidada de `ordenes_compra`** (y se recreó solo la base del módulo en desarrollo) en lugar de agregar una
+  `add_*`: el módulo todavía no está en producción.
+
+**Motivo:** Producción necesita ver qué entregas están por vencer y en qué tramo está cada una; cuando la entrega es de BAESA, la última
+parte depende de la propia empresa y tiene que seguir a la vista hasta que alguien la archive.
+
+**Se descartó:** `ENUM` de MySQL (las listas las define Producción y van a cambiar: cada cambio sería una migración) y `enum` de PHP (no hay
+ninguno en el proyecto); calcular el estado evolutivo por fechas; que «Se dio de baja» archive sola la OC; apagar la alerta al cargar la
+entrega en Central.

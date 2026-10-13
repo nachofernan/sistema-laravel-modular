@@ -9,6 +9,14 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-10-13
+
+### Seguimiento de OC — seguimiento de la entrega en materiales
+Las OC de materiales suman fecha de entrega con semáforo (rojo a 3 días, amarillo a 10), estado evolutivo, lugar de retiro,
+peso y dimensiones y, si entrega BAESA, traslado y fechas de retiro y de entrega en Central (con los días de traslado).
+La póliza de anticipo pasa a ser «anticipo financiero» (sí/no + fecha de pago). El panel de materiales se ordena por urgencia.
+Ver `docs/updates/2026-10-13_materiales-seguimiento-oc.md` y `docs/DECISIONES.md` (2026-10-13).
+
 ## 2026-10-08
 
 ### Seguimiento de OC — rediseño visual del panel, el detalle y el formulario

@@ -77,6 +77,8 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 - [x] Seeder de ejemplo `SeguimientoOCEjemploSeeder` (90 OC falsas, solo desarrollo; ver abajo).
 - [x] **Comando de instalación** `php artisan seguimientooc:instalar [--usuario=156]` (hecho, ver más abajo).
 - [x] **Migraciones consolidadas** (hecho): una por tabla (`ordenes_compra`, `orden_compra_sede`, `orden_compra_historial`, `orden_compra_mensajes`); las tres `add_*` (contacto y legajo, «se necesita», estado) se plegaron en la de `ordenes_compra`. El esquema resultante se comparó contra `seguimientooc_dev` en una base descartable: idéntico. No se borró ninguna tabla de dev; solo se quitaron de su tabla `migrations` las tres filas de los archivos eliminados.
+- [x] **Seguimiento de la entrega en materiales (2026-10-13)** (hecho; detalle en la sección «Materiales» de abajo): fecha de entrega con
+      semáforo, estado evolutivo, lugar de retiro, peso y dimensiones, traslado de BAESA con sus fechas y anticipo financiero con fecha de pago.
 - [ ] El PR a `main` va recién cuando Producción apruebe el módulo.
 - [ ] Test del flujo principal, docs, PR a `main`.
 
@@ -116,6 +118,25 @@ Salieron de hablar con Producción después de ver la hoja `13-SEGUIMIENTO-OC-CO
 
 **Estado Activa / Archivada: decidido** (2026-10-07). Se archiva a mano; una archivada **se puede seguir editando por ahora** (se revisa más adelante);
 el listado muestra solo las activas; toda OC nueva nace activa; archivar y reactivar quedan en el historial.
+
+## Materiales: seguimiento de la entrega (2026-10-13)
+
+Pedido de Producción. La decisión está en `docs/DECISIONES.md` (2026-10-13) y el detalle en `docs/updates/2026-10-13_materiales-seguimiento-oc.md`.
+
+- **Semáforo:** la **fecha de entrega** (según la OC) contra hoy. **Rojo** a 3 días o menos (o vencida), **amarillo** a 10 o menos, el resto
+  sin alerta. Umbrales en `OrdenCompra::ALERTA_ENTREGA_ROJO_DIAS` / `ALERTA_ENTREGA_AMARILLO_DIAS`. Alerta **hasta que la OC se archive**,
+  salvo «Se dio de baja» (sigue en el panel, sin alerta) o si no tiene fecha de entrega. Provisorio: Producción lo revisa.
+- **Estado evolutivo** (manual, de referencia; `OrdenCompra::ESTADOS_EVOLUTIVOS`): Pendiente fecha, Pendiente retiro proveedor, Pendiente
+  entrega proveedor, Pendiente entrega Central, Cumplida (parcial), Cumplida (total), Se dio de baja, Finalizada. **No** reemplaza a archivar.
+- **Lugar de retiro** y **peso y dimensiones:** texto libre de una línea.
+- **Si la entrega está a cargo de BAESA:** traslado (`OrdenCompra::TRASLADOS_BAESA`: Propio, Transportista, Gestión local, Compra externa),
+  **fecha de retiro** y **fecha de entrega en Central**, con los días de traslado calculados entre las dos. Si la OC pasa a Proveedor, se
+  ocultan pero no se borran.
+- **Anticipo financiero** (antes «póliza de anticipo»): sí/no (por defecto No) y fecha de pago opcional; con anticipo y sin fecha, está
+  pendiente de pago.
+
+Se edita en el detalle: tarjeta **Entrega** (`Show\Entrega`) y tarjeta **Anticipo financiero** (`Show\AnticipoFinanciero`). El panel de
+materiales se ordena por urgencia (`scopeOrdenadasPorUrgenciaDeEntrega`) y muestra fecha de entrega, estado, quién entrega y anticipo.
 
 ## Formulario de carga (requisitos)
 
@@ -169,7 +190,7 @@ El detalle de la decisión está en `docs/DECISIONES.md` (2026-10-08) y el de lo
 | Pantalla | Cómo se arma |
 |----------|--------------|
 | Panel (`index`) | `Index\Search`: barra única (tipo con cantidades, búsqueda, activas/archivadas), contadores de alerta y una tarjeta por OC agrupadas por urgencia. |
-| Detalle (`show`) | Dos columnas: ficha, PDF e historial a la izquierda; OK de las áreas (con el aviso de alerta), fechas, pólizas y mensajes a la derecha. |
+| Detalle (`show`) | Dos columnas: ficha, PDF e historial a la izquierda; a la derecha, en servicios, OK de las áreas (con el aviso de alerta), fechas y pólizas; en materiales, entrega y anticipo financiero; y los mensajes. |
 | Alta y edición | `_formulario` por secciones; el proveedor se elige con `Formulario\BuscadorProveedor`. |
 
 **Componentes Blade del módulo** (`resources/views/components/seguimientooc/`):
@@ -194,7 +215,8 @@ conteo por tipo para las pestañas; el nombre del proveedor en el detalle enlaza
 - `numero_oc` no es único. Ningún campo es obligatorio.
 - `proveedor_id`, `area_id`, `user_id` y `sede_id` son columnas **sin constraint** (otras bases); la relación se resuelve en Eloquent.
 - Los OK de RRHH, SeH, MA, tesorería y legales son fechas (vacía = pendiente).
-- `tipo` y `entrega_a_cargo_de` son texto libre en la base; el enum se agrega cuando haya un formulario con select.
+- `tipo`, `entrega_a_cargo_de`, `estado_evolutivo` y `traslado_baesa` son `string` en la base; los valores válidos viven en el código
+  (validación y constantes del modelo), no en un `ENUM` de MySQL ni en un `enum` de PHP (decidido el 2026-10-13).
 - Migrar siempre con `php artisan migrate --database=seguimientooc --path=database/migrations/SeguimientoOC`.
 
 ## Hallazgos de la exploración
