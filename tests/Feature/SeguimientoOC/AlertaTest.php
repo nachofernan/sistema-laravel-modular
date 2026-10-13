@@ -183,3 +183,69 @@ test('el orden por urgencia de entrega en la base coincide con la alerta', funct
         ->and($numeros->search('ZZQ-rojo-sin-estado'))->toBeLessThan($numeros->search('ZZQ-amarillo-6'))
         ->and($numeros->last())->toBe('ZZQ-sin-fecha');
 });
+
+// --- Servicios: días de cada OK, tramos de Legales y póliza de reparo --------
+
+test('los dias de cada ok se cuentan desde el pedido de documentacion', function () use ($hoy) {
+    $oc = ocEnCurso($hoy()->copy()->addDays(30), [
+        'fecha_pedido_documentacion' => '2026-10-01',
+        'fecha_ok_rrhh' => '2026-10-07',                              // tardó 6 días
+        'fecha_ok_seh' => null,                                       // pendiente: van 9 días al 10/10
+        'fecha_ok_ma' => null, 'requiere_ok_ma' => false,             // no se necesita y no se dio
+        'fecha_ok_tesoreria' => '2026-10-03', 'requiere_ok_tesoreria' => false, // no se necesitaba, pero contestó
+    ]);
+
+    expect($oc->diasDeOk('rrhh', $hoy()))->toBe(6)
+        ->and($oc->diasDeOk('seh', $hoy()))->toBe(9)
+        ->and($oc->diasDeOk('ma', $hoy()))->toBeNull()
+        ->and($oc->diasDeOk('tesoreria', $hoy()))->toBe(2);
+
+    // Sin pedido de documentación no hay desde dónde contar.
+    expect($oc->fill(['fecha_pedido_documentacion' => null])->diasDeOk('rrhh', $hoy()))->toBeNull();
+});
+
+test('los tramos de legales cuentan los dias entre cada paso', function () use ($hoy) {
+    $oc = ocEnCurso($hoy()->copy()->addDays(30), [
+        'fecha_pedido_documentacion' => '2026-09-01',
+        'fecha_legales_proveedor_produccion' => '2026-09-05',
+        'fecha_legales_produccion_legales' => '2026-09-06',
+        'fecha_ok_legales' => '2026-09-16',
+    ]);
+
+    expect(collect($oc->tramosDeLegales())->pluck('dias', 'nombre')->all())->toBe([
+        'Proveedor → Producción' => 4,
+        'Producción → Legales' => 1,
+        'Legales → Producción' => 10,
+    ])->and($oc->diasDeOk('legales', $hoy()))->toBe(15);
+
+    // Si falta un paso, ni ese tramo ni el siguiente tienen días.
+    $oc->fill(['fecha_legales_produccion_legales' => null]);
+
+    expect(collect($oc->tramosDeLegales())->pluck('dias')->all())->toBe([4, null, null]);
+});
+
+test('el aviso de la poliza de reparo depende de los dias que faltan para devolverla', function () use ($hoy) {
+    // Se devuelve un año después del fin real de la obra.
+    $reparo = fn (int $diasParaDevolver, array $extra = []) => ocEnCurso($hoy()->copy()->subYears(2), array_merge([
+        'poliza_reparo' => true,
+        'poliza_reparo_devolucion_ok_proveedor' => null,
+        'fecha_fin_real_obra' => $hoy()->copy()->subYear()->addDays($diasParaDevolver),
+    ], $extra));
+
+    expect($reparo(40)->fechaDevolucionReparo()->format('Y-m-d'))->toBe($hoy()->copy()->addDays(40)->format('Y-m-d'));
+
+    expect($reparo(40)->alertaDeReparo($hoy()))->toBeNull()
+        ->and($reparo(16)->alertaDeReparo($hoy()))->toBeNull()
+        ->and($reparo(15)->alertaDeReparo($hoy()))->toBe('amarillo')
+        ->and($reparo(4)->alertaDeReparo($hoy()))->toBe('amarillo')
+        ->and($reparo(3)->alertaDeReparo($hoy()))->toBe('rojo')
+        ->and($reparo(-10)->alertaDeReparo($hoy()))->toBe('rojo')                                   // ya venció
+        // Avisa aunque la OC esté archivada: vence un año después de terminada la obra.
+        ->and($reparo(2, ['estado' => 'archivada'])->alertaDeReparo($hoy()))->toBe('rojo')
+        // No avisa si la póliza no es requerida (o no se definió), si ya se confirmó la devolución o sin fin real de obra.
+        ->and($reparo(2, ['poliza_reparo' => false])->alertaDeReparo($hoy()))->toBeNull()
+        ->and($reparo(2, ['poliza_reparo' => null])->alertaDeReparo($hoy()))->toBeNull()
+        ->and($reparo(2, ['poliza_reparo_devolucion_ok_proveedor' => '2026-10-01'])->alertaDeReparo($hoy()))->toBeNull()
+        ->and($reparo(2, ['fecha_fin_real_obra' => null])->alertaDeReparo($hoy()))->toBeNull()
+        ->and($reparo(2, ['fecha_fin_real_obra' => null])->fechaDevolucionReparo())->toBeNull();
+});

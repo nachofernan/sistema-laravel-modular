@@ -44,7 +44,7 @@ function usuarioDeModales(?Area $area, bool $puedeEditar = true): User
 
 test('el modal de fechas guarda y deja el cambio en el historial', function () {
     $area = Area::factory()->create();
-    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'fecha_inicio_obra' => '2026-01-10', 'fecha_fin_obra' => null]);
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'fecha_inicio_obra' => '2026-01-10', 'fecha_inicio_real_obra' => null, 'fecha_fin_obra' => null]);
     $user = usuarioDeModales($area);
 
     $this->actingAs($user);
@@ -54,18 +54,22 @@ test('el modal de fechas guarda y deja el cambio en el historial', function () {
         ->assertSet('open', true)
         ->assertSet('fecha_inicio_obra', '2026-01-10')
         ->set('fecha_inicio_obra', '2026-02-15')
+        ->set('fecha_inicio_real_obra', '2026-02-18')
         ->set('fecha_fin_obra', '2026-06-30')
         ->call('guardar')
         ->assertSet('open', false)
         ->assertDispatched('oc-actualizada')
-        ->assertDispatched('tarjeta-guardada');
+        ->assertDispatched('tarjeta-guardada')
+        ->assertSee('Inicio real de obra')
+        ->assertSee('18/02/2026');
 
     $oc = $oc->fresh();
 
     expect($oc->fecha_inicio_obra->format('Y-m-d'))->toBe('2026-02-15')
+        ->and($oc->fecha_inicio_real_obra->format('Y-m-d'))->toBe('2026-02-18')
         ->and($oc->fecha_fin_obra->format('Y-m-d'))->toBe('2026-06-30')
         ->and(OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('user_id', $user->id)->pluck('columna')->sort()->values()->all())
-        ->toBe(['fecha_fin_obra', 'fecha_inicio_obra']);
+        ->toBe(['fecha_fin_obra', 'fecha_inicio_obra', 'fecha_inicio_real_obra']);
 });
 
 test('el modal de fechas puede vaciar una fecha', function () {
@@ -284,7 +288,6 @@ test('el modal de poliza de reparo guarda y deja el cambio en el historial', fun
         'poliza_reparo' => false,
         'poliza_reparo_numero' => null,
         'poliza_reparo_fecha' => null,
-        'poliza_reparo_fecha_devolucion' => null,
         'poliza_reparo_devolucion_ok_proveedor' => null,
         'poliza_reparo_observaciones' => null,
     ]);
@@ -297,7 +300,6 @@ test('el modal de poliza de reparo guarda y deja el cambio en el historial', fun
         ->set('poliza_reparo', '1')
         ->set('poliza_reparo_numero', '7654321')
         ->set('poliza_reparo_fecha', '2026-03-06')
-        ->set('poliza_reparo_fecha_devolucion', '2027-03-06')
         ->set('poliza_reparo_devolucion_ok_proveedor', '2027-03-10')
         ->call('guardar')
         ->assertSet('open', false);
@@ -306,7 +308,6 @@ test('el modal de poliza de reparo guarda y deja el cambio en el historial', fun
 
     expect($oc->poliza_reparo)->toBeTrue()
         ->and($oc->poliza_reparo_numero)->toBe('7654321')
-        ->and($oc->poliza_reparo_fecha_devolucion->format('Y-m-d'))->toBe('2027-03-06')
         ->and($oc->poliza_reparo_devolucion_ok_proveedor->format('Y-m-d'))->toBe('2027-03-10')
         ->and(OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('columna', 'poliza_reparo')->first()->only(['antes', 'despues']))
         ->toBe(['antes' => 'No', 'despues' => 'Sí']);

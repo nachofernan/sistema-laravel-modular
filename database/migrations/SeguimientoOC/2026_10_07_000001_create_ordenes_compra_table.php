@@ -44,7 +44,8 @@ return new class extends Migration
 
             // Fechas de la OC
             $table->date('fecha_oc_suscripta')->nullable();
-            $table->date('fecha_inicio_obra')->nullable();
+            $table->date('fecha_inicio_obra')->nullable(); // según la OC: es la que dispara el semáforo de los OK
+            $table->date('fecha_inicio_real_obra')->nullable();
             $table->date('fecha_fin_obra')->nullable();
             $table->date('fecha_fin_real_obra')->nullable();
 
@@ -60,6 +61,9 @@ return new class extends Migration
             $table->boolean('requiere_ok_tesoreria')->default(true);
             $table->date('fecha_ok_legales')->nullable();
             $table->boolean('requiere_ok_legales')->default(true);
+            // Legales no trata con el proveedor: la documentación pasa por Producción. El tercer paso (Legales → Producción) es fecha_ok_legales.
+            $table->date('fecha_legales_proveedor_produccion')->nullable();
+            $table->date('fecha_legales_produccion_legales')->nullable();
 
             // Póliza de garantía de adjudicación
             $table->boolean('poliza_adjudicacion')->nullable();
@@ -72,7 +76,7 @@ return new class extends Migration
             $table->boolean('poliza_reparo')->nullable();
             $table->string('poliza_reparo_numero')->nullable();
             $table->date('poliza_reparo_fecha')->nullable();
-            $table->date('poliza_reparo_fecha_devolucion')->nullable();
+            // La fecha en que se debe devolver no se guarda: es el fin real de obra más un año (OrdenCompra::fechaDevolucionReparo).
             $table->date('poliza_reparo_devolucion_ok_proveedor')->nullable();
             $table->text('poliza_reparo_observaciones')->nullable();
 

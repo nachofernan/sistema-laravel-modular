@@ -45,6 +45,7 @@ class OrdenCompra extends Model implements HasMedia
         'fecha_entrega_central',
         'fecha_oc_suscripta',
         'fecha_inicio_obra',
+        'fecha_inicio_real_obra',
         'fecha_fin_obra',
         'fecha_fin_real_obra',
         'fecha_pedido_documentacion',
@@ -53,6 +54,8 @@ class OrdenCompra extends Model implements HasMedia
         'fecha_ok_ma',
         'fecha_ok_tesoreria',
         'fecha_ok_legales',
+        'fecha_legales_proveedor_produccion',
+        'fecha_legales_produccion_legales',
         'requiere_ok_rrhh',
         'requiere_ok_seh',
         'requiere_ok_ma',
@@ -66,7 +69,6 @@ class OrdenCompra extends Model implements HasMedia
         'poliza_reparo',
         'poliza_reparo_numero',
         'poliza_reparo_fecha',
-        'poliza_reparo_fecha_devolucion',
         'poliza_reparo_devolucion_ok_proveedor',
         'poliza_reparo_observaciones',
         'anticipo_financiero',
@@ -91,6 +93,7 @@ class OrdenCompra extends Model implements HasMedia
         'fecha_entrega_central' => 'date',
         'fecha_oc_suscripta' => 'date',
         'fecha_inicio_obra' => 'date',
+        'fecha_inicio_real_obra' => 'date',
         'fecha_fin_obra' => 'date',
         'fecha_fin_real_obra' => 'date',
         'fecha_pedido_documentacion' => 'date',
@@ -99,12 +102,13 @@ class OrdenCompra extends Model implements HasMedia
         'fecha_ok_ma' => 'date',
         'fecha_ok_tesoreria' => 'date',
         'fecha_ok_legales' => 'date',
+        'fecha_legales_proveedor_produccion' => 'date',
+        'fecha_legales_produccion_legales' => 'date',
         'poliza_adjudicacion' => 'boolean',
         'poliza_adjudicacion_fecha' => 'date',
         'poliza_adjudicacion_vencimiento' => 'date',
         'poliza_reparo' => 'boolean',
         'poliza_reparo_fecha' => 'date',
-        'poliza_reparo_fecha_devolucion' => 'date',
         'poliza_reparo_devolucion_ok_proveedor' => 'date',
         'anticipo_financiero' => 'boolean',
         'anticipo_fecha_pago' => 'date',
@@ -171,6 +175,58 @@ class OrdenCompra extends Model implements HasMedia
                 ->singleFile()
                 ->acceptsMimeTypes(['application/pdf']);
         }
+
+        // Otros adjuntos sueltos, también un PDF cada uno (ver ADJUNTOS).
+        foreach (array_keys(self::ADJUNTOS) as $coleccion) {
+            $this->addMediaCollection($coleccion)
+                ->useDisk('seguimientooc')
+                ->singleFile()
+                ->acceptsMimeTypes(['application/pdf']);
+        }
+    }
+
+    /** Adjuntos de un solo PDF además del de la OC y los de cada OK: colección de MediaLibrary => nombre para mostrar. */
+    public const ADJUNTOS = [
+        'pedido_documentacion' => 'Pedido de documentación',
+        'poliza_reparo_devolucion' => 'Correo de devolución de la póliza de reparo',
+    ];
+
+    public function adjunto(string $coleccion): ?Media
+    {
+        return $this->getFirstMedia($coleccion);
+    }
+
+    /**
+     * Guarda el PDF de uno de los ADJUNTOS (reemplaza al anterior) y lo deja anotado en el historial.
+     * Cubierto por: los_adjuntos_de_pedido_y_de_devolucion_se_guardan_y_quedan_en_el_historial.
+     */
+    public function reemplazarAdjunto(string $coleccion, UploadedFile $pdf): void
+    {
+        $antes = $this->adjunto($coleccion)?->file_name;
+
+        $nuevo = $this->addMedia($pdf)
+            ->usingFileName($pdf->getClientOriginalName())
+            ->toMediaCollection($coleccion);
+
+        $this->registrarCambio("{$coleccion}_archivo", $antes, $nuevo->file_name);
+    }
+
+    /**
+     * Borra el PDF de uno de los ADJUNTOS y lo deja anotado en el historial.
+     * Cubierto por: los_adjuntos_de_pedido_y_de_devolucion_se_guardan_y_quedan_en_el_historial.
+     */
+    public function quitarAdjunto(string $coleccion): void
+    {
+        $archivo = $this->adjunto($coleccion);
+
+        if (! $archivo) {
+            return;
+        }
+
+        $nombre = $archivo->file_name;
+        $archivo->delete();
+
+        $this->registrarCambio("{$coleccion}_archivo", $nombre, null);
     }
 
     public function archivo(): ?Media
@@ -343,6 +399,86 @@ class OrdenCompra extends Model implements HasMedia
             fn (string $nombre, string $area) => $this->{"requiere_ok_$area"} && $this->{"fecha_ok_$area"} === null,
             ARRAY_FILTER_USE_BOTH,
         );
+    }
+
+    /**
+     * Días que tardó un área en dar el OK, contados desde el pedido de documentación al proveedor; si el OK todavía está
+     * pendiente, los que van hasta hoy. Null si no hay pedido cargado o si ese OK no se necesita y no se dio.
+     * Cubierto por: los_dias_de_cada_ok_se_cuentan_desde_el_pedido_de_documentacion.
+     */
+    public function diasDeOk(string $area, ?Carbon $hoy = null): ?int
+    {
+        $ok = $this->{"fecha_ok_$area"};
+
+        if ($this->fecha_pedido_documentacion === null || ($ok === null && ! $this->{"requiere_ok_$area"})) {
+            return null;
+        }
+
+        return (int) $this->fecha_pedido_documentacion->diffInDays($ok ?? ($hoy ?? now())->copy()->startOfDay(), false);
+    }
+
+    /**
+     * Los tres pasos de Legales (el proveedor nunca trata con Legales: todo pasa por Producción), cada uno con su fecha y los
+     * días que llevó desde el paso anterior (el primero, desde el pedido de documentación). El último es el OK de Legales.
+     * Cubierto por: los_tramos_de_legales_cuentan_los_dias_entre_cada_paso.
+     */
+    public function tramosDeLegales(): array
+    {
+        $pasos = [
+            'Proveedor → Producción' => $this->fecha_legales_proveedor_produccion,
+            'Producción → Legales' => $this->fecha_legales_produccion_legales,
+            'Legales → Producción' => $this->fecha_ok_legales,
+        ];
+
+        $anterior = $this->fecha_pedido_documentacion;
+        $tramos = [];
+
+        foreach ($pasos as $nombre => $fecha) {
+            $tramos[] = [
+                'nombre' => $nombre,
+                'fecha' => $fecha,
+                'dias' => $anterior && $fecha ? (int) $anterior->diffInDays($fecha, false) : null,
+            ];
+            $anterior = $fecha;
+        }
+
+        return $tramos;
+    }
+
+    /** Desde cuántos días antes de la fecha en que se debe devolver la póliza de reparo se marca en amarillo y en rojo. */
+    public const ALERTA_REPARO_AMARILLO_DIAS = 15;
+
+    public const ALERTA_REPARO_ROJO_DIAS = 3;
+
+    /**
+     * Cuándo se debe devolver la póliza de fondo de reparo: un año después del fin real de la obra. Sin fin real, no se sabe.
+     */
+    public function fechaDevolucionReparo(): ?Carbon
+    {
+        return $this->fecha_fin_real_obra?->copy()->addYear();
+    }
+
+    /**
+     * El aviso de la póliza de reparo: 'amarillo' si faltan 15 días o menos para devolverla, 'rojo' si faltan 3 o menos (o ya
+     * venció). Solo si la póliza es requerida y todavía no se confirmó la devolución. No mira si la OC está archivada: vence un
+     * año después de terminada la obra. Por ahora se ve solo en el detalle, no en el panel.
+     * Cubierto por: el_aviso_de_la_poliza_de_reparo_depende_de_los_dias_que_faltan_para_devolverla.
+     */
+    public function alertaDeReparo(?Carbon $hoy = null): ?string
+    {
+        $devolucion = $this->fechaDevolucionReparo();
+
+        if (! $this->poliza_reparo || $this->poliza_reparo_devolucion_ok_proveedor !== null || $devolucion === null) {
+            return null;
+        }
+
+        $hoy = ($hoy ?? now())->copy()->startOfDay();
+
+        return match (true) {
+            $devolucion->lte($hoy->copy()->addDays(self::ALERTA_REPARO_ROJO_DIAS)) => 'rojo',
+            $devolucion->lte($hoy->copy()->addDays(self::ALERTA_REPARO_AMARILLO_DIAS)) => 'amarillo',
+            default => null,
+        };
     }
 
     /**

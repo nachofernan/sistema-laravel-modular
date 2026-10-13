@@ -5,16 +5,19 @@ namespace App\Livewire\SeguimientoOC\OrdenesCompra\Show;
 use Livewire\Component;
 
 /**
- * Tarjeta "Fechas" del detalle de una OC de servicios, con su modal de edición (inicio, fin y fin real de obra).
+ * Tarjeta "Fechas" del detalle de una OC de servicios, con su modal de edición: inicio y fin según la OC, e inicio y fin reales.
+ * El semáforo de los OK mira el inicio según la OC; el inicio real es un dato de registro.
  * La fecha de OC suscripta es de la ficha principal y se edita en /edit.
  */
 class Fechas extends Component
 {
     use EditaOrdenCompra;
 
-    private const CAMPOS = ['fecha_inicio_obra', 'fecha_fin_obra', 'fecha_fin_real_obra'];
+    private const CAMPOS = ['fecha_inicio_obra', 'fecha_inicio_real_obra', 'fecha_fin_obra', 'fecha_fin_real_obra'];
 
     public ?string $fecha_inicio_obra = null;
+
+    public ?string $fecha_inicio_real_obra = null;
 
     public ?string $fecha_fin_obra = null;
 
@@ -22,6 +25,7 @@ class Fechas extends Component
 
     protected array $messages = [
         'fecha_inicio_obra.date' => 'La fecha de inicio de obra no es válida.',
+        'fecha_inicio_real_obra.date' => 'La fecha de inicio real de obra no es válida.',
         'fecha_fin_obra.date' => 'La fecha de fin de obra no es válida.',
         'fecha_fin_real_obra.date' => 'La fecha de fin real de obra no es válida.',
     ];

@@ -1,13 +1,14 @@
 @php
     $hitos = [
-        ['Inicio de obra', $oc->fecha_inicio_obra],
+        ['Inicio de obra (según OC)', $oc->fecha_inicio_obra],
+        ['Inicio real de obra', $oc->fecha_inicio_real_obra],
         ['Fin de obra (según OC)', $oc->fecha_fin_obra],
         ['Fin real de obra', $oc->fecha_fin_real_obra],
     ];
 @endphp
 <x-seguimientooc.tarjeta titulo="Fechas de obra" :componente="$this->getId()" editable>
     {{-- Línea de tiempo: el punto se llena cuando la fecha está cargada --}}
-    <ol class="grid grid-cols-1 sm:grid-cols-3 gap-y-4">
+    <ol class="grid grid-cols-1 sm:grid-cols-4 gap-y-4">
         @foreach ($hitos as [$etiqueta, $valor])
             <li>
                 <div class="flex items-center">
@@ -28,7 +29,8 @@
 
             <x-slot name="content">
                 <div class="space-y-4">
-                    <x-seguimientooc.campo-fecha modelo="fecha_inicio_obra" label="Inicio de obra" />
+                    <x-seguimientooc.campo-fecha modelo="fecha_inicio_obra" label="Inicio de obra (según OC)" />
+                    <x-seguimientooc.campo-fecha modelo="fecha_inicio_real_obra" label="Inicio real de obra" />
                     <x-seguimientooc.campo-fecha modelo="fecha_fin_obra" label="Fin de obra (según OC)" />
                     <x-seguimientooc.campo-fecha modelo="fecha_fin_real_obra" label="Fin real de obra" />
                 </div>

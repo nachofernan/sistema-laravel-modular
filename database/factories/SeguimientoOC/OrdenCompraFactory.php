@@ -44,6 +44,7 @@ class OrdenCompraFactory extends Factory
                 'entrega_a_cargo_de' => $this->faker->randomElement(['proveedor', 'proveedor', 'baesa']),
                 'fecha_oc_suscripta' => $suscripta,
                 'fecha_inicio_obra' => $inicio,
+                'fecha_inicio_real_obra' => $inicio->isPast() && $this->faker->boolean(70) ? $inicio->copy()->addDays($this->faker->numberBetween(0, 6)) : null,
                 'fecha_fin_obra' => $fin,
                 'fecha_fin_real_obra' => $fin->isPast() && $this->faker->boolean(50) ? $fin->copy()->addDays($this->faker->numberBetween(-5, 10)) : null,
                 'fecha_pedido_documentacion' => $pedido,
@@ -63,7 +64,6 @@ class OrdenCompraFactory extends Factory
                 'poliza_reparo' => $reparo,
                 'poliza_reparo_numero' => $reparo ? $this->faker->numerify('#######') : null,
                 'poliza_reparo_fecha' => $reparo ? $fechaReparo : null,
-                'poliza_reparo_fecha_devolucion' => $reparo ? $fechaReparo->copy()->addYear() : null,
                 'poliza_reparo_devolucion_ok_proveedor' => null,
                 'poliza_reparo_observaciones' => $reparo && $this->faker->boolean(20) ? 'Pendiente de confirmación del proveedor' : null,
             ];

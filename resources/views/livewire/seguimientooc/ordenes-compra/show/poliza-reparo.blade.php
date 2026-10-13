@@ -2,7 +2,7 @@
     $fecha = fn ($f) => $f?->format('d/m/Y');
     // Si no se requiere (o no se definió) y no hay nada cargado, alcanza con una línea.
     $conDatos = $oc->poliza_reparo
-        || filled($oc->poliza_reparo_numero) || $oc->poliza_reparo_fecha || $oc->poliza_reparo_fecha_devolucion
+        || filled($oc->poliza_reparo_numero) || $oc->poliza_reparo_fecha
         || $oc->poliza_reparo_devolucion_ok_proveedor || filled($oc->poliza_reparo_observaciones);
 @endphp
 <x-seguimientooc.tarjeta titulo="Póliza de garantía de fondo de reparo" :componente="$this->getId()" editable>
@@ -14,7 +14,7 @@
         <dl class="grid grid-cols-2 gap-x-6 gap-y-3">
             <x-seguimientooc.dato etiqueta="Número" :valor="$oc->poliza_reparo_numero" />
             <x-seguimientooc.dato etiqueta="Fecha" :valor="$fecha($oc->poliza_reparo_fecha)" />
-            <x-seguimientooc.dato etiqueta="Fecha en que se debe devolver" :valor="$fecha($oc->poliza_reparo_fecha_devolucion)" />
+            <x-seguimientooc.dato etiqueta="Fecha en que se debe devolver" :valor="$fecha($oc->fechaDevolucionReparo())" />
             <x-seguimientooc.dato etiqueta="Devolución confirmada por el proveedor" :valor="$fecha($oc->poliza_reparo_devolucion_ok_proveedor)" />
             <x-seguimientooc.dato etiqueta="Observaciones" class="col-span-2">@if (filled($oc->poliza_reparo_observaciones))<span class="font-normal whitespace-pre-line">{{ $oc->poliza_reparo_observaciones }}</span>@endif</x-seguimientooc.dato>
         </dl>
@@ -47,9 +47,9 @@
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <x-seguimientooc.campo-fecha modelo="poliza_reparo_fecha" label="Fecha" />
-                        <x-seguimientooc.campo-fecha modelo="poliza_reparo_fecha_devolucion" label="Fecha en que se debe devolver" />
+                        <x-seguimientooc.campo-fecha modelo="poliza_reparo_devolucion_ok_proveedor" label="Devolución confirmada por el proveedor" />
                     </div>
-                    <x-seguimientooc.campo-fecha modelo="poliza_reparo_devolucion_ok_proveedor" label="Devolución confirmada por el proveedor" />
+                    <p class="text-xs text-gray-500">La fecha en que se debe devolver no se carga: es un año después del fin real de la obra.</p>
                     <div>
                         <label for="poliza_reparo_observaciones" class="block text-sm font-medium text-gray-700 mb-1">Observaciones</label>
                         <textarea id="poliza_reparo_observaciones" wire:model="poliza_reparo_observaciones" rows="3" maxlength="1000"

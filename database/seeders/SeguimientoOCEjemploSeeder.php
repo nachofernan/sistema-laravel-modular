@@ -177,19 +177,43 @@ class SeguimientoOCEjemploSeeder extends Seeder
             'completo' => fake()->numberBetween(-20, 40),
             'terminado' => fake()->numberBetween(-200, -60),
         });
+        // Algunas obras terminadas hace casi un año con póliza de reparo sin devolver: para ver su aviso en el detalle.
+        $reparoPorVencer = $caso === 'terminado' && fake()->boolean(25);
+        $finReal = match (true) {
+            $reparoPorVencer => $hoy->copy()->subYear()->addDays(fake()->numberBetween(-4, OrdenCompra::ALERTA_REPARO_AMARILLO_DIAS)),
+            $caso === 'terminado' => null, // se calcula abajo, a partir del fin según OC
+            default => null,
+        };
+
+        if ($reparoPorVencer) {
+            $inicio = $finReal->copy()->subDays(fake()->numberBetween(20, 90));
+        }
+
         $suscripta = $inicio->copy()->subDays(fake()->numberBetween(10, 40));
         $pedido = $suscripta->copy()->addDays(fake()->numberBetween(0, 5));
-        $fin = $inicio->copy()->addDays(fake()->numberBetween(15, 90));
+        $fin = $reparoPorVencer ? $finReal->copy()->subDays(fake()->numberBetween(0, 8)) : $inicio->copy()->addDays(fake()->numberBetween(15, 90));
+
+        if ($caso === 'terminado' && ! $reparoPorVencer) {
+            $finReal = $fin->copy()->addDays(fake()->numberBetween(-5, 10))->min($hoy->copy()->subDay());
+        }
 
         $datos = [
             'fecha_oc_suscripta' => $suscripta,
             'fecha_pedido_documentacion' => $pedido,
             'fecha_inicio_obra' => $inicio,
+            'fecha_inicio_real_obra' => $inicio->lte($hoy) ? $inicio->copy()->addDays(fake()->numberBetween(0, 5))->min($hoy) : null,
             'fecha_fin_obra' => $fin,
-            'fecha_fin_real_obra' => $caso === 'terminado'
-                ? $fin->copy()->addDays(fake()->numberBetween(-5, 10))->min($hoy->copy()->subDay())
-                : null,
+            'fecha_fin_real_obra' => $finReal,
         ];
+
+        if ($reparoPorVencer) {
+            $datos += [
+                'poliza_reparo' => true,
+                'poliza_reparo_numero' => fake()->numerify('#######'),
+                'poliza_reparo_fecha' => $inicio->copy()->subDays(fake()->numberBetween(0, 10)),
+                'poliza_reparo_devolucion_ok_proveedor' => null,
+            ];
+        }
 
         // Los casos con alerta (o que pueden tenerla) dejan de 1 a 3 OK necesarios sin dar; los demás los dan todos.
         $areas = array_keys(OrdenCompra::AREAS_OK);
@@ -205,6 +229,17 @@ class SeguimientoOCEjemploSeeder extends Seeder
             $datos["fecha_ok_$area"] = $pendiente || ! $necesita
                 ? null
                 : $pedido->copy()->addDays(fake()->numberBetween(1, 30))->min($hoy);
+        }
+
+        // Legales: los dos pasos previos a su OK (proveedor → Producción → Legales), sin pasarse del OK ni de hoy.
+        if ($datos['requiere_ok_legales']) {
+            $tope = $datos['fecha_ok_legales'] ?? $hoy;
+            $aProduccion = $pedido->copy()->addDays(fake()->numberBetween(1, 6))->min($tope);
+
+            $datos['fecha_legales_proveedor_produccion'] = $aProduccion;
+            $datos['fecha_legales_produccion_legales'] = $datos['fecha_ok_legales'] || fake()->boolean(60)
+                ? $aProduccion->copy()->addDays(fake()->numberBetween(0, 3))->min($tope)
+                : null;
         }
 
         return $datos;

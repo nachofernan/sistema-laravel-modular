@@ -18,8 +18,6 @@ class PolizaReparo extends Component
 
     public ?string $poliza_reparo_fecha = null;
 
-    public ?string $poliza_reparo_fecha_devolucion = null;
-
     public ?string $poliza_reparo_devolucion_ok_proveedor = null;
 
     public ?string $poliza_reparo_observaciones = null;
@@ -35,7 +33,6 @@ class PolizaReparo extends Component
         $this->poliza_reparo = $this->aSelectSiNo($this->oc->poliza_reparo);
         $this->poliza_reparo_numero = $this->oc->poliza_reparo_numero;
         $this->poliza_reparo_fecha = $this->aFechaDeInput($this->oc->poliza_reparo_fecha);
-        $this->poliza_reparo_fecha_devolucion = $this->aFechaDeInput($this->oc->poliza_reparo_fecha_devolucion);
         $this->poliza_reparo_devolucion_ok_proveedor = $this->aFechaDeInput($this->oc->poliza_reparo_devolucion_ok_proveedor);
         $this->poliza_reparo_observaciones = $this->oc->poliza_reparo_observaciones;
 
@@ -53,7 +50,6 @@ class PolizaReparo extends Component
             'poliza_reparo' => ['nullable', 'in:1,0'],
             'poliza_reparo_numero' => ['nullable', 'string', 'max:50'],
             'poliza_reparo_fecha' => ['nullable', 'date'],
-            'poliza_reparo_fecha_devolucion' => ['nullable', 'date'],
             'poliza_reparo_devolucion_ok_proveedor' => ['nullable', 'date'],
             'poliza_reparo_observaciones' => ['nullable', 'string', 'max:1000'],
         ]);
@@ -62,7 +58,6 @@ class PolizaReparo extends Component
             'poliza_reparo' => $this->deSelectSiNo($this->poliza_reparo),
             'poliza_reparo_numero' => $this->poliza_reparo_numero ?: null,
             'poliza_reparo_fecha' => $this->poliza_reparo_fecha ?: null,
-            'poliza_reparo_fecha_devolucion' => $this->poliza_reparo_fecha_devolucion ?: null,
             'poliza_reparo_devolucion_ok_proveedor' => $this->poliza_reparo_devolucion_ok_proveedor ?: null,
             'poliza_reparo_observaciones' => $this->poliza_reparo_observaciones ?: null,
         ]);
