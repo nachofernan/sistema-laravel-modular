@@ -26,6 +26,9 @@ Route::prefix('seguimientooc')->name('seguimientooc.')->group(function () {
         Route::get('ordenes-compra/{ordenCompra}/ok/{area}', [OrdenCompraController::class, 'okArchivo'])
             ->whereIn('area', ['rrhh', 'seh', 'ma', 'tesoreria', 'legales'])
             ->name('ordenes-compra.ok-archivo');
+        Route::get('ordenes-compra/{ordenCompra}/adjunto/{coleccion}', [OrdenCompraController::class, 'adjunto'])
+            ->whereIn('coleccion', ['pedido_documentacion', 'poliza_reparo_devolucion'])
+            ->name('ordenes-compra.adjunto');
         Route::post('ordenes-compra/{ordenCompra}/archivar', [OrdenCompraController::class, 'archivar'])->name('ordenes-compra.archivar');
         Route::post('ordenes-compra/{ordenCompra}/reactivar', [OrdenCompraController::class, 'reactivar'])->name('ordenes-compra.reactivar');
 

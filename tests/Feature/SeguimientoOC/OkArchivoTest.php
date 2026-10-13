@@ -53,13 +53,13 @@ test('subir el pdf de un ok lo guarda reemplaza al anterior y queda en el histor
     $this->actingAs(usuarioConOkArchivo($area));
 
     Livewire::test(OkAreas::class, ['oc' => $oc])
-        ->call('editar')
-        ->set('pdfs.rrhh', pdfDeOk('ZZQ-rrhh-v1.pdf'))
+        ->call('editarArea', 'rrhh')
+        ->set('pdf', pdfDeOk('ZZQ-rrhh-v1.pdf'))
         ->call('guardar')
         ->assertHasNoErrors()
         ->assertSee('ZZQ-rrhh-v1.pdf')
-        ->call('editar')
-        ->set('pdfs.rrhh', pdfDeOk('ZZQ-rrhh-v2.pdf'))
+        ->call('editarArea', 'rrhh')
+        ->set('pdf', pdfDeOk('ZZQ-rrhh-v2.pdf'))
         ->call('guardar')
         ->assertSee('ZZQ-rrhh-v2.pdf')
         ->assertDontSee('ZZQ-rrhh-v1.pdf');
@@ -81,9 +81,14 @@ test('cada area guarda su propio pdf sin pisar el de las otras', function () {
     $this->actingAs(usuarioConOkArchivo($area));
 
     Livewire::test(OkAreas::class, ['oc' => $oc])
-        ->call('editar')
-        ->set('pdfs.seh', pdfDeOk('ZZQ-seh.pdf'))
-        ->set('pdfs.tesoreria', pdfDeOk('ZZQ-tes.pdf'))
+        ->call('editarArea', 'seh')
+        ->set('pdf', pdfDeOk('ZZQ-seh.pdf'))
+        ->call('guardar')
+        ->assertHasNoErrors()
+        // El PDF elegido en un modal no queda pegado para el siguiente.
+        ->call('editarArea', 'tesoreria')
+        ->assertSet('pdf', null)
+        ->set('pdf', pdfDeOk('ZZQ-tes.pdf'))
         ->call('guardar')
         ->assertHasNoErrors();
 
@@ -117,13 +122,13 @@ test('el pdf de un ok solo acepta pdf de hasta 10 mb', function () {
     $this->actingAs(usuarioConOkArchivo($area));
 
     Livewire::test(OkAreas::class, ['oc' => $oc])
-        ->call('editar')
-        ->set('pdfs.rrhh', UploadedFile::fake()->create('planilla.xlsx', 50))
+        ->call('editarArea', 'rrhh')
+        ->set('pdf', UploadedFile::fake()->create('planilla.xlsx', 50))
         ->call('guardar')
-        ->assertHasErrors(['pdfs.rrhh' => 'mimes'])
-        ->set('pdfs.rrhh', pdfDeOk('enorme.pdf', 10241))
+        ->assertHasErrors(['pdf' => 'mimes'])
+        ->set('pdf', pdfDeOk('enorme.pdf', 10241))
         ->call('guardar')
-        ->assertHasErrors(['pdfs.rrhh' => 'max']);
+        ->assertHasErrors(['pdf' => 'max']);
 
     expect($oc->fresh()->okArchivo('rrhh'))->toBeNull();
 });
@@ -146,8 +151,9 @@ test('sin permiso de editar no se puede subir ni quitar el pdf de un ok pero si 
 
     Livewire::test(OkAreas::class, ['oc' => $oc->fresh()])
         ->assertSee('ZZQ-intocable.pdf')
-        ->assertDontSeeHtml('wire:model="pdfs.legales"')
-        ->set('pdfs.rrhh', pdfDeOk('ZZQ-colado.pdf'))
+        ->assertDontSeeHtml('wire:model="pdf"')
+        ->set('enEdicion', 'rrhh')
+        ->set('pdf', pdfDeOk('ZZQ-colado.pdf'))
         ->call('guardar')
         ->assertForbidden();
 
@@ -197,4 +203,71 @@ test('el detalle muestra el link al pdf de cada ok', function () {
         ->assertOk()
         ->assertSee('ZZQ-ok-en-detalle.pdf')
         ->assertSee(route('seguimientooc.ordenes-compra.ok-archivo', [$oc->id, 'tesoreria']));
+});
+
+// --- Otros adjuntos: pedido de documentación y correo de devolución de la póliza de reparo ---
+
+test('el modal del pedido de documentacion guarda la fecha y el pdf', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'fecha_pedido_documentacion' => null]);
+
+    $this->actingAs(usuarioConOkArchivo($area));
+
+    Livewire::test(OkAreas::class, ['oc' => $oc])
+        ->call('editarPedido')
+        ->set('fecha', '2026-08-10')
+        ->set('pdf', pdfDeOk('ZZQ-pedido.pdf'))
+        ->call('guardar')
+        ->assertHasNoErrors()
+        ->assertSee('ZZQ-pedido.pdf')
+        ->assertSee(route('seguimientooc.ordenes-compra.adjunto', [$oc->id, 'pedido_documentacion']))
+        ->call('quitarPdf', 'pedido')
+        ->assertDontSee('ZZQ-pedido.pdf');
+
+    $oc = $oc->fresh();
+
+    expect($oc->fecha_pedido_documentacion->format('Y-m-d'))->toBe('2026-08-10')
+        ->and($oc->adjunto('pedido_documentacion'))->toBeNull()
+        ->and($oc->okArchivo('rrhh'))->toBeNull();
+});
+
+test('los adjuntos de pedido y de devolucion se guardan y quedan en el historial', function () {
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => Area::factory()->create()->id]);
+
+    $oc->reemplazarAdjunto('pedido_documentacion', pdfDeOk('ZZQ-pedido-v1.pdf'));
+    $oc->reemplazarAdjunto('pedido_documentacion', pdfDeOk('ZZQ-pedido-v2.pdf'));
+    $oc->reemplazarAdjunto('poliza_reparo_devolucion', pdfDeOk('ZZQ-devolucion.pdf'));
+    $oc->quitarAdjunto('poliza_reparo_devolucion');
+
+    $oc = $oc->fresh();
+    $cambios = fn (string $columna) => OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('columna', $columna)->orderBy('id')->get()
+        ->map(fn ($c) => [$c->antes, $c->despues])->all();
+
+    expect($oc->getMedia('pedido_documentacion'))->toHaveCount(1)
+        ->and($oc->adjunto('pedido_documentacion')->file_name)->toBe('ZZQ-pedido-v2.pdf')
+        ->and($oc->adjunto('poliza_reparo_devolucion'))->toBeNull()
+        ->and($cambios('pedido_documentacion_archivo'))->toBe([[null, 'ZZQ-pedido-v1.pdf'], ['ZZQ-pedido-v1.pdf', 'ZZQ-pedido-v2.pdf']])
+        ->and($cambios('poliza_reparo_devolucion_archivo'))->toBe([[null, 'ZZQ-devolucion.pdf'], ['ZZQ-devolucion.pdf', null]]);
+});
+
+test('los adjuntos se ven solo si la oc es del area del usuario', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id]);
+    $oc->reemplazarAdjunto('pedido_documentacion', pdfDeOk('ZZQ-pedido-visible.pdf'));
+    $ruta = route('seguimientooc.ordenes-compra.adjunto', [$oc->id, 'pedido_documentacion']);
+
+    $this->actingAs(usuarioConOkArchivo($area, puedeEditar: false))
+        ->get($ruta)
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+
+    // De otra área: 404. Sin acceso al módulo: 403.
+    $this->actingAs(usuarioConOkArchivo(Area::factory()->create()))->get($ruta)->assertNotFound();
+    $this->actingAs(User::factory()->create(['area_id' => $area->id]))->get($ruta)->assertForbidden();
+
+    // Un adjunto que no se cargó da 404, y por esta ruta no se llega a otras colecciones (el PDF de la OC, los de los OK).
+    $this->actingAs(usuarioConOkArchivo($area));
+    $this->get(route('seguimientooc.ordenes-compra.adjunto', [$oc->id, 'poliza_reparo_devolucion']))->assertNotFound();
+    $this->get('/seguimientooc/ordenes-compra/'.$oc->id.'/adjunto/archivo')->assertNotFound();
+    $this->get('/seguimientooc/ordenes-compra/'.$oc->id.'/adjunto/ok_rrhh')->assertNotFound();
 });

@@ -197,17 +197,28 @@ class OrdenCompra extends Model implements HasMedia
     }
 
     /**
+     * Olvida los archivos ya cargados en memoria. MediaLibrary decide qué reemplazar mirando esa lista: si quedó vieja,
+     * un segundo reemplazo sobre la misma instancia no borra el PDF anterior.
+     */
+    private function olvidarArchivosCargados(): void
+    {
+        $this->unsetRelation('media');
+    }
+
+    /**
      * Guarda el PDF de uno de los ADJUNTOS (reemplaza al anterior) y lo deja anotado en el historial.
      * Cubierto por: los_adjuntos_de_pedido_y_de_devolucion_se_guardan_y_quedan_en_el_historial.
      */
     public function reemplazarAdjunto(string $coleccion, UploadedFile $pdf): void
     {
+        $this->olvidarArchivosCargados();
         $antes = $this->adjunto($coleccion)?->file_name;
 
         $nuevo = $this->addMedia($pdf)
             ->usingFileName($pdf->getClientOriginalName())
             ->toMediaCollection($coleccion);
 
+        $this->olvidarArchivosCargados();
         $this->registrarCambio("{$coleccion}_archivo", $antes, $nuevo->file_name);
     }
 
@@ -217,6 +228,7 @@ class OrdenCompra extends Model implements HasMedia
      */
     public function quitarAdjunto(string $coleccion): void
     {
+        $this->olvidarArchivosCargados();
         $archivo = $this->adjunto($coleccion);
 
         if (! $archivo) {
@@ -226,6 +238,7 @@ class OrdenCompra extends Model implements HasMedia
         $nombre = $archivo->file_name;
         $archivo->delete();
 
+        $this->olvidarArchivosCargados();
         $this->registrarCambio("{$coleccion}_archivo", $nombre, null);
     }
 

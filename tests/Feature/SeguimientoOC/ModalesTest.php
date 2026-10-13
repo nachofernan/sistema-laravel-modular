@@ -127,60 +127,137 @@ test('el componente de fechas no se monta con una oc de otra area', function () 
 
 // --- OK de las áreas ------------------------------------------------------
 
-test('el modal de ok de areas guarda y deja el cambio en el historial', function () {
+test('el modal de un area guarda solo su ok y deja el cambio en el historial', function () {
     $area = Area::factory()->create();
-    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'fecha_ok_rrhh' => null, 'fecha_ok_seh' => '2026-03-03']);
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'fecha_ok_rrhh' => null, 'requiere_ok_rrhh' => true, 'fecha_ok_seh' => '2026-03-03']);
     $user = usuarioDeModales($area);
 
     $this->actingAs($user);
 
     Livewire::test(OkAreas::class, ['oc' => $oc])
-        ->call('editar')
-        ->assertSet('fecha_ok_seh', '2026-03-03')
-        ->set('fecha_ok_rrhh', '2026-04-01')
-        ->set('fecha_ok_seh', '')
-        ->set('fecha_pedido_documentacion', '2026-02-20')
+        ->call('editarArea', 'rrhh')
+        ->assertSet('open', true)
+        ->assertSet('enEdicion', 'rrhh')
+        ->assertSet('fecha', null)
+        ->assertSee('OK de RRHH')
+        ->set('fecha', '2026-04-01')
         ->call('guardar')
+        ->assertHasNoErrors()
         ->assertSet('open', false)
-        ->assertDispatched('tarjeta-guardada');
+        ->assertDispatched('tarjeta-guardada')
+        // Otra área abre su propio modal, con su fecha.
+        ->call('editarArea', 'seh')
+        ->assertSet('fecha', '2026-03-03')
+        ->set('fecha', '')
+        ->call('guardar')
+        ->assertHasNoErrors();
 
     $oc = $oc->fresh();
 
     expect($oc->fecha_ok_rrhh->format('Y-m-d'))->toBe('2026-04-01')
         ->and($oc->fecha_ok_seh)->toBeNull()
-        ->and($oc->fecha_pedido_documentacion->format('Y-m-d'))->toBe('2026-02-20')
         ->and(OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('user_id', $user->id)->pluck('columna')->sort()->values()->all())
-        ->toBe(['fecha_ok_rrhh', 'fecha_ok_seh', 'fecha_pedido_documentacion']);
+        ->toBe(['fecha_ok_rrhh', 'fecha_ok_seh']);
 });
 
-test('el modal de ok de areas rechaza una fecha invalida', function () {
+test('el modal de legales guarda sus tres fechas', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create([
+        'area_id' => $area->id, 'fecha_pedido_documentacion' => '2026-09-01', 'requiere_ok_legales' => true,
+        'fecha_legales_proveedor_produccion' => null, 'fecha_legales_produccion_legales' => null, 'fecha_ok_legales' => null,
+    ]);
+
+    $this->actingAs(usuarioDeModales($area));
+
+    Livewire::test(OkAreas::class, ['oc' => $oc])
+        ->call('editarArea', 'legales')
+        ->assertSee('Proveedor → Producción')
+        ->set('fecha_proveedor_produccion', '2026-09-05')
+        ->set('fecha_produccion_legales', '2026-09-06')
+        ->set('fecha', '2026-09-16')
+        ->call('guardar')
+        ->assertHasNoErrors()
+        ->assertSee('Recorrido de Legales')
+        ->assertSee('OK 16/09/2026')
+        ->assertSee('tardó 15 días');
+
+    $oc = $oc->fresh();
+
+    expect($oc->fecha_legales_proveedor_produccion->format('Y-m-d'))->toBe('2026-09-05')
+        ->and($oc->fecha_legales_produccion_legales->format('Y-m-d'))->toBe('2026-09-06')
+        ->and($oc->fecha_ok_legales->format('Y-m-d'))->toBe('2026-09-16');
+
+    // El modal de otra área no toca las fechas de Legales aunque le lleguen.
+    Livewire::test(OkAreas::class, ['oc' => $oc])
+        ->call('editarArea', 'rrhh')
+        ->assertDontSee('Legales → Producción (es el OK de Legales)')
+        ->set('fecha_proveedor_produccion', '2026-01-01')
+        ->call('guardar');
+
+    expect($oc->fresh()->fecha_legales_proveedor_produccion->format('Y-m-d'))->toBe('2026-09-05');
+});
+
+test('el modal del pedido de documentacion guarda la fecha y desde ahi se cuentan los dias', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create([
+        'area_id' => $area->id, 'fecha_pedido_documentacion' => null,
+        'fecha_ok_rrhh' => '2026-02-26', 'requiere_ok_rrhh' => true,
+    ]);
+
+    $this->actingAs(usuarioDeModales($area));
+
+    Livewire::test(OkAreas::class, ['oc' => $oc])
+        ->assertSee('Sin esta fecha no se pueden contar los días de cada área.')
+        ->assertDontSee('tardó')
+        ->call('editarPedido')
+        ->assertSet('enEdicion', 'pedido')
+        ->set('fecha', '2026-02-20')
+        ->call('guardar')
+        ->assertHasNoErrors()
+        ->assertSee('Enviado el 20/02/2026')
+        ->assertSee('tardó 6 días');
+
+    expect($oc->fresh()->fecha_pedido_documentacion->format('Y-m-d'))->toBe('2026-02-20');
+});
+
+test('el modal de un area rechaza una fecha invalida y un area que no existe', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'fecha_ok_ma' => null]);
 
     $this->actingAs(usuarioDeModales($area));
 
     Livewire::test(OkAreas::class, ['oc' => $oc])
-        ->call('editar')
-        ->set('fecha_ok_ma', 'ayer')
+        ->call('editarArea', 'ma')
+        ->set('fecha', 'ayer')
         ->call('guardar')
-        ->assertHasErrors(['fecha_ok_ma']);
+        ->assertHasErrors(['fecha']);
 
     expect($oc->fresh()->fecha_ok_ma)->toBeNull();
+
+    Livewire::test(OkAreas::class, ['oc' => $oc])->call('editarArea', 'cualquiera')->assertStatus(422);
+
+    // El área también se valida al guardar: con ella se arma el nombre de la columna.
+    Livewire::test(OkAreas::class, ['oc' => $oc])->set('enEdicion', 'estado')->set('fecha', '2026-01-01')->call('guardar')->assertStatus(422);
 });
 
 test('un usuario sin permiso de editar no puede guardar los ok de areas', function () {
     $area = Area::factory()->create();
-    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'fecha_ok_legales' => null]);
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'fecha_ok_legales' => null, 'fecha_pedido_documentacion' => null]);
 
     $this->actingAs(usuarioDeModales($area, puedeEditar: false));
 
     Livewire::test(OkAreas::class, ['oc' => $oc])
-        ->assertDontSeeHtml('wire:click="editar"')
-        ->set('fecha_ok_legales', '2026-05-05')
+        ->assertDontSeeHtml('wire:click="editarArea')
+        ->assertDontSeeHtml('wire:click="editarPedido"')
+        ->set('enEdicion', 'legales')
+        ->set('fecha', '2026-05-05')
         ->call('guardar')
         ->assertForbidden();
 
-    expect($oc->fresh()->fecha_ok_legales)->toBeNull();
+    Livewire::test(OkAreas::class, ['oc' => $oc])->set('enEdicion', 'pedido')->set('fecha', '2026-05-05')->call('guardar')->assertForbidden();
+
+    expect($oc->fresh()->fecha_ok_legales)->toBeNull()
+        ->and($oc->fresh()->fecha_pedido_documentacion)->toBeNull();
 });
 
 test('una oc nueva necesita los cinco ok por defecto', function () {
@@ -196,21 +273,22 @@ test('una oc nueva necesita los cinco ok por defecto', function () {
         ->each->toBeTrue();
 });
 
-test('el modal de ok de areas permite marcar que un ok no se necesita', function () {
+test('el modal de un area permite marcar que su ok no se necesita', function () {
     $area = Area::factory()->create();
-    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'requiere_ok_legales' => true, 'fecha_ok_legales' => null]);
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'requiere_ok_legales' => true, 'fecha_ok_legales' => null, 'requiere_ok_rrhh' => true]);
     $user = usuarioDeModales($area);
 
     $this->actingAs($user);
 
     Livewire::test(OkAreas::class, ['oc' => $oc])
-        ->call('editar')
-        ->assertSet('requiere_ok_legales', true)
-        ->set('requiere_ok_legales', false)
+        ->call('editarArea', 'legales')
+        ->assertSet('requiere', true)
+        ->set('requiere', false)
         ->call('guardar')
         ->assertSet('open', false);
 
     expect($oc->fresh()->requiere_ok_legales)->toBeFalse()
+        ->and($oc->fresh()->requiere_ok_rrhh)->toBeTrue()
         ->and(OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('columna', 'requiere_ok_legales')->first()->only(['antes', 'despues', 'user_id']))
         ->toBe(['antes' => 'Sí', 'despues' => 'No', 'user_id' => $user->id]);
 });
@@ -230,21 +308,6 @@ test('la tarjeta de ok de areas muestra no aplica solo cuando no se necesita y n
         ->assertSee('No aplica')                      // Tesorería: no se necesita y no tiene fecha
         ->assertSee('OK 05/05/2026')                  // Legales: no se necesita, pero igual dio el OK
         ->assertSee('Pendiente');                     // RRHH: se necesita y falta
-});
-
-test('un usuario sin permiso de editar no ve la casilla de se necesita ni puede cambiarla', function () {
-    $area = Area::factory()->create();
-    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'requiere_ok_ma' => true]);
-
-    $this->actingAs(usuarioDeModales($area, puedeEditar: false));
-
-    Livewire::test(OkAreas::class, ['oc' => $oc])
-        ->assertDontSeeHtml('wire:model="requiere_ok_ma"')
-        ->set('requiere_ok_ma', false)
-        ->call('guardar')
-        ->assertForbidden();
-
-    expect($oc->fresh()->requiere_ok_ma)->toBeTrue();
 });
 
 // --- Pólizas ----------------------------------------------------------------

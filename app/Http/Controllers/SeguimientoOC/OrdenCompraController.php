@@ -19,7 +19,7 @@ class OrdenCompraController extends Controller
     {
         return [
             'auth',
-            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show', 'archivo', 'okArchivo']),
+            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show', 'archivo', 'okArchivo', 'adjunto']),
             new Middleware('permission:SeguimientoOC/OC/Crear', only: ['create', 'store']),
             new Middleware('permission:SeguimientoOC/OC/Editar', only: ['edit', 'update', 'archivar', 'reactivar']),
         ];
@@ -108,6 +108,21 @@ class OrdenCompraController extends Controller
     public function okArchivo(Request $request, int $ordenCompra, string $area): BinaryFileResponse
     {
         $archivo = $this->buscarVisible($request, $ordenCompra)->okArchivo($area);
+
+        abort_if($archivo === null, 404);
+
+        return response()->file($archivo->getPath(), ['Content-Type' => 'application/pdf'])
+            ->setContentDisposition('inline', $archivo->file_name);
+    }
+
+    /**
+     * Muestra uno de los otros PDF de la OC (OrdenCompra::ADJUNTOS: el pedido de documentación o el correo de devolución de la
+     * póliza de reparo), con el mismo control de área que el PDF de la OC. La ruta solo deja pasar esas colecciones.
+     * Cubierto por: los_adjuntos_se_ven_solo_si_la_oc_es_del_area_del_usuario.
+     */
+    public function adjunto(Request $request, int $ordenCompra, string $coleccion): BinaryFileResponse
+    {
+        $archivo = $this->buscarVisible($request, $ordenCompra)->adjunto($coleccion);
 
         abort_if($archivo === null, 404);
 
