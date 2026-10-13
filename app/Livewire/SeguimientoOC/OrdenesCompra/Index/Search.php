@@ -9,8 +9,8 @@ use Livewire\Component;
 use Livewire\WithPagination;
 
 /**
- * El listado de OC, que además es el panel: se ve un tipo por vez (servicios o materiales) y, en servicios, las OC con
- * alerta salen primero y con color. Por defecto solo las activas.
+ * El listado de OC, que además es el panel: se ve un tipo por vez (servicios o materiales) y las OC con alerta salen
+ * primero y con color (servicios: inicio de obra contra los OK; materiales: fecha de entrega). Por defecto solo las activas.
  */
 class Search extends Component
 {
@@ -77,7 +77,7 @@ class Search extends Component
             ->when(
                 $esServicio,
                 fn ($query) => $query->ordenadasPorUrgencia(),
-                fn ($query) => $query->orderByDesc('fecha_oc_suscripta')->orderByDesc('id'),
+                fn ($query) => $query->ordenadasPorUrgenciaDeEntrega(),
             )
             ->paginate(15);
 
@@ -91,7 +91,7 @@ class Search extends Component
             'sedes' => $sedes,
             'esServicio' => $esServicio,
             'conteos' => $this->conteoPorTipo(),
-            'resumen' => $esServicio && $this->estado !== 'archivada' ? $this->resumenDeAlertas() : null,
+            'resumen' => $this->estado !== 'archivada' ? $this->resumenDeAlertas($esServicio) : null,
         ]);
     }
 
@@ -111,16 +111,22 @@ class Search extends Component
     }
 
     /**
-     * Cuántas OC de servicios activas están hoy en rojo y en amarillo (todas las del usuario, no solo la página).
+     * Cuántas OC activas del tipo que se está viendo están hoy en rojo y en amarillo (todas las del usuario, no solo la página).
+     * Se traen solo las que por fecha podrían alertar y el nivel lo decide OrdenCompra::alerta().
      */
-    private function resumenDeAlertas(): array
+    private function resumenDeAlertas(bool $esServicio): array
     {
         $porNivel = OrdenCompra::query()
             ->visiblesPara(auth()->user())
-            ->where('tipo', 'servicio')
             ->where('estado', 'activa')
-            ->whereNull('fecha_fin_real_obra')
-            ->whereDate('fecha_inicio_obra', '<=', now()->addDays(OrdenCompra::ALERTA_AMARILLO_DIAS)->toDateString())
+            ->when(
+                $esServicio,
+                fn ($query) => $query->where('tipo', 'servicio')
+                    ->whereNull('fecha_fin_real_obra')
+                    ->whereDate('fecha_inicio_obra', '<=', now()->addDays(OrdenCompra::ALERTA_AMARILLO_DIAS)->toDateString()),
+                fn ($query) => $query->where('tipo', 'material')
+                    ->whereDate('fecha_entrega', '<=', now()->addDays(OrdenCompra::ALERTA_ENTREGA_AMARILLO_DIAS)->toDateString()),
+            )
             ->get()
             ->countBy(fn (OrdenCompra $oc) => $oc->alerta());
 

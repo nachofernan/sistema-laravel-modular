@@ -40,7 +40,15 @@ class SeguimientoOCEjemploSeeder extends Seeder
         'Inspección de grúas puente',
     ];
 
-    /** Cuántas OC de servicios de cada caso se generan (el resto de la lista son los materiales). */
+    /** Cuántas OC de materiales de cada caso se generan. */
+    private const CASOS_DE_MATERIAL = [
+        'rojo' => 4,         // la entrega vence dentro de 3 días (o ya venció)
+        'amarillo' => 7,     // la entrega vence entre 4 y 10 días
+        'lejano' => 16,      // falta para la entrega: sin alerta
+        'entregado' => 8,    // ya entregadas y archivadas
+    ];
+
+    /** Cuántas OC de servicios de cada caso se generan. */
     private const CASOS_DE_SERVICIO = [
         'rojo' => 6,         // inicio dentro de 3 días (o ya empezó) y falta algún OK
         'amarillo' => 12,    // inicio entre 4 y 15 días y falta algún OK
@@ -77,7 +85,7 @@ class SeguimientoOCEjemploSeeder extends Seeder
     }
 
     /**
-     * Crea un juego completo de OC (servicios con sus casos de alerta y materiales) en el área y sus subáreas;
+     * Crea un juego completo de OC (servicios y materiales, cada uno con sus casos de alerta) en el área y sus subáreas;
      * el usuario creador de cada OC se alterna entre $usuarios.
      */
     private function cargarJuego(array $usuarios, Area $area): void
@@ -90,7 +98,11 @@ class SeguimientoOCEjemploSeeder extends Seeder
             ->flatMap(fn (int $cantidad, string $caso) => OrdenCompra::factory()->servicio()->count($cantidad)->make()
                 ->map(fn (OrdenCompra $orden) => $orden->fill($this->fechasDelCaso($caso))));
 
-        $ordenes = $servicios->concat(OrdenCompra::factory()->material()->count(35)->make())->shuffle()->values();
+        $materiales = collect(self::CASOS_DE_MATERIAL)
+            ->flatMap(fn (int $cantidad, string $caso) => OrdenCompra::factory()->material()->count($cantidad)->make()
+                ->map(fn (OrdenCompra $orden) => $orden->fill($this->entregaDelCaso($caso, $orden->entrega_a_cargo_de === 'baesa', (bool) $orden->anticipo_financiero))));
+
+        $ordenes = $servicios->concat($materiales)->shuffle()->values();
 
         foreach ($ordenes as $i => $orden) {
             $orden->fill([
@@ -100,8 +112,8 @@ class SeguimientoOCEjemploSeeder extends Seeder
                 'proveedor_contacto_email' => fake()->boolean(70) ? fake()->safeEmail() : null,
                 'legajo_electronico' => fake()->boolean(80) ? 'LE-'.fake()->numerify('####').'/26' : null,
                 'observaciones' => self::MARCA.fake()->randomElement(self::DESCRIPCIONES),
-                // Las obras ya terminadas se archivan casi siempre, como en la práctica.
-                'estado' => $orden->fecha_fin_real_obra && fake()->boolean(70) ? 'archivada' : 'activa',
+                // Las obras ya terminadas se archivan casi siempre, como en la práctica; los materiales entregados ya vienen archivados.
+                'estado' => $orden->estaArchivada() || ($orden->fecha_fin_real_obra && fake()->boolean(70)) ? 'archivada' : 'activa',
             ])->save();
 
             if ($sedeIds) {
@@ -111,6 +123,43 @@ class SeguimientoOCEjemploSeeder extends Seeder
         }
 
         $this->command->info('Se crearon '.$ordenes->count().' OC de ejemplo en "'.$area->nombre.'" y sus subáreas, cargadas por '.collect($usuarios)->pluck('name')->implode(' y ').'.');
+    }
+
+    /**
+     * Fecha de entrega, estado evolutivo y (si entrega BAESA) fechas del traslado de una OC de materiales según el caso,
+     * para que la alerta (OrdenCompra::alerta) dé justo lo que dice el caso.
+     */
+    private function entregaDelCaso(string $caso, bool $baesa, bool $anticipo): array
+    {
+        $hoy = Carbon::today();
+
+        $entrega = $hoy->copy()->addDays(match ($caso) {
+            'rojo' => fake()->numberBetween(-8, OrdenCompra::ALERTA_ENTREGA_ROJO_DIAS),
+            'amarillo' => fake()->numberBetween(OrdenCompra::ALERTA_ENTREGA_ROJO_DIAS + 1, OrdenCompra::ALERTA_ENTREGA_AMARILLO_DIAS),
+            'lejano' => fake()->numberBetween(OrdenCompra::ALERTA_ENTREGA_AMARILLO_DIAS + 5, 120),
+            'entregado' => fake()->numberBetween(-200, -30),
+        });
+        $suscripta = $entrega->copy()->subDays(fake()->numberBetween(20, 90));
+        $entregado = $caso === 'entregado';
+        // BAESA ya retiró: en las entregadas siempre; en las vencidas que siguen en rojo, a veces (falta llevarlo a la Central).
+        $retiro = $baesa && ($entregado || ($entrega->isPast() && fake()->boolean(50)))
+            ? $entrega->copy()->addDays(fake()->numberBetween(0, 3))->min($hoy)
+            : null;
+
+        return [
+            'fecha_oc_suscripta' => $suscripta,
+            'fecha_entrega' => $entrega,
+            'estado' => $entregado ? 'archivada' : 'activa',
+            'estado_evolutivo' => match (true) {
+                $entregado => fake()->randomElement(['cumplida_total', 'finalizada']),
+                $retiro !== null => 'pendiente_entrega_central',
+                $baesa => 'pendiente_retiro_proveedor',
+                default => 'pendiente_entrega_proveedor',
+            },
+            'fecha_retiro' => $retiro,
+            'fecha_entrega_central' => $entregado && $retiro ? $retiro->copy()->addDays(fake()->numberBetween(1, 7))->min($hoy) : null,
+            'anticipo_fecha_pago' => $anticipo && fake()->boolean(60) ? $suscripta->copy()->addDays(fake()->numberBetween(1, 15))->min($hoy) : null,
+        ];
     }
 
     /**

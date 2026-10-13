@@ -146,19 +146,51 @@ test('las archivadas no generan alerta ni resumen', function () {
         ->assertDontSeeHtml('bg-red-100 text-red-800');
 });
 
-test('la pestaña de materiales tiene sus propias columnas y no muestra alertas', function () {
+test('la pestaña de materiales tiene sus propias columnas', function () {
     $area = Area::factory()->create();
-    OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'numero_oc' => 'ZZQ-MAT', 'anticipo_financiero' => true, 'anticipo_fecha_pago' => null, 'entrega_a_cargo_de' => 'baesa']);
+    OrdenCompra::factory()->material()->create([
+        'area_id' => $area->id, 'numero_oc' => 'ZZQ-MAT', 'estado' => 'activa', 'fecha_entrega' => now()->addDays(40),
+        'estado_evolutivo' => 'pendiente_retiro_proveedor', 'entrega_a_cargo_de' => 'baesa', 'traslado_baesa' => 'gestion_local',
+        'anticipo_financiero' => true, 'anticipo_fecha_pago' => null,
+    ]);
 
     $this->actingAs(usuarioDelPanel($area));
 
     Livewire::test(Search::class)
         ->call('cambiarTipo', 'material')
-        ->assertSee('Anticipo financiero')
-        ->assertSee('Pendiente de pago')
+        ->assertSee('Fecha de entrega')
+        ->assertSee('Vence en 40 días')
+        ->assertSee('Pendiente retiro proveedor')
         ->assertSee('Entrega a cargo de')
         ->assertSee('BAESA')
+        ->assertSee('Gestión local')
+        ->assertSee('Anticipo financiero')
+        ->assertSee('Pendiente de pago')
         ->assertDontSee('Inicio de obra')
-        ->assertDontSee('OK de las áreas')
-        ->assertDontSee('en rojo');
+        ->assertDontSee('OK de las áreas');
+});
+
+test('en materiales las oc en rojo van primero y el resumen las cuenta', function () {
+    $area = Area::factory()->create();
+    $material = fn (string $numero, array $extra) => OrdenCompra::factory()->material()->create(array_merge(
+        ['area_id' => $area->id, 'numero_oc' => $numero, 'estado' => 'activa', 'estado_evolutivo' => 'pendiente_entrega_proveedor'],
+        $extra,
+    ));
+
+    // Se crean en el orden inverso al que deberían salir.
+    $material('ZZQ-4-BAJA', ['fecha_entrega' => now()->addDay(), 'estado_evolutivo' => 'se_dio_de_baja']);
+    $material('ZZQ-3-NORMAL', ['fecha_entrega' => now()->addDays(40)]);
+    $material('ZZQ-2-AMARILLO', ['fecha_entrega' => now()->addDays(8)]);
+    $material('ZZQ-1-ROJO', ['fecha_entrega' => now()->subDays(2), 'estado_evolutivo' => 'cumplida_total']);
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    Livewire::test(Search::class)
+        ->call('cambiarTipo', 'material')
+        ->assertSeeInOrder(['ZZQ-1-ROJO', 'ZZQ-2-AMARILLO', 'ZZQ-3-NORMAL'])
+        ->assertSee('ZZQ-4-BAJA')
+        ->assertSee('Venció hace 2 días')
+        ->assertSee('1 en rojo')
+        ->assertSee('1 en amarillo')
+        ->assertSee('2 sin alerta');
 });

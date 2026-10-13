@@ -37,12 +37,12 @@ test('la alerta pasa de nada a amarillo y a rojo segun los dias al inicio de obr
         ->and($dias(-5))->toBe('rojo');       // la obra ya empezó y falta el OK
 });
 
-test('no hay alerta sin inicio de obra ni en materiales ni archivada ni con la obra terminada', function () use ($hoy) {
+test('no hay alerta sin inicio de obra ni archivada ni con la obra terminada', function () use ($hoy) {
     $cerca = $hoy()->copy()->addDays(2);
 
     expect(ocEnCurso($cerca)->alerta($hoy()))->toBe('rojo')                                   // control: sí alerta
         ->and(ocEnCurso($cerca, ['fecha_inicio_obra' => null])->alerta($hoy()))->toBeNull()   // sin fecha de inicio
-        ->and(ocEnCurso($cerca, ['tipo' => 'material'])->alerta($hoy()))->toBeNull()          // materiales
+        ->and(ocEnCurso($cerca, ['tipo' => 'material'])->alerta($hoy()))->toBeNull()          // un material no mira el inicio de obra
         ->and(ocEnCurso($cerca, ['estado' => 'archivada'])->alerta($hoy()))->toBeNull()       // archivada
         ->and(ocEnCurso($cerca, ['fecha_fin_real_obra' => $hoy()->copy()->subDay()])->alerta($hoy()))->toBeNull(); // terminada
 });
@@ -108,4 +108,78 @@ test('el orden por urgencia en la base coincide con la alerta', function () use 
         ->and($numeros->search('ZZQ-rojo-2'))->toBeLessThan($numeros->search('ZZQ-amarillo-10'))
         // Sin fecha de inicio va al final de todo.
         ->and($numeros->last())->toBe('ZZQ-sin-inicio');
+});
+
+// --- Materiales: la fecha de entrega ----------------------------------------
+
+/**
+ * Una OC de materiales activa cuya entrega vence en la fecha dada, sin guardar en la base.
+ */
+function materialQueVence(?Carbon $entrega, array $extra = []): OrdenCompra
+{
+    return OrdenCompra::factory()->material()->make(array_merge([
+        'estado' => 'activa',
+        'fecha_entrega' => $entrega,
+        'estado_evolutivo' => 'pendiente_entrega_proveedor',
+    ], $extra));
+}
+
+test('la alerta de materiales pasa a amarillo y a rojo segun los dias a la fecha de entrega', function () use ($hoy) {
+    $dias = fn (int $d) => materialQueVence($hoy()->copy()->addDays($d))->alerta($hoy());
+
+    expect($dias(40))->toBeNull()
+        ->and($dias(11))->toBeNull()          // un día antes de entrar en amarillo
+        ->and($dias(10))->toBe('amarillo')    // justo 10 días
+        ->and($dias(4))->toBe('amarillo')     // un día antes de entrar en rojo
+        ->and($dias(3))->toBe('rojo')         // justo 3 días
+        ->and($dias(0))->toBe('rojo')         // vence hoy
+        ->and($dias(-5))->toBe('rojo');       // ya venció
+});
+
+test('la alerta de materiales se apaga solo archivada dada de baja o sin fecha', function () use ($hoy) {
+    $cerca = $hoy()->copy()->addDays(2);
+
+    expect(materialQueVence($cerca)->alerta($hoy()))->toBe('rojo')                                              // control: sí alerta
+        ->and(materialQueVence(null)->alerta($hoy()))->toBeNull()                                               // sin fecha de entrega
+        ->and(materialQueVence($cerca, ['estado' => 'archivada'])->alerta($hoy()))->toBeNull()                  // archivada
+        ->and(materialQueVence($cerca, ['estado_evolutivo' => 'se_dio_de_baja'])->alerta($hoy()))->toBeNull()   // dada de baja
+        // El resto de los estados evolutivos no la apagan: sigue a la vista hasta que se archive.
+        ->and(materialQueVence($cerca, ['estado_evolutivo' => 'cumplida_total'])->alerta($hoy()))->toBe('rojo')
+        ->and(materialQueVence($cerca, ['estado_evolutivo' => 'finalizada'])->alerta($hoy()))->toBe('rojo')
+        ->and(materialQueVence($cerca, ['estado_evolutivo' => null])->alerta($hoy()))->toBe('rojo')
+        ->and(materialQueVence($cerca, ['fecha_entrega_central' => $hoy()->copy()->subDay()])->alerta($hoy()))->toBe('rojo');
+});
+
+test('el orden por urgencia de entrega en la base coincide con la alerta', function () use ($hoy) {
+    $area = Area::factory()->create();
+    $hoyFecha = $hoy();
+
+    $casos = [
+        'sin-fecha' => ['fecha_entrega' => null],
+        'lejos' => ['fecha_entrega' => $hoyFecha->copy()->addDays(60)],
+        'amarillo-6' => ['fecha_entrega' => $hoyFecha->copy()->addDays(6)],
+        'amarillo-9' => ['fecha_entrega' => $hoyFecha->copy()->addDays(9)],
+        'rojo-2' => ['fecha_entrega' => $hoyFecha->copy()->addDays(2)],
+        'rojo-vencida' => ['fecha_entrega' => $hoyFecha->copy()->subDays(4)],
+        'rojo-sin-estado' => ['fecha_entrega' => $hoyFecha->copy()->addDays(3), 'estado_evolutivo' => null],
+        'archivada' => ['fecha_entrega' => $hoyFecha->copy()->addDays(1), 'estado' => 'archivada'],
+        'baja' => ['fecha_entrega' => $hoyFecha->copy()->addDays(1), 'estado_evolutivo' => 'se_dio_de_baja'],
+    ];
+
+    foreach ($casos as $nombre => $extra) {
+        $oc = materialQueVence($hoyFecha, $extra);
+        $oc->fill(['area_id' => $area->id, 'numero_oc' => "ZZQ-$nombre"])->save();
+    }
+
+    $ordenadas = OrdenCompra::where('area_id', $area->id)->ordenadasPorUrgenciaDeEntrega($hoyFecha)->get();
+    $rango = fn (OrdenCompra $oc) => ['rojo' => 0, 'amarillo' => 1][$oc->alerta($hoyFecha)] ?? 2;
+
+    expect($ordenadas->map($rango)->all())->toBe($ordenadas->map($rango)->sort()->values()->all())
+        ->and($ordenadas->map($rango)->countBy()->all())->toBe([0 => 3, 1 => 2, 2 => 4]);
+
+    $numeros = $ordenadas->pluck('numero_oc');
+    expect($numeros->search('ZZQ-rojo-vencida'))->toBeLessThan($numeros->search('ZZQ-rojo-2'))
+        ->and($numeros->search('ZZQ-amarillo-6'))->toBeLessThan($numeros->search('ZZQ-amarillo-9'))
+        ->and($numeros->search('ZZQ-rojo-sin-estado'))->toBeLessThan($numeros->search('ZZQ-amarillo-6'))
+        ->and($numeros->last())->toBe('ZZQ-sin-fecha');
 });

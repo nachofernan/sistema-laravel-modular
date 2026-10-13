@@ -277,6 +277,11 @@ class OrdenCompra extends Model implements HasMedia
 
     public const ALERTA_ROJO_DIAS = 3;
 
+    /** Lo mismo para materiales: desde cuántos días antes de la fecha de entrega la OC se marca en amarillo y en rojo. */
+    public const ALERTA_ENTREGA_AMARILLO_DIAS = 10;
+
+    public const ALERTA_ENTREGA_ROJO_DIAS = 3;
+
     /** Las áreas externas que dan OK, con el nombre para mostrar. */
     public const AREAS_OK = [
         'rrhh' => 'RRHH',
@@ -333,14 +338,19 @@ class OrdenCompra extends Model implements HasMedia
     }
 
     /**
-     * La alerta de una OC de servicios: compara el inicio de obra con los OK que faltan.
+     * La alerta de una OC. En servicios compara el inicio de obra con los OK que faltan:
      * 'amarillo' si el inicio está a 15 días o menos; 'rojo' si está a 3 días o menos (o la obra ya empezó).
-     * Sin alerta (null): materiales, archivada, obra terminada, sin fecha de inicio, o sin ningún OK pendiente.
+     * Sin alerta (null): archivada, obra terminada, sin fecha de inicio, o sin ningún OK pendiente.
+     * En materiales la regla es la de alertaDeEntrega().
      * Cubierto por: la_alerta_pasa_de_nada_a_amarillo_y_a_rojo_segun_los_dias_al_inicio_de_obra y
-     * no_hay_alerta_sin_inicio_de_obra_ni_en_materiales_ni_archivada_ni_con_la_obra_terminada.
+     * no_hay_alerta_sin_inicio_de_obra_ni_archivada_ni_con_la_obra_terminada.
      */
     public function alerta(?Carbon $hoy = null): ?string
     {
+        if ($this->tipo === 'material') {
+            return $this->alertaDeEntrega($hoy);
+        }
+
         if ($this->tipo !== 'servicio' || $this->estaArchivada() || $this->fecha_fin_real_obra !== null
             || $this->fecha_inicio_obra === null || $this->okPendientes() === []) {
             return null;
@@ -354,6 +364,50 @@ class OrdenCompra extends Model implements HasMedia
             $inicio->lte($hoy->copy()->addDays(self::ALERTA_AMARILLO_DIAS)) => 'amarillo',
             default => null,
         };
+    }
+
+    /**
+     * La alerta de una OC de materiales: compara la fecha de entrega con hoy. 'amarillo' a 10 días o menos; 'rojo' a 3 días
+     * o menos (o ya vencida). Alerta hasta que la OC se archive, sin mirar el estado evolutivo (la última parte de la entrega
+     * puede depender de BAESA y tiene que seguir a la vista), salvo «Se dio de baja». Sin fecha de entrega no alerta.
+     * Cubierto por: la_alerta_de_materiales_pasa_a_amarillo_y_a_rojo_segun_los_dias_a_la_fecha_de_entrega y
+     * la_alerta_de_materiales_se_apaga_solo_archivada_dada_de_baja_o_sin_fecha.
+     */
+    private function alertaDeEntrega(?Carbon $hoy = null): ?string
+    {
+        if ($this->estaArchivada() || $this->estado_evolutivo === 'se_dio_de_baja' || $this->fecha_entrega === null) {
+            return null;
+        }
+
+        $hoy = ($hoy ?? now())->copy()->startOfDay();
+        $entrega = $this->fecha_entrega->copy()->startOfDay();
+
+        return match (true) {
+            $entrega->lte($hoy->copy()->addDays(self::ALERTA_ENTREGA_ROJO_DIAS)) => 'rojo',
+            $entrega->lte($hoy->copy()->addDays(self::ALERTA_ENTREGA_AMARILLO_DIAS)) => 'amarillo',
+            default => null,
+        };
+    }
+
+    /**
+     * Lo mismo que scopeOrdenadasPorUrgencia pero para materiales: rojo, amarillo y el resto según la fecha de entrega; dentro
+     * de cada grupo, por fecha de entrega (las sin fecha, al final). Repite en SQL la regla de alertaDeEntrega().
+     * Cubierto por: el_orden_por_urgencia_de_entrega_en_la_base_coincide_con_la_alerta.
+     */
+    public function scopeOrdenadasPorUrgenciaDeEntrega(Builder $query, ?Carbon $hoy = null): Builder
+    {
+        $hoy = ($hoy ?? now())->copy()->startOfDay();
+
+        $enCurso = "tipo = 'material' AND estado = 'activa' AND fecha_entrega IS NOT NULL AND (estado_evolutivo IS NULL OR estado_evolutivo <> 'se_dio_de_baja')";
+
+        return $query
+            ->orderByRaw(
+                "CASE WHEN $enCurso AND fecha_entrega <= ? THEN 0 WHEN $enCurso AND fecha_entrega <= ? THEN 1 ELSE 2 END",
+                [$hoy->copy()->addDays(self::ALERTA_ENTREGA_ROJO_DIAS)->toDateString(), $hoy->copy()->addDays(self::ALERTA_ENTREGA_AMARILLO_DIAS)->toDateString()],
+            )
+            ->orderByRaw('fecha_entrega IS NULL')
+            ->orderBy('fecha_entrega')
+            ->orderByDesc('id');
     }
 
     /**

@@ -6,12 +6,22 @@
     $colorCuando = ['rojo' => 'text-red-600', 'amarillo' => 'text-yellow-600'];
     $nombreTipo = $esServicio ? 'servicios' : 'materiales';
 
-    // Los grupos del panel de servicios: el listado ya viene ordenado así, acá solo se le pone el título a cada tramo.
-    $grupos = [
-        'rojo' => ['Urgentes', 'Empiezan en '.\App\Models\SeguimientoOC\OrdenCompra::ALERTA_ROJO_DIAS.' días o menos (o ya empezaron) y les falta algún OK', 'bg-red-600'],
-        'amarillo' => ['Próximas', 'Empiezan en '.\App\Models\SeguimientoOC\OrdenCompra::ALERTA_AMARILLO_DIAS.' días o menos y les falta algún OK', 'bg-yellow-400'],
-        'sin-alerta' => ['Sin alerta', null, 'bg-gray-300'],
-    ];
+    // Los grupos del panel: el listado ya viene ordenado así, acá solo se le pone el título a cada tramo.
+    // En servicios la alerta es el inicio de obra contra los OK; en materiales, la fecha de entrega.
+    $grupos = $esServicio
+        ? [
+            'rojo' => ['Urgentes', 'Empiezan en '.\App\Models\SeguimientoOC\OrdenCompra::ALERTA_ROJO_DIAS.' días o menos (o ya empezaron) y les falta algún OK', 'bg-red-600'],
+            'amarillo' => ['Próximas', 'Empiezan en '.\App\Models\SeguimientoOC\OrdenCompra::ALERTA_AMARILLO_DIAS.' días o menos y les falta algún OK', 'bg-yellow-400'],
+            'sin-alerta' => ['Sin alerta', null, 'bg-gray-300'],
+        ]
+        : [
+            'rojo' => ['Urgentes', 'La entrega vence en '.\App\Models\SeguimientoOC\OrdenCompra::ALERTA_ENTREGA_ROJO_DIAS.' días o menos (o ya venció)', 'bg-red-600'],
+            'amarillo' => ['Próximas', 'La entrega vence en '.\App\Models\SeguimientoOC\OrdenCompra::ALERTA_ENTREGA_AMARILLO_DIAS.' días o menos', 'bg-yellow-400'],
+            'sin-alerta' => ['Sin alerta', null, 'bg-gray-300'],
+        ];
+    $detalleSinAlerta = $esServicio
+        ? 'Tienen todos los OK, todavía falta para el inicio o no tienen fecha'
+        : 'Todavía falta para la entrega, no tienen fecha o se dieron de baja';
     $grupoAnterior = null;
 
     $pestana = fn (bool $activa) => 'px-4 py-1.5 text-sm font-medium rounded-md transition-colors '
@@ -48,12 +58,12 @@
     </div>
 
     @if ($resumen)
-        {{-- Resumen de alertas (solo servicios activos): cuenta todas las del usuario, no solo la página --}}
+        {{-- Resumen de alertas (solo activas, del tipo que se está viendo): cuenta todas las del usuario, no solo la página --}}
         @php
             $tarjetas = [
                 ['en rojo', 'En rojo', $resumen['rojo'], 'bg-red-600', 'text-red-600', $grupos['rojo'][1]],
                 ['en amarillo', 'En amarillo', $resumen['amarillo'], 'bg-yellow-400', 'text-yellow-600', $grupos['amarillo'][1]],
-                ['sin alerta', 'Sin alerta', max(0, $conteos['servicio'] - $resumen['rojo'] - $resumen['amarillo']), 'bg-gray-300', 'text-gray-700', 'Tienen todos los OK, todavía falta para el inicio o no tienen fecha'],
+                ['sin alerta', 'Sin alerta', max(0, $conteos[$esServicio ? 'servicio' : 'material'] - $resumen['rojo'] - $resumen['amarillo']), 'bg-gray-300', 'text-gray-700', $detalleSinAlerta],
             ];
         @endphp
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
@@ -77,7 +87,7 @@
             <div class="space-y-2">
                 @foreach ($ordenes as $oc)
                     @php
-                        $alerta = $esServicio ? $oc->alerta() : null;
+                        $alerta = $oc->alerta();
                         $grupo = $alerta ?? 'sin-alerta';
                         $nombresSedes = $oc->ordenCompraSedes->map(fn ($p) => $sedes[$p->sede_id]->nombre ?? null)->filter();
                     @endphp
@@ -97,7 +107,7 @@
                        class="block bg-white rounded-lg border border-gray-200 border-l-4 {{ $franja[$alerta] ?? 'border-l-gray-200' }} shadow-sm hover:shadow-md transition-shadow">
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-x-6 gap-y-3 items-center px-5 py-4">
                             {{-- Quién es: número, legajo, proveedor y sedes --}}
-                            <div class="{{ $esServicio ? 'lg:col-span-4' : 'lg:col-span-5' }} min-w-0">
+                            <div class="{{ $esServicio ? 'lg:col-span-4' : 'lg:col-span-3' }} min-w-0">
                                 <div class="flex items-baseline gap-2">
                                     <span class="text-base font-semibold text-gray-900">{{ $oc->numero_oc ?? 'Sin número' }}</span>
                                     @if ($oc->legajo_electronico)
@@ -168,13 +178,36 @@
                                     </div>
                                 </div>
                             @else
-                                <div class="lg:col-span-2">
-                                    <div class="text-xs text-gray-500">OC suscripta</div>
-                                    <div class="text-sm font-semibold {{ $oc->fecha_oc_suscripta ? 'text-gray-900' : 'text-gray-400' }}">{{ $oc->fecha_oc_suscripta?->format('d/m/Y') ?? '—' }}</div>
-                                </div>
+                                @php
+                                    $dias = $oc->fecha_entrega
+                                        ? (int) now()->startOfDay()->diffInDays($oc->fecha_entrega->copy()->startOfDay(), false)
+                                        : null;
+                                    $cuando = match (true) {
+                                        $dias === null => 'Sin fecha de entrega',
+                                        $dias === 0 => 'Vence hoy',
+                                        $dias === 1 => 'Vence mañana',
+                                        $dias > 0 => "Vence en $dias días",
+                                        $dias === -1 => 'Venció ayer',
+                                        default => 'Venció hace '.abs($dias).' días',
+                                    };
+                                @endphp
+
+                                {{-- Cuándo: la fecha de entrega es lo que dispara la alerta --}}
                                 <div class="lg:col-span-3">
+                                    <div class="text-xs text-gray-500">Fecha de entrega</div>
+                                    <div class="text-sm font-semibold {{ $colorCuando[$alerta] ?? ($dias === null ? 'text-gray-400' : 'text-gray-900') }}">{{ $cuando }}</div>
+                                    <div class="text-xs text-gray-500">{{ $oc->fecha_entrega?->format('d/m/Y') ?? '—' }}</div>
+                                </div>
+                                <div class="lg:col-span-2">
+                                    <div class="text-xs text-gray-500">Estado</div>
+                                    <div class="text-sm font-semibold {{ $oc->estado_evolutivo ? 'text-gray-900' : 'text-gray-400' }}">{{ \App\Models\SeguimientoOC\OrdenCompra::ESTADOS_EVOLUTIVOS[$oc->estado_evolutivo] ?? '—' }}</div>
+                                </div>
+                                <div class="lg:col-span-2">
                                     <div class="text-xs text-gray-500">Entrega a cargo de</div>
                                     <div class="text-sm font-semibold {{ $oc->entrega_a_cargo_de ? 'text-gray-900' : 'text-gray-400' }}">{{ ['proveedor' => 'Proveedor', 'baesa' => 'BAESA'][$oc->entrega_a_cargo_de] ?? '—' }}</div>
+                                    @if ($oc->entrega_a_cargo_de === 'baesa' && $oc->traslado_baesa)
+                                        <div class="text-xs text-gray-500">{{ \App\Models\SeguimientoOC\OrdenCompra::TRASLADOS_BAESA[$oc->traslado_baesa] ?? $oc->traslado_baesa }}</div>
+                                    @endif
                                 </div>
                                 <div class="lg:col-span-2">
                                     <div class="text-xs text-gray-500">Anticipo financiero</div>
