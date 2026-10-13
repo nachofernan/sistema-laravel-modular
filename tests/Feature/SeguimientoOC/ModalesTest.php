@@ -1,10 +1,10 @@
 <?php
 
+use App\Livewire\SeguimientoOC\OrdenesCompra\Show\AnticipoFinanciero;
 use App\Livewire\SeguimientoOC\OrdenesCompra\Show\Fechas;
 use App\Livewire\SeguimientoOC\OrdenesCompra\Show\Historial;
 use App\Livewire\SeguimientoOC\OrdenesCompra\Show\OkAreas;
 use App\Livewire\SeguimientoOC\OrdenesCompra\Show\PolizaAdjudicacion;
-use App\Livewire\SeguimientoOC\OrdenesCompra\Show\PolizaAnticipo;
 use App\Livewire\SeguimientoOC\OrdenesCompra\Show\PolizaReparo;
 use App\Models\SeguimientoOC\OrdenCompra;
 use App\Models\SeguimientoOC\OrdenCompraHistorial;
@@ -326,38 +326,69 @@ test('un usuario sin permiso de editar no puede guardar las polizas', function (
         ->and($oc->poliza_reparo)->toBeNull();
 });
 
-test('el micromodal de anticipo guarda el si no y rechaza otros valores', function () {
+test('el micromodal de anticipo guarda el si no y la fecha de pago', function () {
     $area = Area::factory()->create();
-    $oc = OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'poliza_anticipo' => null]);
+    $oc = OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'anticipo_financiero' => false, 'anticipo_fecha_pago' => null]);
 
     $this->actingAs(usuarioDeModales($area));
 
-    Livewire::test(PolizaAnticipo::class, ['oc' => $oc])
+    // Lleva anticipo y todavía no se pagó: la fecha queda vacía.
+    Livewire::test(AnticipoFinanciero::class, ['oc' => $oc])
         ->call('editar')
-        ->set('poliza_anticipo', '1')
+        ->assertSet('anticipo_financiero', '0')
+        ->set('anticipo_financiero', '1')
         ->call('guardar')
         ->assertSet('open', false);
 
-    expect($oc->fresh()->poliza_anticipo)->toBeTrue();
+    expect($oc->fresh()->anticipo_financiero)->toBeTrue()
+        ->and($oc->fresh()->anticipo_fecha_pago)->toBeNull();
 
-    Livewire::test(PolizaAnticipo::class, ['oc' => $oc])
+    // Se paga.
+    Livewire::test(AnticipoFinanciero::class, ['oc' => $oc->fresh()])
         ->call('editar')
-        ->set('poliza_anticipo', 'tal-vez')
+        ->set('anticipo_fecha_pago', '2026-10-05')
         ->call('guardar')
-        ->assertHasErrors(['poliza_anticipo']);
+        ->assertHasNoErrors();
 
-    expect($oc->fresh()->poliza_anticipo)->toBeTrue();
+    expect($oc->fresh()->anticipo_fecha_pago->format('Y-m-d'))->toBe('2026-10-05');
+
+    // Un valor que no es sí ni no se rechaza y no pisa lo guardado.
+    Livewire::test(AnticipoFinanciero::class, ['oc' => $oc->fresh()])
+        ->call('editar')
+        ->set('anticipo_financiero', 'tal-vez')
+        ->call('guardar')
+        ->assertHasErrors(['anticipo_financiero']);
+
+    expect($oc->fresh()->anticipo_financiero)->toBeTrue();
+
+    // Al pasar a «No» la fecha de pago se limpia.
+    Livewire::test(AnticipoFinanciero::class, ['oc' => $oc->fresh()])
+        ->call('editar')
+        ->set('anticipo_financiero', '0')
+        ->call('guardar')
+        ->assertHasNoErrors();
+
+    expect($oc->fresh()->anticipo_financiero)->toBeFalse()
+        ->and($oc->fresh()->anticipo_fecha_pago)->toBeNull();
 });
 
 test('un usuario sin permiso de editar no puede guardar el anticipo', function () {
     $area = Area::factory()->create();
-    $oc = OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'poliza_anticipo' => null]);
+    $oc = OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'anticipo_financiero' => false, 'anticipo_fecha_pago' => null]);
 
     $this->actingAs(usuarioDeModales($area, puedeEditar: false));
 
-    Livewire::test(PolizaAnticipo::class, ['oc' => $oc])->set('poliza_anticipo', '1')->call('guardar')->assertForbidden();
+    Livewire::test(AnticipoFinanciero::class, ['oc' => $oc])->set('anticipo_financiero', '1')->call('guardar')->assertForbidden();
 
-    expect($oc->fresh()->poliza_anticipo)->toBeNull();
+    expect($oc->fresh()->anticipo_financiero)->toBeFalse();
+});
+
+test('los dias de traslado se calculan entre el retiro y la entrega en central', function () {
+    $oc = OrdenCompra::factory()->material()->make(['fecha_retiro' => '2026-10-01', 'fecha_entrega_central' => '2026-10-08']);
+
+    expect($oc->diasDeTraslado())->toBe(7)
+        ->and($oc->fill(['fecha_entrega_central' => null])->diasDeTraslado())->toBeNull()
+        ->and($oc->fill(['fecha_retiro' => null, 'fecha_entrega_central' => '2026-10-08'])->diasDeTraslado())->toBeNull();
 });
 
 // --- Composición del detalle -----------------------------------------------
@@ -373,7 +404,7 @@ test('el detalle de un servicio muestra todas las tarjetas y la oc suscripta en 
         ->assertSee('Documentación y OK de las áreas')
         ->assertSee('Póliza de garantía de adjudicación')
         ->assertSee('Póliza de garantía de fondo de reparo')
-        ->assertDontSee('Póliza de anticipo financiero');
+        ->assertDontSee('Anticipo financiero');
 });
 
 test('el detalle de un material solo muestra anticipo y no la tarjeta de fechas', function () {
@@ -384,7 +415,7 @@ test('el detalle de un material solo muestra anticipo y no la tarjeta de fechas'
         ->get(route('seguimientooc.ordenes-compra.show', $oc->id))
         ->assertOk()
         ->assertSee('OC suscripta')
-        ->assertSee('Póliza de anticipo financiero')
+        ->assertSee('Anticipo financiero')
         ->assertDontSee('Fin real de obra')
         ->assertDontSee('Documentación y OK de las áreas')
         ->assertDontSee('Póliza de garantía de fondo de reparo');

@@ -124,7 +124,7 @@ test('el detalle de una oc de materiales oculta las secciones de servicios', fun
     $this->actingAs(usuarioDeSeguimiento($area))
         ->get(route('seguimientooc.ordenes-compra.show', $oc->id))
         ->assertOk()
-        ->assertSee('Póliza de anticipo financiero')
+        ->assertSee('Anticipo financiero')
         ->assertDontSee('Documentación y OK de las áreas');
 });
 

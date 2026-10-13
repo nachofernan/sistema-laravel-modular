@@ -75,7 +75,15 @@ class OrdenCompraHistorial extends Model
         'poliza_reparo_fecha_devolucion' => 'Póliza de fondo de reparo: fecha de devolución',
         'poliza_reparo_devolucion_ok_proveedor' => 'Póliza de fondo de reparo: devolución confirmada',
         'poliza_reparo_observaciones' => 'Póliza de fondo de reparo: observaciones',
-        'poliza_anticipo' => 'Póliza de anticipo financiero',
+        'anticipo_financiero' => 'Anticipo financiero',
+        'anticipo_fecha_pago' => 'Anticipo financiero: fecha de pago',
+        'fecha_entrega' => 'Fecha de entrega',
+        'estado_evolutivo' => 'Estado evolutivo',
+        'lugar_retiro' => 'Lugar de retiro',
+        'peso_dimensiones' => 'Peso y dimensiones',
+        'traslado_baesa' => 'Traslado de BAESA',
+        'fecha_retiro' => 'Fecha de retiro',
+        'fecha_entrega_central' => 'Fecha de entrega en Central',
     ];
 
     public function ordenCompra(): BelongsTo

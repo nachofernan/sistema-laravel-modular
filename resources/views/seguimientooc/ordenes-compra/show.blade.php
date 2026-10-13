@@ -88,8 +88,8 @@
                 </div>
             @endunless
 
-            @if ($esMaterial || $oc->poliza_anticipo !== null)
-                @livewire(\App\Livewire\SeguimientoOC\OrdenesCompra\Show\PolizaAnticipo::class, ['oc' => $oc])
+            @if ($esMaterial)
+                @livewire(\App\Livewire\SeguimientoOC\OrdenesCompra\Show\AnticipoFinanciero::class, ['oc' => $oc])
             @endif
 
             @livewire(\App\Livewire\SeguimientoOC\OrdenesCompra\Show\Mensajes::class, ['oc' => $oc])

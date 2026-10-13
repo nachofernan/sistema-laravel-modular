@@ -71,16 +71,32 @@ class OrdenCompraFactory extends Factory
     }
 
     /**
-     * OC de materiales: casi sin seguimiento, solo la póliza de anticipo (datos de ejemplo).
+     * OC de materiales con entrega, estado evolutivo, anticipo y, si la entrega es de BAESA, su traslado (datos de ejemplo).
      */
     public function material(): static
     {
-        return $this->state(fn () => [
-            'numero_oc' => $this->faker->randomElement(['4500', '4800', '4900']).$this->faker->numerify('00####'),
-            'tipo' => 'material',
-            'entrega_a_cargo_de' => $this->faker->randomElement(['proveedor', 'proveedor', 'baesa']),
-            'fecha_oc_suscripta' => $this->faker->dateTimeBetween('-9 months', 'now'),
-            'poliza_anticipo' => $this->faker->boolean(10),
-        ]);
+        return $this->state(function () {
+            $suscripta = Carbon::instance($this->faker->dateTimeBetween('-9 months', '-3 days'));
+            $entrega = $suscripta->copy()->addDays($this->faker->numberBetween(20, 120));
+            $baesa = $this->faker->boolean(35);
+            $retiro = $baesa && $entrega->isPast() ? $entrega->copy()->addDays($this->faker->numberBetween(0, 5)) : null;
+            $anticipo = $this->faker->boolean(25);
+
+            return [
+                'numero_oc' => $this->faker->randomElement(['4500', '4800', '4900']).$this->faker->numerify('00####'),
+                'tipo' => 'material',
+                'entrega_a_cargo_de' => $baesa ? 'baesa' : 'proveedor',
+                'fecha_oc_suscripta' => $suscripta,
+                'fecha_entrega' => $entrega,
+                'estado_evolutivo' => $baesa ? 'pendiente_retiro_proveedor' : 'pendiente_entrega_proveedor',
+                'lugar_retiro' => $baesa ? $this->faker->city() : null,
+                'peso_dimensiones' => $this->faker->boolean(50) ? $this->faker->numberBetween(5, 900).' kg, pallet 1,2 x 1 m' : null,
+                'traslado_baesa' => $baesa ? $this->faker->randomElement(array_keys(OrdenCompra::TRASLADOS_BAESA)) : null,
+                'fecha_retiro' => $retiro,
+                'fecha_entrega_central' => $retiro && $this->faker->boolean(60) ? $retiro->copy()->addDays($this->faker->numberBetween(1, 7)) : null,
+                'anticipo_financiero' => $anticipo,
+                'anticipo_fecha_pago' => $anticipo && $this->faker->boolean(60) ? $suscripta->copy()->addDays($this->faker->numberBetween(1, 15)) : null,
+            ];
+        });
     }
 }

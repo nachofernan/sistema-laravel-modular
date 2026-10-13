@@ -31,6 +31,16 @@ return new class extends Migration
 
             // Entrega
             $table->string('entrega_a_cargo_de')->nullable(); // proveedor | baesa
+            // Materiales: la fecha de entrega (según la OC) es la que dispara el semáforo.
+            $table->date('fecha_entrega')->nullable();
+            // Texto y no enum: las listas las define Producción y van a cambiar (ver OrdenCompra::ESTADOS_EVOLUTIVOS y TRASLADOS_BAESA).
+            $table->string('estado_evolutivo', 40)->nullable();
+            $table->string('lugar_retiro')->nullable();
+            $table->string('peso_dimensiones')->nullable();
+            // Solo cuando la entrega está a cargo de BAESA
+            $table->string('traslado_baesa', 30)->nullable();
+            $table->date('fecha_retiro')->nullable();
+            $table->date('fecha_entrega_central')->nullable();
 
             // Fechas de la OC
             $table->date('fecha_oc_suscripta')->nullable();
@@ -66,8 +76,9 @@ return new class extends Migration
             $table->date('poliza_reparo_devolucion_ok_proveedor')->nullable();
             $table->text('poliza_reparo_observaciones')->nullable();
 
-            // Póliza de anticipo financiero (materiales)
-            $table->boolean('poliza_anticipo')->nullable();
+            // Anticipo financiero (materiales): sí/no y, si lleva, cuándo se pagó (vacía = todavía no se pagó)
+            $table->boolean('anticipo_financiero')->default(false);
+            $table->date('anticipo_fecha_pago')->nullable();
 
             $table->text('observaciones')->nullable();
             $table->timestamps();

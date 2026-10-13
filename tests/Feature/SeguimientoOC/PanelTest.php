@@ -148,13 +148,14 @@ test('las archivadas no generan alerta ni resumen', function () {
 
 test('la pestaña de materiales tiene sus propias columnas y no muestra alertas', function () {
     $area = Area::factory()->create();
-    OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'numero_oc' => 'ZZQ-MAT', 'poliza_anticipo' => true, 'entrega_a_cargo_de' => 'baesa']);
+    OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'numero_oc' => 'ZZQ-MAT', 'anticipo_financiero' => true, 'anticipo_fecha_pago' => null, 'entrega_a_cargo_de' => 'baesa']);
 
     $this->actingAs(usuarioDelPanel($area));
 
     Livewire::test(Search::class)
         ->call('cambiarTipo', 'material')
-        ->assertSee('Póliza de anticipo')
+        ->assertSee('Anticipo financiero')
+        ->assertSee('Pendiente de pago')
         ->assertSee('Entrega a cargo de')
         ->assertSee('BAESA')
         ->assertDontSee('Inicio de obra')

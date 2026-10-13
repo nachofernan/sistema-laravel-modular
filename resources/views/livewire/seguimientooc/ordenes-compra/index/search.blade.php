@@ -177,11 +177,13 @@
                                     <div class="text-sm font-semibold {{ $oc->entrega_a_cargo_de ? 'text-gray-900' : 'text-gray-400' }}">{{ ['proveedor' => 'Proveedor', 'baesa' => 'BAESA'][$oc->entrega_a_cargo_de] ?? '—' }}</div>
                                 </div>
                                 <div class="lg:col-span-2">
-                                    <div class="text-xs text-gray-500">Póliza de anticipo</div>
-                                    @if ($oc->poliza_anticipo === null)
-                                        <div class="text-sm font-semibold text-gray-400">—</div>
+                                    <div class="text-xs text-gray-500">Anticipo financiero</div>
+                                    @if (! $oc->anticipo_financiero)
+                                        <span class="inline-flex items-center mt-0.5 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-600">No</span>
+                                    @elseif ($oc->anticipo_fecha_pago)
+                                        <span class="inline-flex items-center mt-0.5 px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">Pagado {{ $oc->anticipo_fecha_pago->format('d/m') }}</span>
                                     @else
-                                        <span class="inline-flex items-center mt-0.5 px-2 py-0.5 rounded text-xs font-medium {{ $oc->poliza_anticipo ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600' }}">{{ $oc->poliza_anticipo ? 'Sí' : 'No' }}</span>
+                                        <span class="inline-flex items-center mt-0.5 px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">Pendiente de pago</span>
                                     @endif
                                 </div>
                             @endif

@@ -36,6 +36,13 @@ class OrdenCompra extends Model implements HasMedia
         'proveedor_id',
         'proveedor_contacto_email',
         'entrega_a_cargo_de',
+        'fecha_entrega',
+        'estado_evolutivo',
+        'lugar_retiro',
+        'peso_dimensiones',
+        'traslado_baesa',
+        'fecha_retiro',
+        'fecha_entrega_central',
         'fecha_oc_suscripta',
         'fecha_inicio_obra',
         'fecha_fin_obra',
@@ -62,13 +69,15 @@ class OrdenCompra extends Model implements HasMedia
         'poliza_reparo_fecha_devolucion',
         'poliza_reparo_devolucion_ok_proveedor',
         'poliza_reparo_observaciones',
-        'poliza_anticipo',
+        'anticipo_financiero',
+        'anticipo_fecha_pago',
         'observaciones',
     ];
 
     /** Por defecto se necesitan los cinco OK (igual que el default de la base), también en una OC recién armada en memoria. */
     protected $attributes = [
         'estado' => 'activa',
+        'anticipo_financiero' => false,
         'requiere_ok_rrhh' => true,
         'requiere_ok_seh' => true,
         'requiere_ok_ma' => true,
@@ -77,6 +86,9 @@ class OrdenCompra extends Model implements HasMedia
     ];
 
     protected $casts = [
+        'fecha_entrega' => 'date',
+        'fecha_retiro' => 'date',
+        'fecha_entrega_central' => 'date',
         'fecha_oc_suscripta' => 'date',
         'fecha_inicio_obra' => 'date',
         'fecha_fin_obra' => 'date',
@@ -94,7 +106,8 @@ class OrdenCompra extends Model implements HasMedia
         'poliza_reparo_fecha' => 'date',
         'poliza_reparo_fecha_devolucion' => 'date',
         'poliza_reparo_devolucion_ok_proveedor' => 'date',
-        'poliza_anticipo' => 'boolean',
+        'anticipo_financiero' => 'boolean',
+        'anticipo_fecha_pago' => 'date',
         'requiere_ok_rrhh' => 'boolean',
         'requiere_ok_seh' => 'boolean',
         'requiere_ok_ma' => 'boolean',
@@ -273,6 +286,39 @@ class OrdenCompra extends Model implements HasMedia
         'legales' => 'Legales',
     ];
 
+    /** El estado evolutivo de una OC de materiales, en el orden en que avanza. Es de referencia: se elige a mano. */
+    public const ESTADOS_EVOLUTIVOS = [
+        'pendiente_fecha' => 'Pendiente fecha',
+        'pendiente_retiro_proveedor' => 'Pendiente retiro proveedor',
+        'pendiente_entrega_proveedor' => 'Pendiente entrega proveedor',
+        'pendiente_entrega_central' => 'Pendiente entrega Central',
+        'cumplida_parcial' => 'Cumplida (parcial)',
+        'cumplida_total' => 'Cumplida (total)',
+        'se_dio_de_baja' => 'Se dio de baja',
+        'finalizada' => 'Finalizada',
+    ];
+
+    /** Cómo se traslada el material cuando la entrega está a cargo de BAESA. */
+    public const TRASLADOS_BAESA = [
+        'propio' => 'Propio',
+        'transportista' => 'Transportista',
+        'gestion_local' => 'Gestión local',
+        'compra_externa' => 'Compra externa',
+    ];
+
+    /**
+     * Días entre que BAESA retira el material y lo entrega en la Central; null si falta alguna de las dos fechas.
+     * Cubierto por: los_dias_de_traslado_se_calculan_entre_el_retiro_y_la_entrega_en_central.
+     */
+    public function diasDeTraslado(): ?int
+    {
+        if ($this->fecha_retiro === null || $this->fecha_entrega_central === null) {
+            return null;
+        }
+
+        return (int) $this->fecha_retiro->diffInDays($this->fecha_entrega_central, false);
+    }
+
     /**
      * Los OK que se necesitan y todavía no tienen fecha: ['rrhh' => 'RRHH', ...]. Los que no se necesitan no cuentan.
      * Cubierto por: ok_pendientes_lista_solo_los_que_se_necesitan_y_no_tienen_fecha.
@@ -358,6 +404,8 @@ class OrdenCompra extends Model implements HasMedia
             is_bool($valor) => $valor ? 'Sí' : 'No',
             $columna === 'proveedor_id' => Proveedor::find($valor)?->razonsocial ?? (string) $valor,
             $columna === 'estado' => ucfirst((string) $valor),
+            $columna === 'estado_evolutivo' => self::ESTADOS_EVOLUTIVOS[$valor] ?? (string) $valor,
+            $columna === 'traslado_baesa' => self::TRASLADOS_BAESA[$valor] ?? (string) $valor,
             default => (string) $valor,
         };
     }

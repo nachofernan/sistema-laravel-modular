@@ -9,7 +9,7 @@
     $seccion = 'text-xs font-semibold uppercase tracking-wide text-gray-500 mb-3';
     $tipos = [
         'servicio' => ['Servicio', 'Trabajo en planta: lleva fechas de obra, OK de las áreas y pólizas.'],
-        'material' => ['Material', 'Compra de materiales: lleva la entrega y la póliza de anticipo.'],
+        'material' => ['Material', 'Compra de materiales: lleva la entrega, su estado y el anticipo financiero.'],
     ];
 @endphp
 <div class="space-y-8">
