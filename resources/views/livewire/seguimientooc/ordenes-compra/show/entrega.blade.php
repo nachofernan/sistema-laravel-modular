@@ -40,6 +40,17 @@
 
             <x-slot name="content">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {{-- En vivo: al pasar a BAESA aparecen el traslado y sus fechas sin cerrar el modal. --}}
+                    <div class="sm:col-span-2">
+                        <label for="entrega_a_cargo_de_modal" class="{{ $etiqueta }}">Entrega a cargo de</label>
+                        <select id="entrega_a_cargo_de_modal" wire:model.live="entrega_a_cargo_de" class="{{ $campo }}">
+                            <option value="">Sin definir</option>
+                            <option value="proveedor">Proveedor</option>
+                            <option value="baesa">BAESA</option>
+                        </select>
+                        @error('entrega_a_cargo_de') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                    </div>
+
                     <x-seguimientooc.campo-fecha modelo="fecha_entrega" label="Fecha de entrega (según OC)" />
 
                     <div>
@@ -65,7 +76,7 @@
                         @error('peso_dimensiones') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                     </div>
 
-                    @if ($aCargoDeBaesa)
+                    @if ($entrega_a_cargo_de === 'baesa')
                         <div class="sm:col-span-2 pt-3 border-t border-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-500">Traslado a cargo de BAESA</div>
 
                         <div class="sm:col-span-2">
@@ -81,8 +92,6 @@
 
                         <x-seguimientooc.campo-fecha modelo="fecha_retiro" label="Fecha de retiro" />
                         <x-seguimientooc.campo-fecha modelo="fecha_entrega_central" label="Fecha de entrega en Central" />
-                    @else
-                        <p class="sm:col-span-2 text-xs text-gray-500">El traslado y las fechas de retiro y de entrega en Central aparecen cuando la entrega está a cargo de BAESA (se cambia en «Datos generales»).</p>
                     @endif
                 </div>
             </x-slot>

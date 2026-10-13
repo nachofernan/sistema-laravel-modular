@@ -28,17 +28,8 @@
         .($activa ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900');
 @endphp
 <div>
-    {{-- Barra del panel: tipo (cada uno es una pantalla; las pestañas son links y muestran cuántas hay), búsqueda y estado --}}
+    {{-- Barra del panel: búsqueda y estado. El tipo no se elige acá: servicios y materiales son dos pantallas del sidebar. --}}
     <div class="flex flex-col lg:flex-row lg:items-center gap-3 mb-3">
-        <div class="inline-flex self-start rounded-lg bg-gray-100 p-1" role="group">
-            <a href="{{ route('seguimientooc.servicios.index') }}" class="{{ $pestana($esServicio) }}">
-                Servicios <span class="ml-1 text-xs font-normal text-gray-400">{{ $conteos['servicio'] }}</span>
-            </a>
-            <a href="{{ route('seguimientooc.materiales.index') }}" class="{{ $pestana(! $esServicio) }}">
-                Materiales <span class="ml-1 text-xs font-normal text-gray-400">{{ $conteos['material'] }}</span>
-            </a>
-        </div>
-
         <div class="relative flex-1">
             <label for="search" class="sr-only">Buscar</label>
             <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -65,7 +56,7 @@
             $tarjetas = [
                 ['en rojo', 'En rojo', $resumen['rojo'], 'bg-red-600', 'text-red-600', $grupos['rojo'][1]],
                 ['en amarillo', 'En amarillo', $resumen['amarillo'], 'bg-yellow-400', 'text-yellow-600', $grupos['amarillo'][1]],
-                ['sin alerta', 'Sin alerta', max(0, $conteos[$esServicio ? 'servicio' : 'material'] - $resumen['rojo'] - $resumen['amarillo']), 'bg-gray-300', 'text-gray-700', $detalleSinAlerta],
+                ['sin alerta', 'Sin alerta', max(0, $total - $resumen['rojo'] - $resumen['amarillo']), 'bg-gray-300', 'text-gray-700', $detalleSinAlerta],
             ];
         @endphp
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
@@ -120,8 +111,16 @@
                                 @if ($oc->proveedor_contacto_email)
                                     <div class="text-xs text-gray-500 truncate">{{ $oc->proveedor_contacto_email }}</div>
                                 @endif
-                                @if ($nombresSedes->isNotEmpty())
-                                    <div class="mt-1.5 flex flex-wrap gap-1">
+                                {{-- En materiales, si hay lugar de retiro se muestra el recorrido: de dónde sale → a qué sede va. --}}
+                                @php $retiro = $esServicio ? null : $oc->lugar_retiro; @endphp
+                                @if ($nombresSedes->isNotEmpty() || filled($retiro))
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-1">
+                                        @if (filled($retiro))
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs border border-gray-200 text-gray-600" title="Lugar de retiro">{{ $retiro }}</span>
+                                            @if ($nombresSedes->isNotEmpty())
+                                                <span class="text-xs text-gray-400">→</span>
+                                            @endif
+                                        @endif
                                         @foreach ($nombresSedes as $nombreSede)
                                             <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs bg-gray-100 text-gray-600">{{ $nombreSede }}</span>
                                         @endforeach

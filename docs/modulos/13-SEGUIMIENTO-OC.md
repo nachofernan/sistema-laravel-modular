@@ -137,7 +137,7 @@ Pedido de Producción. La decisión está en `docs/DECISIONES.md` (2026-10-13) y
 - **Anticipo financiero** (antes «póliza de anticipo»): sí/no (por defecto No) y fecha de pago opcional; con anticipo y sin fecha, está
   pendiente de pago.
 
-Se edita en el detalle: tarjeta **Entrega** (`Show\Entrega`) y tarjeta **Anticipo financiero** (`Show\AnticipoFinanciero`). El panel de
+Se edita en el detalle: tarjeta **Entrega** (`Show\Entrega`, que incluye quién entrega) y tarjeta **Anticipo financiero** (`Show\AnticipoFinanciero`). El panel de
 materiales se ordena por urgencia (`scopeOrdenadasPorUrgenciaDeEntrega`) y muestra fecha de entrega, estado, quién entrega y anticipo.
 
 ## Dos pantallas y filtros (2026-10-13)
@@ -152,17 +152,20 @@ Reemplaza al toggle Servicios / Materiales del 2026-10-07. La decisión está en
   subsección se marca según el tipo de la OC, que el controlador deja en el request (`marcarTipoEnElSidebar`) y lee el `active_when`.
 - **Volver al listado:** `OrdenCompra::rutaDelListado()` da el listado del tipo de la OC (lo usan el detalle y el redirect del alta).
   «+ Nueva OC» lleva `?tipo=`, así el alta ya trae el tipo elegido y vuelve al listado de origen.
-- **Panel** (`Index\Search`): el tipo llega por `mount()` y está bloqueado (`#[Locked]`); las pestañas con las cantidades son links a las
-  dos pantallas. La vista se partió: `search.blade.php` (barra, contadores, grupos y cabecera de la tarjeta), `_tarjeta-servicio`,
+- **Panel** (`Index\Search`): el tipo llega por `mount()` y está bloqueado (`#[Locked]`). No hay pestañas de tipo en la barra: se cambia
+  desde el sidebar. La vista se partió: `search.blade.php` (barra, contadores, grupos y cabecera de la tarjeta), `_tarjeta-servicio`,
   `_tarjeta-material` y `_filtros`.
 - **Filtros** (quedan en la URL, se puede compartir el link):
   - **Rango desde / hasta** sobre la fecha del semáforo: inicio de obra en servicios, fecha de entrega en materiales. Con rango puesto,
     las OC sin esa fecha no salen.
   - **Sede**, en los dos.
   - **Estado** (evolutivo), solo en materiales.
-  - **OK pendiente de…**, solo en servicios: las OC que necesitan el OK de esa área y todavía no lo tienen.
-  - Un valor inválido en la URL se ignora (el área del OK arma un nombre de columna: se valida contra `OrdenCompra::AREAS_OK`).
-  - Los contadores de alerta y las cantidades de las pestañas **no** cambian con los filtros (igual que con la búsqueda).
+  - Un valor inválido en la URL se ignora.
+  - Los contadores de alerta **no** cambian con los filtros (igual que con la búsqueda).
+- **Ajustes del mismo día, después de verlo andando:** se sacaron las pestañas Servicios / Materiales de la barra (alcanza con el sidebar) y
+  el filtro «OK pendiente de…» de servicios; en materiales la tarjeta del panel muestra el recorrido «lugar de retiro → sede»; y quién
+  entrega (proveedor o BAESA) se puede cambiar también desde el modal de la tarjeta Entrega (en el detalle de un material ya no figura
+  en Datos generales, que no se redibuja sola).
 
 ## Formulario de carga (requisitos)
 

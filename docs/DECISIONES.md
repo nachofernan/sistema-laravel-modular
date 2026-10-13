@@ -489,3 +489,16 @@ descartado desde el 2026-10-08). Atajos de «próximos N días» (alcanza con el
 
 **Para revisar:** si materiales suma algo 1:N (entregas parciales, ítems), eso es una tabla nueva colgando de la OC. Y dividir la tabla
 es barato solo hasta el PR a `main`: después implica migrar datos reales.
+
+## 2026-10-13 — Seguimiento de OC: ajustes al panel y a la tarjeta Entrega después de verlo andando
+
+**Decisión:** Corrige dos puntos de la entrada anterior del mismo día.
+
+- **Se quitan las pestañas Servicios / Materiales de la barra del panel.** Con las dos subsecciones en el sidebar eran redundantes.
+- **Se quita el filtro «OK pendiente de…» de servicios.** Había sido una interpretación propia del pedido y no hacía falta. Servicios
+  queda con rango de fechas y sede.
+- **En materiales, la tarjeta del panel muestra el recorrido «lugar de retiro → sede»** cuando hay lugar de retiro cargado.
+- **Quién entrega (proveedor o BAESA) se puede cambiar desde el modal de la tarjeta Entrega**, además de la ficha. Al pasar a BAESA
+  aparecen ahí mismo el traslado y sus fechas. En el detalle de un material ese dato ya no se repite en Datos generales.
+
+**Motivo:** Uso real del panel con los datos de ejemplo.

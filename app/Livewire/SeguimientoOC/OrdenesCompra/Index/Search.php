@@ -38,10 +38,7 @@ class Search extends Component
     /** Solo materiales: clave de OrdenCompra::ESTADOS_EVOLUTIVOS. */
     public $estadoEvolutivo = '';
 
-    /** Solo servicios: clave de OrdenCompra::AREAS_OK; trae las OC que necesitan ese OK y todavía no lo tienen. */
-    public $okPendiente = '';
-
-    private const FILTROS = ['desde', 'hasta', 'sede', 'estadoEvolutivo', 'okPendiente'];
+    private const FILTROS = ['desde', 'hasta', 'sede', 'estadoEvolutivo'];
 
     protected $queryString = [
         'search' => ['except' => ''],
@@ -50,7 +47,6 @@ class Search extends Component
         'hasta' => ['except' => ''],
         'sede' => ['except' => ''],
         'estadoEvolutivo' => ['except' => ''],
-        'okPendiente' => ['except' => ''],
     ];
 
     public function mount(string $tipo = 'servicio')
@@ -125,16 +121,15 @@ class Search extends Component
             'esServicio' => $esServicio,
             'sedesParaFiltrar' => Sede::orderBy('nombre')->get(),
             'hayFiltros' => collect(self::FILTROS)->contains(fn (string $filtro) => filled($this->$filtro)),
-            'conteos' => $this->conteoPorTipo(),
+            'total' => $this->totalDelTipo($esServicio),
             'resumen' => $this->estado !== 'archivada' ? $this->resumenDeAlertas($esServicio) : null,
         ]);
     }
 
     /**
      * Aplica los filtros del panel. Los valores pueden llegar por la URL, así que lo que no es válido se ignora: una fecha
-     * mal escrita, un estado que no existe y, sobre todo, un área que no esté en AREAS_OK (con ella se arma el nombre de una columna).
-     * Cubierto por: el_rango_de_fechas_filtra_por_inicio_de_obra_en_servicios_y_por_fecha_de_entrega_en_materiales,
-     * el_filtro_de_ok_pendiente_trae_solo_las_oc_que_necesitan_ese_ok_y_no_lo_tienen y
+     * mal escrita, una sede que no es un número o un estado que no existe.
+     * Cubierto por: el_rango_de_fechas_filtra_por_inicio_de_obra_en_servicios_y_por_fecha_de_entrega_en_materiales y
      * los_filtros_ignoran_valores_invalidos_que_llegan_por_la_url.
      */
     private function aplicarFiltros(Builder $query, bool $esServicio): void
@@ -158,9 +153,6 @@ class Search extends Component
             $query->where('estado_evolutivo', $this->estadoEvolutivo);
         }
 
-        if ($esServicio && is_string($this->okPendiente) && isset(OrdenCompra::AREAS_OK[$this->okPendiente])) {
-            $query->where("requiere_ok_{$this->okPendiente}", true)->whereNull("fecha_ok_{$this->okPendiente}");
-        }
     }
 
     /** La fecha si viene como aaaa-mm-dd y existe; si no, null. */
@@ -174,18 +166,16 @@ class Search extends Component
     }
 
     /**
-     * Cuántas OC hay en cada pestaña para el estado elegido (todas las del usuario, sin contar la búsqueda).
+     * Cuántas OC del tipo que se está viendo hay para el estado elegido (todas las del usuario, sin contar la búsqueda ni
+     * los filtros). De ahí sale el contador «sin alerta».
      */
-    private function conteoPorTipo(): array
+    private function totalDelTipo(bool $esServicio): int
     {
-        $porTipo = OrdenCompra::query()
+        return OrdenCompra::query()
             ->visiblesPara(auth()->user())
+            ->where('tipo', $esServicio ? 'servicio' : 'material')
             ->where('estado', $this->estado === 'archivada' ? 'archivada' : 'activa')
-            ->selectRaw('tipo, count(*) as cantidad')
-            ->groupBy('tipo')
-            ->pluck('cantidad', 'tipo');
-
-        return ['servicio' => (int) ($porTipo['servicio'] ?? 0), 'material' => (int) ($porTipo['material'] ?? 0)];
+            ->count();
     }
 
     /**

@@ -8,19 +8,21 @@ use Livewire\Component;
 
 /**
  * Tarjeta "Entrega" del detalle de una OC de materiales, con su modal: fecha de entrega, estado evolutivo, lugar de
- * retiro y peso y dimensiones; si la entrega está a cargo de BAESA, además el traslado y sus dos fechas.
- * Quién entrega (proveedor o BAESA) es de la ficha principal y se edita en /edit.
+ * retiro, peso y dimensiones y quién entrega; si la entrega está a cargo de BAESA, además el traslado y sus dos fechas.
+ * Quién entrega (proveedor o BAESA) también se puede cambiar desde la ficha principal (/edit).
  */
 class Entrega extends Component
 {
     use EditaOrdenCompra;
 
-    private const CAMPOS = ['fecha_entrega', 'estado_evolutivo', 'lugar_retiro', 'peso_dimensiones'];
+    private const CAMPOS = ['entrega_a_cargo_de', 'fecha_entrega', 'estado_evolutivo', 'lugar_retiro', 'peso_dimensiones'];
 
     /** Solo se muestran y se guardan cuando la entrega está a cargo de BAESA. */
     private const CAMPOS_BAESA = ['traslado_baesa', 'fecha_retiro', 'fecha_entrega_central'];
 
     private const FECHAS = ['fecha_entrega', 'fecha_retiro', 'fecha_entrega_central'];
+
+    public ?string $entrega_a_cargo_de = null;
 
     public ?string $fecha_entrega = null;
 
@@ -37,6 +39,7 @@ class Entrega extends Component
     public ?string $fecha_entrega_central = null;
 
     protected array $messages = [
+        'entrega_a_cargo_de.in' => 'Quién entrega tiene que ser el proveedor o BAESA.',
         'fecha_entrega.date' => 'La fecha de entrega no es válida.',
         'fecha_retiro.date' => 'La fecha de retiro no es válida.',
         'fecha_entrega_central.date' => 'La fecha de entrega en Central no es válida.',
@@ -60,7 +63,8 @@ class Entrega extends Component
     }
 
     /**
-     * Guarda los datos de la entrega. Los de BAESA solo se tocan si la entrega está a su cargo: si no, quedan como estaban.
+     * Guarda los datos de la entrega, incluido quién entrega. Los de BAESA solo se tocan si la entrega queda a su cargo:
+     * si no, quedan como estaban.
      * Cubierto por: el_modal_de_entrega_guarda_y_deja_el_cambio_en_el_historial y
      * el_modal_de_entrega_no_toca_los_datos_de_baesa_si_entrega_el_proveedor.
      */
@@ -69,6 +73,7 @@ class Entrega extends Component
         $this->exigirEdicion();
 
         $this->validate([
+            'entrega_a_cargo_de' => ['nullable', 'in:proveedor,baesa'],
             'fecha_entrega' => ['nullable', 'date'],
             'estado_evolutivo' => ['nullable', Rule::in(array_keys(OrdenCompra::ESTADOS_EVOLUTIVOS))],
             'lugar_retiro' => ['nullable', 'string', 'max:255'],
@@ -78,7 +83,7 @@ class Entrega extends Component
             'fecha_entrega_central' => ['nullable', 'date'],
         ]);
 
-        $campos = $this->oc->entrega_a_cargo_de === 'baesa' ? [...self::CAMPOS, ...self::CAMPOS_BAESA] : self::CAMPOS;
+        $campos = $this->entrega_a_cargo_de === 'baesa' ? [...self::CAMPOS, ...self::CAMPOS_BAESA] : self::CAMPOS;
 
         $this->oc->update(collect($campos)->mapWithKeys(fn ($campo) => [$campo => $this->$campo ?: null])->all());
 

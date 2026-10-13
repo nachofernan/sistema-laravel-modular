@@ -90,3 +90,10 @@ alta desde materiales). Módulo completo: 143 tests en verde.
 
 Suite completa (checkpoint por `config/sidebar.php`): 323 pasan y 3 fallan, los tres en `tests/Feature/Concursos/ConcursoControllerTest.php`
 porque la tabla `oferta_documentos` no existe en `plataforma_dev`. Es ajeno a este cambio y queda sin tocar.
+
+## Ajustes después de verlo andando
+
+- Panel: sin pestañas Servicios / Materiales (se cambia desde el sidebar) y sin el filtro «OK pendiente de…».
+- Panel de materiales: «lugar de retiro → sede» en la tarjeta de cada OC.
+- Tarjeta Entrega: el modal también edita quién entrega (proveedor o BAESA); en materiales ese dato sale de Datos generales.
+- Módulo completo: 144 tests en verde.

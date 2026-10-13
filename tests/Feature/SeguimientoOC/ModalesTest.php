@@ -484,6 +484,41 @@ test('el modal de entrega no toca los datos de baesa si entrega el proveedor', f
         ->and($oc->fecha_retiro->format('Y-m-d'))->toBe('2026-09-01');
 });
 
+test('el modal de entrega cambia quien entrega y recien ahi guarda los datos de baesa', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->material()->create([
+        'area_id' => $area->id, 'entrega_a_cargo_de' => 'proveedor', 'traslado_baesa' => null, 'fecha_retiro' => null,
+    ]);
+
+    $this->actingAs(usuarioDeModales($area));
+
+    Livewire::test(Entrega::class, ['oc' => $oc])
+        ->call('editar')
+        ->assertSet('entrega_a_cargo_de', 'proveedor')
+        ->assertDontSee('Fecha de retiro')
+        ->set('entrega_a_cargo_de', 'baesa')
+        ->assertSee('Fecha de retiro')
+        ->set('traslado_baesa', 'propio')
+        ->set('fecha_retiro', '2026-11-02')
+        ->call('guardar')
+        ->assertHasNoErrors()
+        ->assertSee('Traslado a cargo de BAESA');
+
+    $oc = $oc->fresh();
+
+    expect($oc->entrega_a_cargo_de)->toBe('baesa')
+        ->and($oc->traslado_baesa)->toBe('propio')
+        ->and($oc->fecha_retiro->format('Y-m-d'))->toBe('2026-11-02');
+
+    Livewire::test(Entrega::class, ['oc' => $oc])
+        ->call('editar')
+        ->set('entrega_a_cargo_de', 'cualquiera')
+        ->call('guardar')
+        ->assertHasErrors(['entrega_a_cargo_de']);
+
+    expect($oc->fresh()->entrega_a_cargo_de)->toBe('baesa');
+});
+
 test('un usuario sin permiso de editar o de otra area no puede guardar la entrega', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'estado_evolutivo' => 'pendiente_fecha']);

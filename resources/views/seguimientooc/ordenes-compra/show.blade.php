@@ -60,7 +60,10 @@
                 @endif
                 <x-seguimientooc.dato etiqueta="Contacto del proveedor" class="col-span-2">@if ($oc->proveedor_contacto_email)<a href="mailto:{{ $oc->proveedor_contacto_email }}" class="text-blue-600 hover:text-blue-800 break-all">{{ $oc->proveedor_contacto_email }}</a>@endif</x-seguimientooc.dato>
                 <x-seguimientooc.dato etiqueta="OC suscripta" :valor="$fecha($oc->fecha_oc_suscripta)" />
-                <x-seguimientooc.dato etiqueta="Entrega a cargo de" :valor="['proveedor' => 'Proveedor', 'baesa' => 'BAESA'][$oc->entrega_a_cargo_de] ?? null" />
+                {{-- En materiales quién entrega se ve (y se cambia) en la tarjeta Entrega, que se actualiza sola. --}}
+                @unless ($esMaterial)
+                    <x-seguimientooc.dato etiqueta="Entrega a cargo de" :valor="['proveedor' => 'Proveedor', 'baesa' => 'BAESA'][$oc->entrega_a_cargo_de] ?? null" />
+                @endunless
                 <x-seguimientooc.dato etiqueta="Sedes" class="col-span-2">@if ($sedes->isNotEmpty())<span class="flex flex-wrap gap-1 mt-0.5">@foreach ($sedes as $sede)<span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-normal bg-gray-100 text-gray-600">{{ $sede->nombre }}</span>@endforeach</span>@endif</x-seguimientooc.dato>
                 <x-seguimientooc.dato etiqueta="Observaciones" class="col-span-2">@if (filled($oc->observaciones))<span class="font-normal whitespace-pre-line">{{ $oc->observaciones }}</span>@endif</x-seguimientooc.dato>
             </dl>

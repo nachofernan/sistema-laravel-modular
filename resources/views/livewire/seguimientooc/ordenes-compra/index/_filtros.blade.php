@@ -25,17 +25,7 @@
         </select>
     </div>
 
-    @if ($esServicio)
-        <div>
-            <label for="filtro_ok_pendiente" class="{{ $etiquetaFiltro }}">OK pendiente de</label>
-            <select id="filtro_ok_pendiente" wire:model.live="okPendiente" class="{{ $campoFiltro }} pr-8">
-                <option value="">Cualquiera</option>
-                @foreach (\App\Models\SeguimientoOC\OrdenCompra::AREAS_OK as $clave => $nombre)
-                    <option value="{{ $clave }}">{{ $nombre }}</option>
-                @endforeach
-            </select>
-        </div>
-    @else
+    @unless ($esServicio)
         <div>
             <label for="filtro_estado_evolutivo" class="{{ $etiquetaFiltro }}">Estado</label>
             <select id="filtro_estado_evolutivo" wire:model.live="estadoEvolutivo" class="{{ $campoFiltro }} pr-8">
@@ -45,7 +35,7 @@
                 @endforeach
             </select>
         </div>
-    @endif
+    @endunless
 
     @if ($hayFiltros)
         <button type="button" wire:click="limpiarFiltros" class="pb-2 text-sm text-blue-600 hover:text-blue-800">Limpiar filtros</button>

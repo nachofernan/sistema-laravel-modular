@@ -303,19 +303,18 @@ test('el filtro de estado evolutivo muestra solo los materiales en ese estado', 
         ->assertDontSee('ZZQ-SIN-ESTADO');
 });
 
-test('el filtro de ok pendiente trae solo las oc que necesitan ese ok y no lo tienen', function () {
+test('en materiales el lugar de retiro se muestra junto a la sede y en servicios no', function () {
     $area = Area::factory()->create();
-    servicioQueEmpiezaEn($area, 30, 'ZZQ-FALTA-LEGALES');
-    servicioQueEmpiezaEn($area, 30, 'ZZQ-YA-LO-TIENE', ['fecha_ok_legales' => now()->subDay()]);
-    servicioQueEmpiezaEn($area, 30, 'ZZQ-NO-LO-NECESITA', ['requiere_ok_legales' => false]);
+    $sede = Sede::factory()->create();
+
+    OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'estado' => 'activa', 'lugar_retiro' => 'ZZQ-Retiro-Material'])
+        ->asignarSedes([$sede->id]);
+    servicioQueEmpiezaEn($area, 30, 'ZZQ-SERVICIO', ['lugar_retiro' => 'ZZQ-Retiro-Servicio']);
 
     $this->actingAs(usuarioDelPanel($area));
 
-    Livewire::test(Search::class)
-        ->set('okPendiente', 'legales')
-        ->assertSee('ZZQ-FALTA-LEGALES')
-        ->assertDontSee('ZZQ-YA-LO-TIENE')
-        ->assertDontSee('ZZQ-NO-LO-NECESITA');
+    Livewire::test(Search::class, ['tipo' => 'material'])->assertSeeInOrder(['ZZQ-Retiro-Material', '→', $sede->nombre]);
+    Livewire::test(Search::class)->assertSee('ZZQ-SERVICIO')->assertDontSee('ZZQ-Retiro-Servicio');
 });
 
 test('los filtros ignoran valores invalidos que llegan por la url', function () {
@@ -326,14 +325,12 @@ test('los filtros ignoran valores invalidos que llegan por la url', function () 
     $this->actingAs(usuarioDelPanel($area));
 
     $basura = [
-        'desde' => 'ayer', 'hasta' => '2026-13-45', 'sede' => '1 OR 1=1',
-        'okPendiente' => 'rrhh IS NULL; --', 'estadoEvolutivo' => 'archivada',
+        'desde' => 'ayer', 'hasta' => '2026-13-45', 'sede' => '1 OR 1=1', 'estadoEvolutivo' => 'archivada',
     ];
 
     Livewire::withQueryParams($basura)->test(Search::class)->assertStatus(200)->assertSee('ZZQ-SERVICIO');
     Livewire::withQueryParams($basura)->test(Search::class, ['tipo' => 'material'])->assertStatus(200)->assertSee('ZZQ-MATERIAL');
 
-    // El filtro de un tipo no se aplica en el otro.
+    // El filtro de materiales no se aplica en servicios.
     Livewire::test(Search::class)->set('estadoEvolutivo', 'cumplida_total')->assertSee('ZZQ-SERVICIO');
-    Livewire::test(Search::class, ['tipo' => 'material'])->set('okPendiente', 'rrhh')->assertSee('ZZQ-MATERIAL');
 });
