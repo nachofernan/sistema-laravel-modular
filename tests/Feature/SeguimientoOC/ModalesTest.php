@@ -376,6 +376,47 @@ test('el modal de poliza de reparo guarda y deja el cambio en el historial', fun
         ->toBe(['antes' => 'No', 'despues' => 'Sí']);
 });
 
+test('la tarjeta de la poliza de reparo calcula cuando hay que devolverla y avisa si falta poco', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create([
+        'area_id' => $area->id,
+        'poliza_reparo' => true,
+        'poliza_reparo_devolucion_ok_proveedor' => null,
+        'fecha_fin_real_obra' => null,
+    ]);
+
+    $this->actingAs(usuarioDeModales($area));
+
+    // Sin fin real de obra todavía no hay fecha.
+    Livewire::test(PolizaReparo::class, ['oc' => $oc])
+        ->assertSee('Se calcula al cargar el fin real de la obra')
+        ->assertDontSee('Faltan');
+
+    // Se devuelve un año después del fin real: si la obra terminó hace un año menos 2 días, faltan 2 días (rojo).
+    $oc->update(['fecha_fin_real_obra' => now()->subYear()->addDays(2)]);
+
+    Livewire::test(PolizaReparo::class, ['oc' => $oc->fresh()])
+        ->assertSee(now()->addDays(2)->format('d/m/Y'))
+        ->assertSee('Faltan 2 días')
+        ->assertSeeHtml('bg-red-100 text-red-800');
+
+    // A 10 días, amarillo; a 60, sin color.
+    $oc->update(['fecha_fin_real_obra' => now()->subYear()->addDays(10)]);
+    Livewire::test(PolizaReparo::class, ['oc' => $oc->fresh()])->assertSee('Faltan 10 días')->assertSeeHtml('bg-yellow-100 text-yellow-800');
+
+    $oc->update(['fecha_fin_real_obra' => now()->subYear()->addDays(60)]);
+    Livewire::test(PolizaReparo::class, ['oc' => $oc->fresh()])
+        ->assertSee('Faltan 60 días')
+        ->assertDontSeeHtml('bg-yellow-100 text-yellow-800')
+        ->assertDontSeeHtml('bg-red-100 text-red-800');
+
+    // Con la devolución confirmada deja de avisar aunque la fecha ya haya pasado.
+    $oc->update(['fecha_fin_real_obra' => now()->subYear()->subDays(5), 'poliza_reparo_devolucion_ok_proveedor' => now()->subDay()]);
+    Livewire::test(PolizaReparo::class, ['oc' => $oc->fresh()])
+        ->assertDontSee('Venció hace')
+        ->assertDontSeeHtml('bg-red-100 text-red-800');
+});
+
 test('un usuario sin permiso de editar no puede guardar las polizas', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'poliza_adjudicacion' => null, 'poliza_reparo' => null]);

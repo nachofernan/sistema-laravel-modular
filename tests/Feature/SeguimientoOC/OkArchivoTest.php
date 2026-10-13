@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\SeguimientoOC\OrdenesCompra\Show\OkAreas;
+use App\Livewire\SeguimientoOC\OrdenesCompra\Show\PolizaReparo;
 use App\Models\Media;
 use App\Models\SeguimientoOC\OrdenCompra;
 use App\Models\SeguimientoOC\OrdenCompraHistorial;
@@ -270,4 +271,56 @@ test('los adjuntos se ven solo si la oc es del area del usuario', function () {
     $this->get(route('seguimientooc.ordenes-compra.adjunto', [$oc->id, 'poliza_reparo_devolucion']))->assertNotFound();
     $this->get('/seguimientooc/ordenes-compra/'.$oc->id.'/adjunto/archivo')->assertNotFound();
     $this->get('/seguimientooc/ordenes-compra/'.$oc->id.'/adjunto/ok_rrhh')->assertNotFound();
+});
+
+test('el correo de devolucion de la poliza de reparo se sube y se quita desde el modal', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'poliza_reparo' => true, 'poliza_reparo_devolucion_ok_proveedor' => null]);
+
+    $this->actingAs(usuarioConOkArchivo($area));
+
+    Livewire::test(PolizaReparo::class, ['oc' => $oc])
+        ->call('editar')
+        ->set('poliza_reparo_devolucion_ok_proveedor', '2026-10-01')
+        ->set('pdf', pdfDeOk('ZZQ-devolucion.pdf'))
+        ->call('guardar')
+        ->assertHasNoErrors()
+        ->assertSee('ZZQ-devolucion.pdf')
+        ->assertSee(route('seguimientooc.ordenes-compra.adjunto', [$oc->id, 'poliza_reparo_devolucion']));
+
+    expect($oc->fresh()->adjunto('poliza_reparo_devolucion')->file_name)->toBe('ZZQ-devolucion.pdf')
+        ->and($oc->fresh()->poliza_reparo_devolucion_ok_proveedor->format('Y-m-d'))->toBe('2026-10-01');
+
+    // Solo PDF.
+    Livewire::test(PolizaReparo::class, ['oc' => $oc->fresh()])
+        ->call('editar')
+        ->set('pdf', UploadedFile::fake()->create('correo.msg', 50))
+        ->call('guardar')
+        ->assertHasErrors(['pdf' => 'mimes']);
+
+    Livewire::test(PolizaReparo::class, ['oc' => $oc->fresh()])
+        ->call('quitarPdf')
+        ->assertDispatched('oc-actualizada')
+        ->assertDontSee('ZZQ-devolucion.pdf');
+
+    expect($oc->fresh()->adjunto('poliza_reparo_devolucion'))->toBeNull();
+});
+
+test('sin permiso de editar no se puede subir ni quitar el correo de devolucion', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'poliza_reparo' => true]);
+    $oc->reemplazarAdjunto('poliza_reparo_devolucion', pdfDeOk('ZZQ-devolucion-intocable.pdf'));
+
+    $this->actingAs(usuarioConOkArchivo($area, puedeEditar: false));
+
+    Livewire::test(PolizaReparo::class, ['oc' => $oc->fresh()])
+        ->assertSee('ZZQ-devolucion-intocable.pdf')
+        ->assertDontSeeHtml('wire:model="pdf"')
+        ->set('pdf', pdfDeOk('ZZQ-colado.pdf'))
+        ->call('guardar')
+        ->assertForbidden();
+
+    Livewire::test(PolizaReparo::class, ['oc' => $oc->fresh()])->call('quitarPdf')->assertForbidden();
+
+    expect($oc->fresh()->adjunto('poliza_reparo_devolucion')->file_name)->toBe('ZZQ-devolucion-intocable.pdf');
 });
