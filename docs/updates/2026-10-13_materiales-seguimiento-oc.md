@@ -97,3 +97,46 @@ porque la tabla `oferta_documentos` no existe en `plataforma_dev`. Es ajeno a es
 - Panel de materiales: «lugar de retiro → sede» en la tarjeta de cada OC.
 - Tarjeta Entrega: el modal también edita quién entrega (proveedor o BAESA); en materiales ese dato sale de Datos generales.
 - Módulo completo: 144 tests en verde.
+
+---
+
+# Tercera tanda del día: servicios
+
+**Decisión:** `docs/DECISIONES.md` (2026-10-13, cuarta entrada). El semáforo de servicios no cambió.
+
+## Esquema (`ordenes_compra`)
+
+Suma `fecha_inicio_real_obra`, `fecha_legales_proveedor_produccion` y `fecha_legales_produccion_legales`; **quita**
+`poliza_reparo_fecha_devolucion`. Migración consolidada editada, `migrate:fresh` solo de `seguimientooc_dev` y seeder de ejemplo.
+
+## Modelo (`OrdenCompra`)
+
+- `diasDeOk($area)` y `tramosDeLegales()`: días desde el pedido de documentación.
+- `fechaDevolucionReparo()` y `alertaDeReparo()` (`ALERTA_REPARO_AMARILLO_DIAS = 15`, `ALERTA_REPARO_ROJO_DIAS = 3`).
+- `ADJUNTOS` (`pedido_documentacion`, `poliza_reparo_devolucion`) con `adjunto()`, `reemplazarAdjunto()` y `quitarAdjunto()`.
+  Estos dos olvidan los archivos cargados en memoria antes y después: si no, un segundo reemplazo sobre la misma instancia no borraba el anterior.
+
+## Detalle de un servicio
+
+- **OK de las áreas** (`Show\OkAreas`, reescrito): bloque del pedido de documentación con su modal (fecha + PDF); cada área con su botón
+  Editar y su modal; conteo «tardó / van N días»; «Recorrido de Legales» con los tres tramos. Sin botón Editar general.
+- **Fechas de obra** (`Show\Fechas`): cuatro fechas, con «Inicio real de obra».
+- **Póliza de fondo de reparo** (`Show\PolizaReparo`): fecha de devolución calculada con «Faltan N días», insignia amarilla o roja, y PDF
+  del correo de devolución (se sube y se quita desde el modal).
+- Ruta nueva `seguimientooc.ordenes-compra.adjunto` + `OrdenCompraController::adjunto()`.
+
+## Eliminado
+
+«Solicitar OK por mail»: `abrirSolicitud()` / `enviarSolicitud()`, su modal, `app/Mail/SeguimientoOC/SolicitudOk.php`,
+`resources/views/emails/seguimientooc/solicitud-ok.blade.php` y `tests/Feature/SeguimientoOC/SolicitudOkTest.php`.
+`EmailHelper` y la cola no se tocaron.
+
+## Datos de ejemplo
+
+El seeder carga las fechas de Legales y el inicio real, y deja algunas obras terminadas hace casi un año con póliza de reparo sin devolver,
+para ver el aviso en amarillo y en rojo.
+
+## Tests
+
+`AlertaTest` (días de cada OK, tramos de Legales, aviso de reparo), `ModalesTest` (modal por área, Legales, pedido, inicio real, tarjeta de
+reparo) y `OkArchivoTest` (PDF por área, adjuntos nuevos, su ruta y sus permisos). Módulo completo: 149 tests en verde.

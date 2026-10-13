@@ -23,6 +23,11 @@ El sidebar pasa de enlace directo a dos subsecciones (`config/sidebar.php`); cad
 Listado» respeta el tipo. El panel suma filtros: rango de fechas, sede, estado evolutivo (materiales) y OK pendiente (servicios).
 La vista del panel se partió en un parcial por tipo. La tabla sigue siendo una sola.
 
+### Seguimiento de OC — servicios: OK por área, pedido de documentación, Legales en tres pasos y póliza de reparo
+Cada bloque de OK se edita en su propio modal; el pedido de documentación lleva fecha y PDF y es la base del conteo de días de cada área;
+Legales tiene tres fechas; se suma el inicio real de obra; la fecha de devolución de la póliza de reparo se calcula (fin real + 1 año) y
+avisa en el detalle a 15 y 3 días, con PDF del correo de devolución. Se elimina «solicitar OK por mail». El semáforo de servicios no cambia.
+
 ## 2026-10-08
 
 ### Seguimiento de OC — rediseño visual del panel, el detalle y el formulario

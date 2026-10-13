@@ -502,3 +502,30 @@ es barato solo hasta el PR a `main`: después implica migrar datos reales.
   aparecen ahí mismo el traslado y sus fechas. En el detalle de un material ese dato ya no se repite en Datos generales.
 
 **Motivo:** Uso real del panel con los datos de ejemplo.
+
+## 2026-10-13 — Seguimiento de OC (servicios): OK por área, pedido de documentación, Legales en tres pasos y póliza de reparo
+
+**Decisión:**
+
+- **El semáforo de servicios no cambia:** sigue siendo el inicio de obra según OC contra los OK pendientes (decisión del 2026-10-07).
+  Lo que se cuenta desde el pedido de documentación son los **días de cada área**, que es un dato informativo y no una alerta.
+- **Cada bloque de OK se edita en su propio modal** (pedido de documentación y cada una de las cinco áreas). Se resolvió con un solo
+  componente y un modal que se arma según el bloque elegido, no con seis componentes.
+- **El pedido de documentación lleva fecha y un PDF opcional.**
+- **Legales pasa a tener tres fechas.** La tercera (Legales → Producción) es la `fecha_ok_legales` que ya existía, así la alerta, el
+  contador y el orden del panel no se tocan.
+- **Se agrega el inicio real de obra**, solo como registro.
+- **La fecha de devolución de la póliza de reparo se calcula** (fin real de obra + 1 año) y deja de ser un campo. Avisa en amarillo a 15
+  días y en rojo a 3, **solo en el detalle** y **aunque la OC esté archivada**.
+- **La devolución confirmada por el proveedor puede llevar el PDF del correo.**
+- **Se elimina «Solicitar OK por mail»** (paso 7 del plan del 2026-10-07). El módulo no manda correos.
+- Se volvió a editar la migración consolidada y a recrear solo la base del módulo en desarrollo.
+
+**Motivo:** Pedido de Producción después de usar el detalle de servicios: el modal único era incómodo, el dato que les importa es cuánto
+tarda cada área desde que se pide la documentación, y la devolución de la póliza de reparo se les pasaba.
+
+**Se descartó:** Que el semáforo pase a contar días desde el pedido de documentación. Que el inicio real reemplace al de OC en la alerta.
+Llevar el aviso de la póliza de reparo al panel (mezcla dos alertas en un mismo orden; queda para más adelante). Aceptar `.msg` / `.eml`
+como correo: se adjunta en PDF, igual que los OK.
+
+**Quedó abierto:** cómo avisar de la póliza de reparo sin entrar a la OC, ya que vence cuando la OC suele estar archivada.

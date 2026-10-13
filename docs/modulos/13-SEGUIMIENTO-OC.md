@@ -70,7 +70,7 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
       4. [x] El listado es el panel (hecho): toggle Servicios / Materiales (nunca juntos), columnas propias de cada tipo, en servicios las OC en rojo y amarillo van primero, los chips de los OK pendientes se pintan (la fila no se tiñe ni hay texto de «falta el OK de»: alcanza con los chips) y un resumen cuenta cuántas hay en rojo y en amarillo.
       5. [x] PDF opcional adjunto a cada OK de área (hecho): uno por área (colecciones `ok_<area>`), solo PDF y hasta 10 MB; se sube en el modal de OK junto con las fechas y se quita desde ahí. Se ve como link en la tarjeta (ruta `ok-archivo`, mismo control de área que el PDF de la OC) y sube/quita queda en el historial (`PDF del OK …`).
       6. [x] **Estado Activa / Archivada** (hecho): se archiva y reactiva a mano desde el detalle (quien puede editar); **una archivada se puede seguir editando, por ahora**; el listado muestra solo las activas, con un selector para ver las archivadas; queda en el historial. Una archivada no genera alerta.
-      7. [x] **Solicitar el OK por correo** (hecho, versión mínima): botón «Solicitar OK» en cada caja de OK **pendiente** (quien puede editar); el mail de destino se escribe a mano en un modal y se manda un aviso fijo «se solicita el OK» (`App\Mail\SeguimientoOC\SolicitudOk`). Reusa lo que ya existía: `EmailHelper::enviarPrioritario` → cola `emails-priority` → filtro de dominios → `email_logs` (`emailable` = la OC). Queda en el historial («Solicitud de OK a …»). **Pendiente de confirmar con Producción:** texto definitivo del mail y copiar al usuario logueado (CC).
+      7. [x] ~~**Solicitar el OK por correo**~~ — **eliminado el 2026-10-13** (ver «Servicios: OK por área…» más abajo). Lo que se había hecho: botón «Solicitar OK» en cada caja de OK **pendiente** (quien puede editar); el mail de destino se escribe a mano en un modal y se manda un aviso fijo «se solicita el OK» (`App\Mail\SeguimientoOC\SolicitudOk`). Reusa lo que ya existía: `EmailHelper::enviarPrioritario` → cola `emails-priority` → filtro de dominios → `email_logs` (`emailable` = la OC). Queda en el historial («Solicitud de OK a …»). **Pendiente de confirmar con Producción:** texto definitivo del mail y copiar al usuario logueado (CC).
       8. *(Después)* Alertas de pólizas y de fin de obra. Producción mencionó un aviso a los **365 días**; se define cuando se retome.
 - [x] ~~Mails de aviso (cola + `email_logs`)~~ — **descartado**: Producción no quiere avisos por mail.
 - [x] ~~Panel de alertas como pantalla aparte~~ — **reemplazado**: el listado (`index`) es el panel.
@@ -81,6 +81,7 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
       semáforo, estado evolutivo, lugar de retiro, peso y dimensiones, traslado de BAESA con sus fechas y anticipo financiero con fecha de pago.
 - [x] **Servicios y materiales como dos pantallas + filtros (2026-10-13)** (hecho; sección «Dos pantallas y filtros» de abajo): el sidebar
       tiene dos subsecciones, cada tipo su listado con URL propia, «Volver al Listado» respeta el tipo y el panel suma filtros.
+- [x] **Servicios: OK por área, pedido de documentación, Legales, inicio real y póliza de reparo (2026-10-13)** (hecho; sección de abajo).
 - [ ] El PR a `main` va recién cuando Producción apruebe el módulo.
 - [ ] Test del flujo principal, docs, PR a `main`.
 
@@ -167,6 +168,34 @@ Reemplaza al toggle Servicios / Materiales del 2026-10-07. La decisión está en
   entrega (proveedor o BAESA) se puede cambiar también desde el modal de la tarjeta Entrega (en el detalle de un material ya no figura
   en Datos generales, que no se redibuja sola).
 
+## Servicios: OK por área, pedido de documentación, Legales, inicio real y póliza de reparo (2026-10-13)
+
+Pedido de Producción. La decisión está en `docs/DECISIONES.md` (2026-10-13, cuarta entrada).
+
+- **El semáforo de servicios no cambió:** inicio de obra **según OC** contra los OK pendientes (15 / 3 días).
+- **Un modal por bloque** en «Documentación y OK de las áreas» (`Show\OkAreas`): cada área tiene su botón Editar y abre su propio modal
+  (se necesita, fecha del OK, PDF de la respuesta). Ya no hay un modal con todo.
+- **Pedido de documentación al proveedor:** bloque propio arriba de las áreas, con su modal (fecha + PDF opcional del correo). Desde esa
+  fecha se cuentan los días de cada área: «tardó N días» si ya dio el OK, «van N días» si está pendiente (`OrdenCompra::diasDeOk`).
+  Sin pedido cargado no hay conteo.
+- **Legales tiene tres fechas** (el proveedor nunca trata con Legales): proveedor → Producción, Producción → Legales y Legales → Producción.
+  La última es `fecha_ok_legales`, el OK de siempre. La tarjeta muestra el «Recorrido de Legales» con los días de cada tramo
+  (`OrdenCompra::tramosDeLegales`).
+- **Fechas de obra:** cuatro. «Inicio de obra (según OC)» (la de la alerta), **«Inicio real de obra»** (dato de registro, no dispara
+  nada), «Fin de obra (según OC)» y «Fin real de obra».
+- **Póliza de fondo de reparo:**
+  - La **fecha en que se debe devolver no se carga**: es el fin real de obra + 1 año (`OrdenCompra::fechaDevolucionReparo`). La columna
+    `poliza_reparo_fecha_devolucion` ya no existe.
+  - **Aviso solo en el detalle** (`OrdenCompra::alertaDeReparo`): amarillo si faltan 15 días o menos, rojo si faltan 3 o menos o ya venció
+    (`ALERTA_REPARO_AMARILLO_DIAS` / `ALERTA_REPARO_ROJO_DIAS`). Aplica si la póliza es requerida y hay fin real de obra; se apaga al cargar
+    la devolución confirmada por el proveedor. **Avisa aunque la OC esté archivada.** No sale en el panel ni cambia su orden.
+  - La **devolución confirmada** puede llevar el PDF del correo.
+- **Adjuntos nuevos** (`OrdenCompra::ADJUNTOS`, un PDF cada uno, disco `seguimientooc`): `pedido_documentacion` y `poliza_reparo_devolucion`.
+  Se ven por la ruta `seguimientooc.ordenes-compra.adjunto` (`ordenes-compra/{id}/adjunto/{coleccion}`), con el mismo control de permiso y
+  de área que el PDF de la OC. Subir y quitar quedan en el historial.
+- **Se eliminó «Solicitar OK por mail»** (botón, modal, `App\Mail\SeguimientoOC\SolicitudOk` y su vista). El módulo vuelve a no mandar
+  ningún correo.
+
 ## Formulario de carga (requisitos)
 
 - **Alta con lo básico**, igual para servicios y materiales: el formulario **no** cambia según el tipo.
@@ -243,7 +272,7 @@ conteo por tipo para las pestañas; el nombre del proveedor en el detalle enlaza
 
 - `numero_oc` no es único. Ningún campo es obligatorio.
 - `proveedor_id`, `area_id`, `user_id` y `sede_id` son columnas **sin constraint** (otras bases); la relación se resuelve en Eloquent.
-- Los OK de RRHH, SeH, MA, tesorería y legales son fechas (vacía = pendiente).
+- Los OK de RRHH, SeH, MA, tesorería y legales son fechas (vacía = pendiente). Legales tiene además dos fechas previas (2026-10-13).
 - `tipo`, `entrega_a_cargo_de`, `estado_evolutivo` y `traslado_baesa` son `string` en la base; los valores válidos viven en el código
   (validación y constantes del modelo), no en un `ENUM` de MySQL ni en un `enum` de PHP (decidido el 2026-10-13).
 - Migrar siempre con `php artisan migrate --database=seguimientooc --path=database/migrations/SeguimientoOC`.
