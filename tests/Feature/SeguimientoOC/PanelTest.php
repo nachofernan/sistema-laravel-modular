@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Usuarios\Area;
 use App\Models\Usuarios\Permission;
 use App\Models\Usuarios\Role;
+use App\Models\Usuarios\Sede;
 use App\Services\SidebarService;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
@@ -213,4 +214,126 @@ test('en materiales las oc en rojo van primero y el resumen las cuenta', functio
         ->assertSee('1 en rojo')
         ->assertSee('1 en amarillo')
         ->assertSee('2 sin alerta');
+});
+
+// --- Filtros ----------------------------------------------------------------
+
+test('el rango de fechas filtra por inicio de obra en servicios y por fecha de entrega en materiales', function () {
+    $area = Area::factory()->create();
+    servicioQueEmpiezaEn($area, 5, 'ZZQ-S-ANTES');
+    servicioQueEmpiezaEn($area, 10, 'ZZQ-S-BORDE-DESDE');
+    servicioQueEmpiezaEn($area, 20, 'ZZQ-S-BORDE-HASTA');
+    servicioQueEmpiezaEn($area, 30, 'ZZQ-S-DESPUES');
+    servicioQueEmpiezaEn($area, 15, 'ZZQ-S-SIN-FECHA', ['fecha_inicio_obra' => null]);
+
+    $material = fn (string $numero, $entrega) => OrdenCompra::factory()->material()->create([
+        'area_id' => $area->id, 'numero_oc' => $numero, 'estado' => 'activa', 'fecha_entrega' => $entrega,
+    ]);
+    $material('ZZQ-M-ANTES', now()->addDays(5));
+    $material('ZZQ-M-DENTRO', now()->addDays(15));
+    $material('ZZQ-M-DESPUES', now()->addDays(30));
+    $material('ZZQ-M-SIN-FECHA', null);
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    $desde = now()->addDays(10)->toDateString();
+    $hasta = now()->addDays(20)->toDateString();
+
+    Livewire::test(Search::class)
+        ->set('desde', $desde)
+        ->set('hasta', $hasta)
+        ->assertSee('ZZQ-S-BORDE-DESDE')
+        ->assertSee('ZZQ-S-BORDE-HASTA')
+        ->assertDontSee('ZZQ-S-ANTES')
+        ->assertDontSee('ZZQ-S-DESPUES')
+        ->assertDontSee('ZZQ-S-SIN-FECHA')
+        ->assertSee('Limpiar filtros')
+        ->call('limpiarFiltros')
+        ->assertSet('desde', '')
+        ->assertSee('ZZQ-S-ANTES')
+        ->assertSee('ZZQ-S-SIN-FECHA')
+        ->assertDontSee('Limpiar filtros');
+
+    // Solo «desde» o solo «hasta» también sirven.
+    Livewire::test(Search::class, ['tipo' => 'material'])
+        ->set('desde', $desde)
+        ->assertSee('ZZQ-M-DENTRO')
+        ->assertSee('ZZQ-M-DESPUES')
+        ->assertDontSee('ZZQ-M-ANTES')
+        ->assertDontSee('ZZQ-M-SIN-FECHA')
+        ->set('hasta', $hasta)
+        ->assertSee('ZZQ-M-DENTRO')
+        ->assertDontSee('ZZQ-M-DESPUES');
+});
+
+test('el filtro de sede muestra solo las oc de esa sede', function () {
+    $area = Area::factory()->create();
+    [$sedeA, $sedeB] = Sede::factory()->count(2)->create();
+
+    servicioQueEmpiezaEn($area, 30, 'ZZQ-SEDE-A')->asignarSedes([$sedeA->id]);
+    servicioQueEmpiezaEn($area, 30, 'ZZQ-SEDE-B')->asignarSedes([$sedeB->id]);
+    servicioQueEmpiezaEn($area, 30, 'ZZQ-SEDE-AMBAS')->asignarSedes([$sedeA->id, $sedeB->id]);
+    servicioQueEmpiezaEn($area, 30, 'ZZQ-SIN-SEDE');
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    Livewire::test(Search::class)
+        ->set('sede', (string) $sedeA->id)
+        ->assertSee('ZZQ-SEDE-A')
+        ->assertSee('ZZQ-SEDE-AMBAS')
+        ->assertDontSee('ZZQ-SEDE-B')
+        ->assertDontSee('ZZQ-SIN-SEDE');
+});
+
+test('el filtro de estado evolutivo muestra solo los materiales en ese estado', function () {
+    $area = Area::factory()->create();
+    $material = fn (string $numero, ?string $estado) => OrdenCompra::factory()->material()->create([
+        'area_id' => $area->id, 'numero_oc' => $numero, 'estado' => 'activa', 'estado_evolutivo' => $estado,
+    ]);
+    $material('ZZQ-EN-CENTRAL', 'pendiente_entrega_central');
+    $material('ZZQ-CUMPLIDA', 'cumplida_total');
+    $material('ZZQ-SIN-ESTADO', null);
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    Livewire::test(Search::class, ['tipo' => 'material'])
+        ->set('estadoEvolutivo', 'pendiente_entrega_central')
+        ->assertSee('ZZQ-EN-CENTRAL')
+        ->assertDontSee('ZZQ-CUMPLIDA')
+        ->assertDontSee('ZZQ-SIN-ESTADO');
+});
+
+test('el filtro de ok pendiente trae solo las oc que necesitan ese ok y no lo tienen', function () {
+    $area = Area::factory()->create();
+    servicioQueEmpiezaEn($area, 30, 'ZZQ-FALTA-LEGALES');
+    servicioQueEmpiezaEn($area, 30, 'ZZQ-YA-LO-TIENE', ['fecha_ok_legales' => now()->subDay()]);
+    servicioQueEmpiezaEn($area, 30, 'ZZQ-NO-LO-NECESITA', ['requiere_ok_legales' => false]);
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    Livewire::test(Search::class)
+        ->set('okPendiente', 'legales')
+        ->assertSee('ZZQ-FALTA-LEGALES')
+        ->assertDontSee('ZZQ-YA-LO-TIENE')
+        ->assertDontSee('ZZQ-NO-LO-NECESITA');
+});
+
+test('los filtros ignoran valores invalidos que llegan por la url', function () {
+    $area = Area::factory()->create();
+    servicioQueEmpiezaEn($area, 30, 'ZZQ-SERVICIO');
+    OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'numero_oc' => 'ZZQ-MATERIAL', 'estado' => 'activa']);
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    $basura = [
+        'desde' => 'ayer', 'hasta' => '2026-13-45', 'sede' => '1 OR 1=1',
+        'okPendiente' => 'rrhh IS NULL; --', 'estadoEvolutivo' => 'archivada',
+    ];
+
+    Livewire::withQueryParams($basura)->test(Search::class)->assertStatus(200)->assertSee('ZZQ-SERVICIO');
+    Livewire::withQueryParams($basura)->test(Search::class, ['tipo' => 'material'])->assertStatus(200)->assertSee('ZZQ-MATERIAL');
+
+    // El filtro de un tipo no se aplica en el otro.
+    Livewire::test(Search::class)->set('estadoEvolutivo', 'cumplida_total')->assertSee('ZZQ-SERVICIO');
+    Livewire::test(Search::class, ['tipo' => 'material'])->set('okPendiente', 'rrhh')->assertSee('ZZQ-MATERIAL');
 });

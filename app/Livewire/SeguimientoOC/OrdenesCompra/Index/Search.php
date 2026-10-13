@@ -5,6 +5,7 @@ namespace App\Livewire\SeguimientoOC\OrdenesCompra\Index;
 use App\Models\Proveedores\Proveedor;
 use App\Models\SeguimientoOC\OrdenCompra;
 use App\Models\Usuarios\Sede;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -26,9 +27,30 @@ class Search extends Component
     /** Por defecto solo se ven las activas; las archivadas se piden a propósito. */
     public $estado = 'activa';
 
+    /** Rango (aaaa-mm-dd) sobre la fecha que dispara el semáforo: inicio de obra en servicios, fecha de entrega en materiales. */
+    public $desde = '';
+
+    public $hasta = '';
+
+    /** Id de la sede (central) por la que se filtra. */
+    public $sede = '';
+
+    /** Solo materiales: clave de OrdenCompra::ESTADOS_EVOLUTIVOS. */
+    public $estadoEvolutivo = '';
+
+    /** Solo servicios: clave de OrdenCompra::AREAS_OK; trae las OC que necesitan ese OK y todavía no lo tienen. */
+    public $okPendiente = '';
+
+    private const FILTROS = ['desde', 'hasta', 'sede', 'estadoEvolutivo', 'okPendiente'];
+
     protected $queryString = [
         'search' => ['except' => ''],
         'estado' => ['except' => 'activa'],
+        'desde' => ['except' => ''],
+        'hasta' => ['except' => ''],
+        'sede' => ['except' => ''],
+        'estadoEvolutivo' => ['except' => ''],
+        'okPendiente' => ['except' => ''],
     ];
 
     public function mount(string $tipo = 'servicio')
@@ -45,6 +67,19 @@ class Search extends Component
 
     public function updatingEstado()
     {
+        $this->resetPage();
+    }
+
+    public function updated(string $propiedad): void
+    {
+        if (in_array($propiedad, self::FILTROS, true)) {
+            $this->resetPage();
+        }
+    }
+
+    public function limpiarFiltros(): void
+    {
+        $this->reset(self::FILTROS);
         $this->resetPage();
     }
 
@@ -70,6 +105,7 @@ class Search extends Component
             })
             ->where('tipo', $esServicio ? 'servicio' : 'material')
             ->where('estado', $this->estado === 'archivada' ? 'archivada' : 'activa')
+            ->tap(fn ($query) => $this->aplicarFiltros($query, $esServicio))
             ->with('ordenCompraSedes')
             ->when(
                 $esServicio,
@@ -87,9 +123,54 @@ class Search extends Component
             'proveedores' => $proveedores,
             'sedes' => $sedes,
             'esServicio' => $esServicio,
+            'sedesParaFiltrar' => Sede::orderBy('nombre')->get(),
+            'hayFiltros' => collect(self::FILTROS)->contains(fn (string $filtro) => filled($this->$filtro)),
             'conteos' => $this->conteoPorTipo(),
             'resumen' => $this->estado !== 'archivada' ? $this->resumenDeAlertas($esServicio) : null,
         ]);
+    }
+
+    /**
+     * Aplica los filtros del panel. Los valores pueden llegar por la URL, así que lo que no es válido se ignora: una fecha
+     * mal escrita, un estado que no existe y, sobre todo, un área que no esté en AREAS_OK (con ella se arma el nombre de una columna).
+     * Cubierto por: el_rango_de_fechas_filtra_por_inicio_de_obra_en_servicios_y_por_fecha_de_entrega_en_materiales,
+     * el_filtro_de_ok_pendiente_trae_solo_las_oc_que_necesitan_ese_ok_y_no_lo_tienen y
+     * los_filtros_ignoran_valores_invalidos_que_llegan_por_la_url.
+     */
+    private function aplicarFiltros(Builder $query, bool $esServicio): void
+    {
+        $columnaDeFecha = $esServicio ? 'fecha_inicio_obra' : 'fecha_entrega';
+
+        if ($desde = $this->fechaValida($this->desde)) {
+            $query->whereDate($columnaDeFecha, '>=', $desde);
+        }
+
+        if ($hasta = $this->fechaValida($this->hasta)) {
+            $query->whereDate($columnaDeFecha, '<=', $hasta);
+        }
+
+        if (ctype_digit((string) $this->sede)) {
+            // La pivote orden_compra_sede vive en la base del módulo: no es un cruce entre bases.
+            $query->whereHas('ordenCompraSedes', fn ($q) => $q->where('sede_id', (int) $this->sede));
+        }
+
+        if (! $esServicio && is_string($this->estadoEvolutivo) && isset(OrdenCompra::ESTADOS_EVOLUTIVOS[$this->estadoEvolutivo])) {
+            $query->where('estado_evolutivo', $this->estadoEvolutivo);
+        }
+
+        if ($esServicio && is_string($this->okPendiente) && isset(OrdenCompra::AREAS_OK[$this->okPendiente])) {
+            $query->where("requiere_ok_{$this->okPendiente}", true)->whereNull("fecha_ok_{$this->okPendiente}");
+        }
+    }
+
+    /** La fecha si viene como aaaa-mm-dd y existe; si no, null. */
+    private function fechaValida(mixed $valor): ?string
+    {
+        if (! is_string($valor) || ! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $valor, $partes)) {
+            return null;
+        }
+
+        return checkdate((int) $partes[2], (int) $partes[3], (int) $partes[1]) ? $valor : null;
     }
 
     /**

@@ -29,7 +29,7 @@
 @endphp
 <div>
     {{-- Barra del panel: tipo (cada uno es una pantalla; las pestañas son links y muestran cuántas hay), búsqueda y estado --}}
-    <div class="flex flex-col lg:flex-row lg:items-center gap-3 mb-5">
+    <div class="flex flex-col lg:flex-row lg:items-center gap-3 mb-3">
         <div class="inline-flex self-start rounded-lg bg-gray-100 p-1" role="group">
             <a href="{{ route('seguimientooc.servicios.index') }}" class="{{ $pestana($esServicio) }}">
                 Servicios <span class="ml-1 text-xs font-normal text-gray-400">{{ $conteos['servicio'] }}</span>
@@ -56,6 +56,8 @@
             <button type="button" wire:click="$set('estado', 'archivada')" class="{{ $pestana($estado === 'archivada') }}">Archivadas</button>
         </div>
     </div>
+
+    @include('livewire.seguimientooc.ordenes-compra.index._filtros')
 
     @if ($resumen)
         {{-- Resumen de alertas (solo activas, del tipo que se está viendo): cuenta todas las del usuario, no solo la página --}}
@@ -140,7 +142,7 @@
             <div class="bg-white rounded-lg border border-dashed border-gray-300 px-6 py-12 text-center">
                 <h3 class="text-lg font-medium text-gray-900 mb-2">No se encontraron órdenes de compra</h3>
                 <p class="text-gray-500">
-                    @if ($search || $estado === 'archivada')
+                    @if ($search || $hayFiltros || $estado === 'archivada')
                         No hay OC que coincidan con los filtros aplicados
                     @else
                         Todavía no hay {{ $nombreTipo }} activos cargados para tu área
