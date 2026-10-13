@@ -26,21 +26,29 @@ class OrdenCompraController extends Controller
     }
 
     /**
-     * Listado de órdenes de compra. La búsqueda y los filtros los resuelve el componente Livewire.
+     * Listado de órdenes de compra de un tipo (servicio o material; lo fija la ruta). La búsqueda y los filtros los
+     * resuelve el componente Livewire. Cubierto por: cada_listado_muestra_solo_las_oc_de_su_tipo.
      */
-    public function index(): View
+    public function index(string $tipo): View
     {
-        return view('seguimientooc.ordenes-compra.index');
+        return view('seguimientooc.ordenes-compra.index', ['tipo' => $tipo]);
     }
 
     /**
-     * Formulario de alta con los datos básicos. Cubierto por: un_usuario_sin_permiso_de_crear_no_puede_cargar_una_oc.
+     * Formulario de alta con los datos básicos. Si llega ?tipo= (desde el listado de ese tipo) ya viene elegido y
+     * «Volver al Listado» vuelve ahí. Cubierto por: un_usuario_sin_permiso_de_crear_no_puede_cargar_una_oc.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
         $this->exigirArea();
 
-        return view('seguimientooc.ordenes-compra.create', $this->opcionesDelFormulario());
+        $tipo = in_array($request->query('tipo'), ['servicio', 'material'], true) ? $request->query('tipo') : null;
+        $this->marcarTipoEnElSidebar($request, $tipo);
+
+        return view('seguimientooc.ordenes-compra.create', [
+            'tipoInicial' => $tipo,
+            ...$this->opcionesDelFormulario(),
+        ]);
     }
 
     /**
@@ -61,7 +69,7 @@ class OrdenCompraController extends Controller
 
         $ordenCompra->asignarSedes($datos['sedes'] ?? []);
 
-        return redirect()->route('seguimientooc.ordenes-compra.index')->with('info', 'Orden de compra cargada');
+        return redirect($ordenCompra->rutaDelListado())->with('info', 'Orden de compra cargada');
     }
 
     /**
@@ -71,6 +79,7 @@ class OrdenCompraController extends Controller
     public function show(Request $request, int $ordenCompra): View
     {
         $ordenCompra = $this->buscarVisible($request, $ordenCompra);
+        $this->marcarTipoEnElSidebar($request, $ordenCompra->tipo);
 
         return view('seguimientooc.ordenes-compra.show', [
             'oc' => $ordenCompra,
@@ -112,8 +121,11 @@ class OrdenCompraController extends Controller
      */
     public function edit(Request $request, int $ordenCompra): View
     {
+        $ordenCompra = $this->buscarVisible($request, $ordenCompra)->load('ordenCompraSedes');
+        $this->marcarTipoEnElSidebar($request, $ordenCompra->tipo);
+
         return view('seguimientooc.ordenes-compra.edit', [
-            'oc' => $this->buscarVisible($request, $ordenCompra)->load('ordenCompraSedes'),
+            'oc' => $ordenCompra,
             ...$this->opcionesDelFormulario(),
         ]);
     }
@@ -184,6 +196,15 @@ class OrdenCompraController extends Controller
         return [
             'sedes' => Sede::orderBy('nombre')->get(),
         ];
+    }
+
+    /**
+     * Deja anotado en el request de qué tipo es la OC que se está viendo, para que el sidebar marque Servicios o Materiales
+     * fuera de los listados (lo lee el active_when de config/sidebar.php).
+     */
+    private function marcarTipoEnElSidebar(Request $request, ?string $tipo): void
+    {
+        $request->attributes->set('seguimientooc_tipo', $tipo);
     }
 
     /**

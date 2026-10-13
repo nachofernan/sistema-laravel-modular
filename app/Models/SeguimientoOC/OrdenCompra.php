@@ -272,6 +272,14 @@ class OrdenCompra extends Model implements HasMedia
         return $this->estado === 'archivada';
     }
 
+    /**
+     * La URL del listado al que pertenece la OC: servicios y materiales son dos pantallas distintas.
+     */
+    public function rutaDelListado(): string
+    {
+        return route($this->tipo === 'material' ? 'seguimientooc.materiales.index' : 'seguimientooc.servicios.index');
+    }
+
     /** Desde cuántos días antes del inicio de obra un OK pendiente se marca en amarillo y en rojo. Un solo lugar para ajustarlos. */
     public const ALERTA_AMARILLO_DIAS = 15;
 

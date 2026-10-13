@@ -60,7 +60,7 @@ test('una oc cargada queda en el area del usuario con sus sedes', function () {
             'fecha_oc_suscripta' => '2026-09-01',
             'sedes' => $sedes->pluck('id')->all(),
         ])
-        ->assertRedirect(route('seguimientooc.ordenes-compra.index'));
+        ->assertRedirect(route('seguimientooc.servicios.index'));
 
     $oc = OrdenCompra::where('numero_oc', 'ZZQ-ALTA')->firstOrFail();
 
@@ -76,9 +76,18 @@ test('se puede cargar una oc con solo el tipo', function () {
 
     $this->actingAs(usuarioQueCargaOC($area))
         ->post(route('seguimientooc.ordenes-compra.store'), ['tipo' => 'material'])
-        ->assertRedirect(route('seguimientooc.ordenes-compra.index'));
+        // Vuelve al listado del tipo que se cargó.
+        ->assertRedirect(route('seguimientooc.materiales.index'));
 
     expect(OrdenCompra::where('area_id', $area->id)->count())->toBe(1);
+});
+
+test('el alta que se abre desde materiales ya trae el tipo elegido y vuelve a ese listado', function () {
+    $this->actingAs(usuarioQueCargaOC(Area::factory()->create()))
+        ->get(route('seguimientooc.ordenes-compra.create', ['tipo' => 'material']))
+        ->assertOk()
+        ->assertSee('value="material" required class="peer sr-only" checked', false)
+        ->assertSee('href="'.route('seguimientooc.materiales.index').'"', false);
 });
 
 test('el tipo es obligatorio al cargar una oc', function () {

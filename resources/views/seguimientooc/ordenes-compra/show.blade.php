@@ -21,7 +21,7 @@
                     </form>
                 @endif
             @endcan
-            <a href="{{ route('seguimientooc.ordenes-compra.index') }}" class="{{ $boton }} bg-gray-500 hover:bg-gray-600 text-white">
+            <a href="{{ $oc->rutaDelListado() }}" class="{{ $boton }} bg-gray-500 hover:bg-gray-600 text-white">
                 Volver al Listado
             </a>
         </x-slot:actions>

@@ -28,15 +28,15 @@
         .($activa ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900');
 @endphp
 <div>
-    {{-- Barra del panel: tipo (se ve uno u otro, nunca los dos juntos), búsqueda y estado --}}
+    {{-- Barra del panel: tipo (cada uno es una pantalla; las pestañas son links y muestran cuántas hay), búsqueda y estado --}}
     <div class="flex flex-col lg:flex-row lg:items-center gap-3 mb-5">
         <div class="inline-flex self-start rounded-lg bg-gray-100 p-1" role="group">
-            <button type="button" wire:click="cambiarTipo('servicio')" class="{{ $pestana($esServicio) }}">
+            <a href="{{ route('seguimientooc.servicios.index') }}" class="{{ $pestana($esServicio) }}">
                 Servicios <span class="ml-1 text-xs font-normal text-gray-400">{{ $conteos['servicio'] }}</span>
-            </button>
-            <button type="button" wire:click="cambiarTipo('material')" class="{{ $pestana(! $esServicio) }}">
+            </a>
+            <a href="{{ route('seguimientooc.materiales.index') }}" class="{{ $pestana(! $esServicio) }}">
                 Materiales <span class="ml-1 text-xs font-normal text-gray-400">{{ $conteos['material'] }}</span>
-            </button>
+            </a>
         </div>
 
         <div class="relative flex-1">

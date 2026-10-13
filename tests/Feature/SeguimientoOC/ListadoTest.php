@@ -55,16 +55,17 @@ test('un usuario sin area no ve ninguna oc', function () {
 });
 
 test('un usuario sin acceso no puede ver el listado de oc', function () {
-    $this->actingAs(usuarioDeSeguimiento(Area::factory()->create(), conAcceso: false))
-        ->get(route('seguimientooc.ordenes-compra.index'))
-        ->assertForbidden();
+    $this->actingAs(usuarioDeSeguimiento(Area::factory()->create(), conAcceso: false));
+
+    $this->get(route('seguimientooc.servicios.index'))->assertForbidden();
+    $this->get(route('seguimientooc.materiales.index'))->assertForbidden();
 });
 
 test('un usuario con acceso puede ver el listado de oc', function () {
-    $this->actingAs(usuarioDeSeguimiento(Area::factory()->create()))
-        ->get(route('seguimientooc.ordenes-compra.index'))
-        ->assertOk()
-        ->assertSee('Seguimiento de Órdenes de Compra');
+    $this->actingAs(usuarioDeSeguimiento(Area::factory()->create()));
+
+    $this->get(route('seguimientooc.servicios.index'))->assertOk()->assertSee('Seguimiento de Órdenes de Compra — Servicios');
+    $this->get(route('seguimientooc.materiales.index'))->assertOk()->assertSee('Seguimiento de Órdenes de Compra — Materiales');
 });
 
 test('el componente del listado rechaza a un usuario sin permiso', function () {

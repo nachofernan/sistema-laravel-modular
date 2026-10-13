@@ -5,6 +5,7 @@ namespace App\Livewire\SeguimientoOC\OrdenesCompra\Index;
 use App\Models\Proveedores\Proveedor;
 use App\Models\SeguimientoOC\OrdenCompra;
 use App\Models\Usuarios\Sede;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -18,21 +19,23 @@ class Search extends Component
 
     public $search = '';
 
-    /** 'servicio' o 'material': nunca se ven juntos. */
-    public $tipo = 'servicio';
+    /** 'servicio' o 'material': nunca se ven juntos. Lo fija la ruta (cada tipo tiene su pantalla), no se cambia desde el navegador. */
+    #[Locked]
+    public string $tipo = 'servicio';
 
     /** Por defecto solo se ven las activas; las archivadas se piden a propósito. */
     public $estado = 'activa';
 
     protected $queryString = [
         'search' => ['except' => ''],
-        'tipo' => ['except' => 'servicio'],
         'estado' => ['except' => 'activa'],
     ];
 
-    public function mount()
+    public function mount(string $tipo = 'servicio')
     {
         $this->authorize('SeguimientoOC/OC/Ver');
+
+        $this->tipo = $tipo === 'material' ? 'material' : 'servicio';
     }
 
     public function updatingSearch()
@@ -42,12 +45,6 @@ class Search extends Component
 
     public function updatingEstado()
     {
-        $this->resetPage();
-    }
-
-    public function cambiarTipo(string $tipo): void
-    {
-        $this->tipo = $tipo === 'material' ? 'material' : 'servicio';
         $this->resetPage();
     }
 

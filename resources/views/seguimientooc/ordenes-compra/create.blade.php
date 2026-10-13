@@ -1,7 +1,11 @@
+@php
+    // Se vuelve al listado desde el que se entró (el de servicios si no se sabe).
+    $listado = route($tipoInicial === 'material' ? 'seguimientooc.materiales.index' : 'seguimientooc.servicios.index');
+@endphp
 <x-app-layout>
     <x-page-header title="Cargar Orden de Compra">
         <x-slot:actions>
-            <a href="{{ route('seguimientooc.ordenes-compra.index') }}"
+            <a href="{{ $listado }}"
                class="px-3 py-1.5 bg-gray-500 hover:bg-gray-600 text-white text-sm rounded-md transition-colors">
                 Volver al Listado
             </a>
@@ -23,7 +27,7 @@
                 </div>
 
                 <div class="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 border-t border-gray-100 rounded-b-lg">
-                    <a href="{{ route('seguimientooc.ordenes-compra.index') }}"
+                    <a href="{{ $listado }}"
                        class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
                         Cancelar
                     </a>

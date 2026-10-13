@@ -1,7 +1,7 @@
-{{-- Campos de la ficha principal. Lo usan create y edit; $oc es null en el alta. --}}
+{{-- Campos de la ficha principal. Lo usan create y edit; $oc es null en el alta (ahí $tipoInicial trae el tipo del listado de origen). --}}
 @php
     $sedesElegidas = old('sedes', $oc ? $oc->ordenCompraSedes->pluck('sede_id')->all() : []);
-    $tipoElegido = old('tipo', $oc?->tipo);
+    $tipoElegido = old('tipo', $oc?->tipo ?? ($tipoInicial ?? null));
     $proveedorElegido = old('proveedor_id', $oc?->proveedor_id);
 
     $etiqueta = 'block text-sm font-medium text-gray-700 mb-1';

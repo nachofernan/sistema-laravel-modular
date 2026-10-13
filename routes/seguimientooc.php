@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('seguimientooc')->group(function () {
     Route::get('/', function () {
-        return redirect()->route('seguimientooc.ordenes-compra.index');
+        return redirect()->route('seguimientooc.servicios.index');
     })->name('seguimientooc');
 });
 
@@ -13,8 +13,12 @@ Route::prefix('seguimientooc')->name('seguimientooc.')->group(function () {
 
     Route::group(['middleware' => ['role:SeguimientoOC/Acceso', 'PasswordExpiryCheck']], function () {
 
+        // El listado es uno por tipo (nunca se ven juntos): el tipo sale de la ruta, no de un filtro.
+        Route::get('servicios', [OrdenCompraController::class, 'index'])->defaults('tipo', 'servicio')->name('servicios.index');
+        Route::get('materiales', [OrdenCompraController::class, 'index'])->defaults('tipo', 'material')->name('materiales.index');
+
         Route::resource('ordenes-compra', OrdenCompraController::class)
-            ->only(['index', 'create', 'store', 'show', 'edit', 'update'])
+            ->only(['create', 'store', 'show', 'edit', 'update'])
             ->parameters(['ordenes-compra' => 'ordenCompra'])
             ->names('ordenes-compra');
 
