@@ -1,0 +1,95 @@
+@php
+    $fecha = fn ($f) => $f?->format('d/m/Y');
+    $aCargoDeBaesa = $oc->entrega_a_cargo_de === 'baesa';
+    $diasDeTraslado = $oc->diasDeTraslado();
+    $campo = 'w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500';
+    $etiqueta = 'block text-sm font-medium text-gray-700 mb-1';
+@endphp
+<x-seguimientooc.tarjeta titulo="Entrega" :componente="$this->getId()" editable>
+    <x-slot:insignia>
+        @if ($oc->estado_evolutivo)
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">{{ \App\Models\SeguimientoOC\OrdenCompra::ESTADOS_EVOLUTIVOS[$oc->estado_evolutivo] ?? $oc->estado_evolutivo }}</span>
+        @else
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-dashed border-gray-300 text-gray-400">Sin estado</span>
+        @endif
+    </x-slot:insignia>
+
+    <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3">
+        <x-seguimientooc.dato etiqueta="Fecha de entrega (según OC)" :valor="$fecha($oc->fecha_entrega)" />
+        <x-seguimientooc.dato etiqueta="A cargo de" :valor="['proveedor' => 'Proveedor', 'baesa' => 'BAESA'][$oc->entrega_a_cargo_de] ?? null" />
+        <x-seguimientooc.dato etiqueta="Lugar de retiro" :valor="$oc->lugar_retiro" />
+        <x-seguimientooc.dato etiqueta="Peso y dimensiones" :valor="$oc->peso_dimensiones" />
+    </dl>
+
+    @if ($aCargoDeBaesa)
+        {{-- El tramo de BAESA: retira en el proveedor y entrega en la Central, que es el final del proceso. --}}
+        <div class="mt-4 pt-4 border-t border-gray-100">
+            <div class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-3">Traslado a cargo de BAESA</div>
+            <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3">
+                <x-seguimientooc.dato etiqueta="Traslado" :valor="\App\Models\SeguimientoOC\OrdenCompra::TRASLADOS_BAESA[$oc->traslado_baesa] ?? null" />
+                <x-seguimientooc.dato etiqueta="Fecha de retiro" :valor="$fecha($oc->fecha_retiro)" />
+                <x-seguimientooc.dato etiqueta="Entrega en Central" :valor="$fecha($oc->fecha_entrega_central)" />
+                <x-seguimientooc.dato etiqueta="Días de traslado" :valor="$diasDeTraslado === null ? null : $diasDeTraslado.($diasDeTraslado === 1 ? ' día' : ' días')" />
+            </dl>
+        </div>
+    @endif
+
+    @can('SeguimientoOC/OC/Editar')
+        <x-dialog-modal wire:model="open" maxWidth="lg">
+            <x-slot name="title">Editar entrega</x-slot>
+
+            <x-slot name="content">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <x-seguimientooc.campo-fecha modelo="fecha_entrega" label="Fecha de entrega (según OC)" />
+
+                    <div>
+                        <label for="estado_evolutivo" class="{{ $etiqueta }}">Estado evolutivo</label>
+                        <select id="estado_evolutivo" wire:model="estado_evolutivo" class="{{ $campo }}">
+                            <option value="">Sin estado</option>
+                            @foreach (\App\Models\SeguimientoOC\OrdenCompra::ESTADOS_EVOLUTIVOS as $clave => $nombre)
+                                <option value="{{ $clave }}">{{ $nombre }}</option>
+                            @endforeach
+                        </select>
+                        @error('estado_evolutivo') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label for="lugar_retiro" class="{{ $etiqueta }}">Lugar de retiro</label>
+                        <input type="text" id="lugar_retiro" wire:model="lugar_retiro" maxlength="255" class="{{ $campo }}">
+                        @error('lugar_retiro') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label for="peso_dimensiones" class="{{ $etiqueta }}">Peso y dimensiones</label>
+                        <input type="text" id="peso_dimensiones" wire:model="peso_dimensiones" maxlength="255" class="{{ $campo }}">
+                        @error('peso_dimensiones') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    @if ($aCargoDeBaesa)
+                        <div class="sm:col-span-2 pt-3 border-t border-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-500">Traslado a cargo de BAESA</div>
+
+                        <div class="sm:col-span-2">
+                            <label for="traslado_baesa" class="{{ $etiqueta }}">Traslado</label>
+                            <select id="traslado_baesa" wire:model="traslado_baesa" class="{{ $campo }}">
+                                <option value="">Sin definir</option>
+                                @foreach (\App\Models\SeguimientoOC\OrdenCompra::TRASLADOS_BAESA as $clave => $nombre)
+                                    <option value="{{ $clave }}">{{ $nombre }}</option>
+                                @endforeach
+                            </select>
+                            @error('traslado_baesa') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </div>
+
+                        <x-seguimientooc.campo-fecha modelo="fecha_retiro" label="Fecha de retiro" />
+                        <x-seguimientooc.campo-fecha modelo="fecha_entrega_central" label="Fecha de entrega en Central" />
+                    @else
+                        <p class="sm:col-span-2 text-xs text-gray-500">El traslado y las fechas de retiro y de entrega en Central aparecen cuando la entrega está a cargo de BAESA (se cambia en «Datos generales»).</p>
+                    @endif
+                </div>
+            </x-slot>
+
+            <x-slot name="footer">
+                <x-seguimientooc.pie-modal />
+            </x-slot>
+        </x-dialog-modal>
+    @endcan
+</x-seguimientooc.tarjeta>

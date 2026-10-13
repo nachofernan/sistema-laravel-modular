@@ -89,6 +89,7 @@
             @endunless
 
             @if ($esMaterial)
+                @livewire(\App\Livewire\SeguimientoOC\OrdenesCompra\Show\Entrega::class, ['oc' => $oc])
                 @livewire(\App\Livewire\SeguimientoOC\OrdenesCompra\Show\AnticipoFinanciero::class, ['oc' => $oc])
             @endif
 

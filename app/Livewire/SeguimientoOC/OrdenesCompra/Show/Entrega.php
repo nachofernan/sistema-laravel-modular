@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Livewire\SeguimientoOC\OrdenesCompra\Show;
+
+use App\Models\SeguimientoOC\OrdenCompra;
+use Illuminate\Validation\Rule;
+use Livewire\Component;
+
+/**
+ * Tarjeta "Entrega" del detalle de una OC de materiales, con su modal: fecha de entrega, estado evolutivo, lugar de
+ * retiro y peso y dimensiones; si la entrega está a cargo de BAESA, además el traslado y sus dos fechas.
+ * Quién entrega (proveedor o BAESA) es de la ficha principal y se edita en /edit.
+ */
+class Entrega extends Component
+{
+    use EditaOrdenCompra;
+
+    private const CAMPOS = ['fecha_entrega', 'estado_evolutivo', 'lugar_retiro', 'peso_dimensiones'];
+
+    /** Solo se muestran y se guardan cuando la entrega está a cargo de BAESA. */
+    private const CAMPOS_BAESA = ['traslado_baesa', 'fecha_retiro', 'fecha_entrega_central'];
+
+    private const FECHAS = ['fecha_entrega', 'fecha_retiro', 'fecha_entrega_central'];
+
+    public ?string $fecha_entrega = null;
+
+    public ?string $estado_evolutivo = null;
+
+    public ?string $lugar_retiro = null;
+
+    public ?string $peso_dimensiones = null;
+
+    public ?string $traslado_baesa = null;
+
+    public ?string $fecha_retiro = null;
+
+    public ?string $fecha_entrega_central = null;
+
+    protected array $messages = [
+        'fecha_entrega.date' => 'La fecha de entrega no es válida.',
+        'fecha_retiro.date' => 'La fecha de retiro no es válida.',
+        'fecha_entrega_central.date' => 'La fecha de entrega en Central no es válida.',
+        'estado_evolutivo.in' => 'El estado elegido no es válido.',
+        'traslado_baesa.in' => 'El traslado elegido no es válido.',
+        'lugar_retiro.max' => 'El lugar de retiro no puede superar los 255 caracteres.',
+        'peso_dimensiones.max' => 'El peso y dimensiones no puede superar los 255 caracteres.',
+    ];
+
+    public function editar(): void
+    {
+        $this->resetErrorBag();
+
+        foreach ([...self::CAMPOS, ...self::CAMPOS_BAESA] as $campo) {
+            $this->$campo = in_array($campo, self::FECHAS, true)
+                ? $this->aFechaDeInput($this->oc->$campo)
+                : $this->oc->$campo;
+        }
+
+        $this->open = true;
+    }
+
+    /**
+     * Guarda los datos de la entrega. Los de BAESA solo se tocan si la entrega está a su cargo: si no, quedan como estaban.
+     * Cubierto por: el_modal_de_entrega_guarda_y_deja_el_cambio_en_el_historial y
+     * el_modal_de_entrega_no_toca_los_datos_de_baesa_si_entrega_el_proveedor.
+     */
+    public function guardar(): void
+    {
+        $this->exigirEdicion();
+
+        $this->validate([
+            'fecha_entrega' => ['nullable', 'date'],
+            'estado_evolutivo' => ['nullable', Rule::in(array_keys(OrdenCompra::ESTADOS_EVOLUTIVOS))],
+            'lugar_retiro' => ['nullable', 'string', 'max:255'],
+            'peso_dimensiones' => ['nullable', 'string', 'max:255'],
+            'traslado_baesa' => ['nullable', Rule::in(array_keys(OrdenCompra::TRASLADOS_BAESA))],
+            'fecha_retiro' => ['nullable', 'date'],
+            'fecha_entrega_central' => ['nullable', 'date'],
+        ]);
+
+        $campos = $this->oc->entrega_a_cargo_de === 'baesa' ? [...self::CAMPOS, ...self::CAMPOS_BAESA] : self::CAMPOS;
+
+        $this->oc->update(collect($campos)->mapWithKeys(fn ($campo) => [$campo => $this->$campo ?: null])->all());
+
+        $this->cerrarYAvisar();
+    }
+
+    public function render()
+    {
+        return view('livewire.seguimientooc.ordenes-compra.show.entrega');
+    }
+}
