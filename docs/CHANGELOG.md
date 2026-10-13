@@ -17,6 +17,12 @@ peso y dimensiones y, si entrega BAESA, traslado y fechas de retiro y de entrega
 La póliza de anticipo pasa a ser «anticipo financiero» (sí/no + fecha de pago). El panel de materiales se ordena por urgencia.
 Ver `docs/updates/2026-10-13_materiales-seguimiento-oc.md` y `docs/DECISIONES.md` (2026-10-13).
 
+### Seguimiento de OC — servicios y materiales como dos pantallas, y filtros en el panel
+El sidebar pasa de enlace directo a dos subsecciones (`config/sidebar.php`); cada tipo tiene su listado con URL propia
+(`seguimientooc.servicios.index` / `seguimientooc.materiales.index`, desaparece `seguimientooc.ordenes-compra.index`) y «Volver al
+Listado» respeta el tipo. El panel suma filtros: rango de fechas, sede, estado evolutivo (materiales) y OK pendiente (servicios).
+La vista del panel se partió en un parcial por tipo. La tabla sigue siendo una sola.
+
 ## 2026-10-08
 
 ### Seguimiento de OC — rediseño visual del panel, el detalle y el formulario

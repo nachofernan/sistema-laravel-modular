@@ -57,3 +57,36 @@ de pago, días de traslado) y `PanelTest` (columnas, orden y resumen de material
 ## Pendiente de confirmar con Producción
 
 - Si la alerta tiene que apagarse en algún estado evolutivo además de «Se dio de baja» (hoy dura hasta archivar).
+
+---
+
+# Segunda tanda del día: dos pantallas y filtros
+
+**Decisión:** `docs/DECISIONES.md` (2026-10-13, segunda entrada).
+
+## Servicios y materiales como dos pantallas
+
+- `routes/seguimientooc.php`: `seguimientooc.servicios.index` y `seguimientooc.materiales.index` (mismo `index(string $tipo)`, el tipo va
+  como `defaults`). Se quitó `index` del `Route::resource`: **`seguimientooc.ordenes-compra.index` ya no existe**. `/seguimientooc` redirige a servicios.
+- `config/sidebar.php`: `seguimientooc` pasa de `link` a `dropdown` con Servicios y Materiales. No se tocó `SidebarService` ni el Blade del sidebar.
+- `OrdenCompraController`: `create` acepta `?tipo=`; `store` redirige al listado del tipo; `show`, `edit` y `create` anotan el tipo en el
+  request (`marcarTipoEnElSidebar`) para que el sidebar marque la subsección.
+- `OrdenCompra::rutaDelListado()`; «Volver al Listado» del detalle y del alta lo respetan.
+- `Index\Search`: `tipo` por `mount()` y `#[Locked]`; se eliminó `cambiarTipo()`. Las pestañas son links.
+
+## Vista del panel partida
+
+`index/search.blade.php` + `_tarjeta-servicio.blade.php` + `_tarjeta-material.blade.php` + `_filtros.blade.php`. Sin cambio de comportamiento.
+
+## Filtros
+
+Rango desde/hasta (inicio de obra o fecha de entrega), sede, estado evolutivo (materiales) y OK pendiente de un área (servicios).
+Viajan en la URL; lo inválido se ignora. «Limpiar filtros» aparece cuando hay alguno puesto.
+
+## Tests
+
+`PanelTest` (rutas por tipo, tipo bloqueado, sidebar y «Volver al Listado», los cinco de filtros), `ListadoTest` y `AltaTest` (rutas nuevas,
+alta desde materiales). Módulo completo: 143 tests en verde.
+
+Suite completa (checkpoint por `config/sidebar.php`): 323 pasan y 3 fallan, los tres en `tests/Feature/Concursos/ConcursoControllerTest.php`
+porque la tabla `oferta_documentos` no existe en `plataforma_dev`. Es ajeno a este cambio y queda sin tocar.

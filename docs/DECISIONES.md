@@ -464,3 +464,28 @@ parte depende de la propia empresa y tiene que seguir a la vista hasta que algui
 **Se descartó:** `ENUM` de MySQL (las listas las define Producción y van a cambiar: cada cambio sería una migración) y `enum` de PHP (no hay
 ninguno en el proyecto); calcular el estado evolutivo por fechas; que «Se dio de baja» archive sola la OC; apagar la alerta al cargar la
 entrega en Central.
+
+## 2026-10-13 — Seguimiento de OC: una sola tabla, dos pantallas (servicios y materiales) y filtros en el panel
+
+**Decisión:**
+
+- **La tabla `ordenes_compra` no se divide.** Servicios y materiales siguen en una sola tabla, con las columnas del otro tipo vacías.
+- **Lo que se separa es la navegación:** cada tipo tiene su listado con URL propia (`seguimientooc/servicios`, `seguimientooc/materiales`)
+  y el sidebar pasa de enlace directo a un desplegable con las dos subsecciones. Reemplaza al toggle interno del panel (2026-10-07).
+  El tipo sale de la ruta; en el componente Livewire es una propiedad bloqueada.
+- **«Volver al Listado» y el redirect del alta van al listado del tipo de la OC** (`OrdenCompra::rutaDelListado()`).
+- **Fuera de los listados, el sidebar marca la subsección por el tipo de la OC**, que el controlador anota en el request. Así no hubo que
+  tocar `SidebarService` ni el Blade del sidebar: solo cambió la entrada `seguimientooc` de `config/sidebar.php`.
+- **Filtros del panel:** rango desde/hasta sobre la fecha del semáforo de cada tipo, sede, estado evolutivo (materiales) y «OK pendiente
+  de…» (servicios). Quedan en la URL. Los contadores de alerta y las cantidades de las pestañas no cambian con los filtros.
+- **La vista del panel se partió** en un parcial por tipo y uno de filtros.
+
+**Motivo:** Volviendo del detalle de un material se caía siempre en servicios. Y lo compartido entre los dos tipos (historial, mensajes,
+sedes, PDF, visibilidad por área, archivar) es lo más caro de duplicar; como ningún dato es obligatorio, una tabla por tipo no permitiría
+exigir nada que hoy no se pueda. El costo real estaba en la vista, llena de condicionales por tipo.
+
+**Se descartó:** Una tabla base más una de detalle por tipo, y dos tablas totalmente separadas. Filtrar por nivel de alerta (sigue
+descartado desde el 2026-10-08). Atajos de «próximos N días» (alcanza con el rango). Que los filtros recalculen los contadores.
+
+**Para revisar:** si materiales suma algo 1:N (entregas parciales, ítems), eso es una tabla nueva colgando de la OC. Y dividir la tabla
+es barato solo hasta el PR a `main`: después implica migrar datos reales.

@@ -79,6 +79,8 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 - [x] **Migraciones consolidadas** (hecho): una por tabla (`ordenes_compra`, `orden_compra_sede`, `orden_compra_historial`, `orden_compra_mensajes`); las tres `add_*` (contacto y legajo, «se necesita», estado) se plegaron en la de `ordenes_compra`. El esquema resultante se comparó contra `seguimientooc_dev` en una base descartable: idéntico. No se borró ninguna tabla de dev; solo se quitaron de su tabla `migrations` las tres filas de los archivos eliminados.
 - [x] **Seguimiento de la entrega en materiales (2026-10-13)** (hecho; detalle en la sección «Materiales» de abajo): fecha de entrega con
       semáforo, estado evolutivo, lugar de retiro, peso y dimensiones, traslado de BAESA con sus fechas y anticipo financiero con fecha de pago.
+- [x] **Servicios y materiales como dos pantallas + filtros (2026-10-13)** (hecho; sección «Dos pantallas y filtros» de abajo): el sidebar
+      tiene dos subsecciones, cada tipo su listado con URL propia, «Volver al Listado» respeta el tipo y el panel suma filtros.
 - [ ] El PR a `main` va recién cuando Producción apruebe el módulo.
 - [ ] Test del flujo principal, docs, PR a `main`.
 
@@ -138,6 +140,30 @@ Pedido de Producción. La decisión está en `docs/DECISIONES.md` (2026-10-13) y
 Se edita en el detalle: tarjeta **Entrega** (`Show\Entrega`) y tarjeta **Anticipo financiero** (`Show\AnticipoFinanciero`). El panel de
 materiales se ordena por urgencia (`scopeOrdenadasPorUrgenciaDeEntrega`) y muestra fecha de entrega, estado, quién entrega y anticipo.
 
+## Dos pantallas y filtros (2026-10-13)
+
+Reemplaza al toggle Servicios / Materiales del 2026-10-07. La decisión está en `docs/DECISIONES.md` (2026-10-13, segunda entrada).
+
+- **Una sola tabla `ordenes_compra`** para los dos tipos (se evaluó dividirla y se descartó). Lo que se separa es la navegación y la vista.
+- **Rutas:** `seguimientooc/servicios` (`seguimientooc.servicios.index`) y `seguimientooc/materiales` (`seguimientooc.materiales.index`), las
+  dos al mismo `OrdenCompraController::index(string $tipo)`. La ruta `seguimientooc.ordenes-compra.index` **ya no existe**; `/seguimientooc`
+  redirige a servicios. El resto (`create`, `store`, `show`, `edit`, `update`, archivos, archivar) sigue bajo `ordenes-compra`.
+- **Sidebar** (`config/sidebar.php`): `seguimientooc` es un `dropdown` con Servicios y Materiales. En el detalle, la edición y el alta la
+  subsección se marca según el tipo de la OC, que el controlador deja en el request (`marcarTipoEnElSidebar`) y lee el `active_when`.
+- **Volver al listado:** `OrdenCompra::rutaDelListado()` da el listado del tipo de la OC (lo usan el detalle y el redirect del alta).
+  «+ Nueva OC» lleva `?tipo=`, así el alta ya trae el tipo elegido y vuelve al listado de origen.
+- **Panel** (`Index\Search`): el tipo llega por `mount()` y está bloqueado (`#[Locked]`); las pestañas con las cantidades son links a las
+  dos pantallas. La vista se partió: `search.blade.php` (barra, contadores, grupos y cabecera de la tarjeta), `_tarjeta-servicio`,
+  `_tarjeta-material` y `_filtros`.
+- **Filtros** (quedan en la URL, se puede compartir el link):
+  - **Rango desde / hasta** sobre la fecha del semáforo: inicio de obra en servicios, fecha de entrega en materiales. Con rango puesto,
+    las OC sin esa fecha no salen.
+  - **Sede**, en los dos.
+  - **Estado** (evolutivo), solo en materiales.
+  - **OK pendiente de…**, solo en servicios: las OC que necesitan el OK de esa área y todavía no lo tienen.
+  - Un valor inválido en la URL se ignora (el área del OK arma un nombre de columna: se valida contra `OrdenCompra::AREAS_OK`).
+  - Los contadores de alerta y las cantidades de las pestañas **no** cambian con los filtros (igual que con la búsqueda).
+
 ## Formulario de carga (requisitos)
 
 - **Alta con lo básico**, igual para servicios y materiales: el formulario **no** cambia según el tipo.
@@ -189,7 +215,7 @@ El detalle de la decisión está en `docs/DECISIONES.md` (2026-10-08) y el de lo
 
 | Pantalla | Cómo se arma |
 |----------|--------------|
-| Panel (`index`) | `Index\Search`: barra única (tipo con cantidades, búsqueda, activas/archivadas), contadores de alerta y una tarjeta por OC agrupadas por urgencia. |
+| Panel (`index`, uno por tipo) | `Index\Search`: barra única (tipo con cantidades, búsqueda, activas/archivadas), fila de filtros, contadores de alerta y una tarjeta por OC agrupadas por urgencia. |
 | Detalle (`show`) | Dos columnas: ficha, PDF e historial a la izquierda; a la derecha, en servicios, OK de las áreas (con el aviso de alerta), fechas y pólizas; en materiales, entrega y anticipo financiero; y los mensajes. |
 | Alta y edición | `_formulario` por secciones; el proveedor se elige con `Formulario\BuscadorProveedor`. |
 
