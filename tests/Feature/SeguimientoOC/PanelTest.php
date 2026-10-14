@@ -181,16 +181,14 @@ test('la pestaña de materiales tiene sus propias columnas', function () {
     $this->actingAs(usuarioDelPanel($area));
 
     Livewire::test(Search::class, ['tipo' => 'material'])
-        ->assertSee('Fecha de entrega')
+        ->assertSee('Logística')
         ->assertSee('Vence en 40 días')
         ->assertSee('Pendiente retiro proveedor')
-        ->assertSee('Entrega a cargo de')
         ->assertSee('BAESA')
         ->assertSee('Gestión local')
-        ->assertSee('Anticipo financiero')
-        ->assertSee('Pendiente de pago')
-        ->assertSee('Retiro 01/09/2026')
-        ->assertSee('Entrega Central 04/09/2026')
+        ->assertSee('Anticipo pendiente de pago')
+        ->assertSee('Retiro 01/09')
+        ->assertSee('Central 04/09')
         ->assertSee('3 días')
         ->assertDontSee('Inicio de obra')
         ->assertDontSee('OK de las áreas');

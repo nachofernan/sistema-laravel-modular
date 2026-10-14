@@ -1,4 +1,5 @@
-{{-- Lo propio de una OC de servicios en el panel. Lo incluye search.blade.php, de donde vienen $oc, $alerta, $abreviaturas y los colores. --}}
+{{-- Lo propio de una OC de servicios en el panel. Lo incluye search.blade.php, de donde vienen $oc, $alerta, $nombresSedes, $abreviaturas y los colores.
+     Los rótulos de escritorio están en el encabezado de columnas de search.blade.php; acá solo los de mobile (lg:hidden). --}}
 @php
     $dias = $oc->fecha_inicio_obra
         ? (int) now()->startOfDay()->diffInDays($oc->fecha_inicio_obra->copy()->startOfDay(), false)
@@ -17,8 +18,8 @@
 @endphp
 
 {{-- Cuándo: el inicio de obra es lo que dispara la alerta --}}
-<div class="lg:col-span-3">
-    <div class="text-xs text-gray-500">Inicio de obra</div>
+<div class="lg:col-span-2">
+    <div class="text-xs text-gray-500 lg:hidden">Inicio de obra</div>
     <div class="text-sm font-semibold {{ $colorCuando[$alerta] ?? ($dias === null ? 'text-gray-400' : 'text-gray-900') }}">{{ $cuando }}</div>
     <div class="text-xs text-gray-500">
         {{ $oc->fecha_inicio_obra?->format('d/m/Y') ?? '—' }}
@@ -28,10 +29,19 @@
     </div>
 </div>
 
+<div class="lg:col-span-3 min-w-0">
+    <div class="text-xs text-gray-500 lg:hidden">Sede</div>
+    @forelse ($nombresSedes as $nombreSede)
+        <div class="text-sm text-gray-700 truncate">{{ $nombreSede }}</div>
+    @empty
+        <div class="text-sm text-gray-300">—</div>
+    @endforelse
+</div>
+
 {{-- Los cinco OK, siempre en la misma posición para poder leerlos en columna --}}
-<div class="lg:col-span-5">
-    <div class="text-xs text-gray-500 mb-1">OK de las áreas · {{ $dados }}/{{ $requeridos }}</div>
-    <div class="flex flex-wrap gap-1">
+<div class="lg:col-span-4">
+    <div class="text-xs text-gray-500 mb-1 lg:hidden">OK de las áreas</div>
+    <div class="flex flex-wrap items-center gap-1">
         @foreach ($abreviaturas as $clave => $abreviatura)
             @php
                 $fecha = $oc->{"fecha_ok_$clave"};
@@ -46,5 +56,6 @@
                       title="{{ $fecha ? 'OK '.$abreviatura.': '.$fecha->format('d/m/Y') : 'Pendiente '.$abreviatura }}">{{ $fecha ? '✓ ' : '' }}{{ $abreviatura }}</span>
             @endif
         @endforeach
+        <span class="ml-1 text-xs text-gray-500" title="OK dados sobre los que se necesitan">{{ $dados }}/{{ $requeridos }}</span>
     </div>
 </div>

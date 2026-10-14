@@ -6,23 +6,26 @@
     $colorCuando = ['rojo' => 'text-red-600', 'amarillo' => 'text-yellow-600'];
     $nombreTipo = $esServicio ? 'servicios' : 'materiales';
 
-    // Los grupos del panel: el listado ya viene ordenado así, acá solo se le pone el título a cada tramo.
+    // Qué significa cada nivel de alerta, para los contadores del resumen.
     // En servicios la alerta es el inicio de obra contra los OK; en materiales, la fecha de entrega.
-    $grupos = $esServicio
+    $detalleAlerta = $esServicio
         ? [
-            'rojo' => ['Urgentes', 'Empiezan en '.\App\Models\SeguimientoOC\OrdenCompra::ALERTA_ROJO_DIAS.' días o menos (o ya empezaron) y les falta algún OK', 'bg-red-600'],
-            'amarillo' => ['Próximas', 'Empiezan en '.\App\Models\SeguimientoOC\OrdenCompra::ALERTA_AMARILLO_DIAS.' días o menos y les falta algún OK', 'bg-yellow-400'],
-            'sin-alerta' => ['Sin alerta', null, 'bg-gray-300'],
+            'rojo' => 'Empiezan en '.\App\Models\SeguimientoOC\OrdenCompra::ALERTA_ROJO_DIAS.' días o menos (o ya empezaron) y les falta algún OK',
+            'amarillo' => 'Empiezan en '.\App\Models\SeguimientoOC\OrdenCompra::ALERTA_AMARILLO_DIAS.' días o menos y les falta algún OK',
+            'sin-alerta' => 'Tienen todos los OK, todavía falta para el inicio o no tienen fecha',
         ]
         : [
-            'rojo' => ['Urgentes', 'La entrega vence en '.\App\Models\SeguimientoOC\OrdenCompra::ALERTA_ENTREGA_ROJO_DIAS.' días o menos (o ya venció)', 'bg-red-600'],
-            'amarillo' => ['Próximas', 'La entrega vence en '.\App\Models\SeguimientoOC\OrdenCompra::ALERTA_ENTREGA_AMARILLO_DIAS.' días o menos', 'bg-yellow-400'],
-            'sin-alerta' => ['Sin alerta', null, 'bg-gray-300'],
+            'rojo' => 'La entrega vence en '.\App\Models\SeguimientoOC\OrdenCompra::ALERTA_ENTREGA_ROJO_DIAS.' días o menos (o ya venció)',
+            'amarillo' => 'La entrega vence en '.\App\Models\SeguimientoOC\OrdenCompra::ALERTA_ENTREGA_AMARILLO_DIAS.' días o menos',
+            'sin-alerta' => 'Todavía falta para la entrega, no tienen fecha o se dieron de baja',
         ];
-    $detalleSinAlerta = $esServicio
-        ? 'Tienen todos los OK, todavía falta para el inicio o no tienen fecha'
-        : 'Todavía falta para la entrega, no tienen fecha o se dieron de baja';
     $grupoAnterior = null;
+
+    // Las columnas de la tarjeta (span en la grilla de 12). Los rótulos van una sola vez arriba de la lista.
+    $columnas = $esServicio
+        ? ['OC / Proveedor' => 3, 'Inicio de obra' => 2, 'Sede' => 3, 'OK de las áreas' => 4]
+        : ['OC / Proveedor' => 3, 'Entrega' => 2, 'Estado' => 3, 'Logística' => 3, 'Anticipo' => 1];
+    $span = [1 => 'lg:col-span-1', 2 => 'lg:col-span-2', 3 => 'lg:col-span-3', 4 => 'lg:col-span-4', 5 => 'lg:col-span-5'];
 
     $pestana = fn (bool $activa) => 'px-4 py-1.5 text-sm font-medium rounded-md transition-colors '
         .($activa ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900');
@@ -54,9 +57,9 @@
         {{-- Resumen de alertas (solo activas, del tipo que se está viendo): cuenta todas las del usuario, no solo la página --}}
         @php
             $tarjetas = [
-                ['en rojo', 'En rojo', $resumen['rojo'], 'bg-red-600', 'text-red-600', $grupos['rojo'][1]],
-                ['en amarillo', 'En amarillo', $resumen['amarillo'], 'bg-yellow-400', 'text-yellow-600', $grupos['amarillo'][1]],
-                ['sin alerta', 'Sin alerta', max(0, $total - $resumen['rojo'] - $resumen['amarillo']), 'bg-gray-300', 'text-gray-700', $detalleSinAlerta],
+                ['en rojo', 'En rojo', $resumen['rojo'], 'bg-red-600', 'text-red-600', $detalleAlerta['rojo']],
+                ['en amarillo', 'En amarillo', $resumen['amarillo'], 'bg-yellow-400', 'text-yellow-600', $detalleAlerta['amarillo']],
+                ['sin alerta', 'Sin alerta', max(0, $total - $resumen['rojo'] - $resumen['amarillo']), 'bg-gray-300', 'text-gray-700', $detalleAlerta['sin-alerta']],
             ];
         @endphp
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
@@ -77,6 +80,12 @@
     {{-- Resultados: una tarjeta por OC --}}
     <div wire:loading.class="opacity-50" class="transition-opacity">
         @if ($ordenes->count() > 0)
+            {{-- Los rótulos van una sola vez arriba, alineados con la grilla de las tarjetas (en mobile cada dato lleva el suyo). --}}
+            <div class="hidden lg:grid lg:grid-cols-12 gap-x-6 px-5 pb-1 border-l-4 border-transparent text-xs font-medium uppercase tracking-wide text-gray-500">
+                @foreach ($columnas as $rotulo => $ancho)
+                    <div class="{{ $span[$ancho] }}">{{ $rotulo }}</div>
+                @endforeach
+            </div>
             <div class="space-y-2">
                 @foreach ($ordenes as $oc)
                     @php
@@ -86,21 +95,18 @@
                     @endphp
 
                     @if ($resumen && $grupo !== $grupoAnterior)
+                        {{-- Los grupos de urgencia (el listado ya viene ordenado así) no llevan título: la franja de color los distingue, alcanza con separarlos. --}}
+                        @if ($grupoAnterior !== null)
+                            <div class="pt-4" aria-hidden="true"></div>
+                        @endif
                         @php $grupoAnterior = $grupo; @endphp
-                        <div class="flex items-center gap-2 pt-4 first:pt-0 pb-1">
-                            <span class="h-2.5 w-2.5 rounded-full {{ $grupos[$grupo][2] }}"></span>
-                            <h3 class="text-sm font-semibold text-gray-900">{{ $grupos[$grupo][0] }}</h3>
-                            @if ($grupos[$grupo][1])
-                                <span class="text-xs text-gray-500">{{ $grupos[$grupo][1] }}</span>
-                            @endif
-                        </div>
                     @endif
 
                     <a href="{{ route('seguimientooc.ordenes-compra.show', $oc->id) }}" wire:key="oc-{{ $oc->id }}"
                        class="block bg-white rounded-lg border border-gray-200 border-l-4 {{ $franja[$alerta] ?? 'border-l-gray-200' }} shadow-sm hover:shadow-md transition-shadow">
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-x-6 gap-y-3 items-center px-5 py-4">
-                            {{-- Quién es: número, legajo, proveedor y sedes --}}
-                            <div class="{{ $esServicio ? 'lg:col-span-4' : 'lg:col-span-3' }} min-w-0">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-x-6 gap-y-3 items-start px-5 py-3">
+                            {{-- Quién es: número, legajo, proveedor y contacto (las sedes van en la columna de cada tipo) --}}
+                            <div class="{{ $span[$columnas['OC / Proveedor']] }} min-w-0">
                                 <div class="flex items-baseline gap-2">
                                     <span class="text-base font-semibold text-gray-900">{{ $oc->numero_oc ?? 'Sin número' }}</span>
                                     @if ($oc->legajo_electronico)
@@ -110,21 +116,6 @@
                                 <div class="text-sm text-gray-700 truncate">{{ $proveedores[$oc->proveedor_id]->razonsocial ?? 'Sin proveedor' }}</div>
                                 @if ($oc->proveedor_contacto_email)
                                     <div class="text-xs text-gray-500 truncate">{{ $oc->proveedor_contacto_email }}</div>
-                                @endif
-                                {{-- En materiales, si hay lugar de retiro se muestra el recorrido: de dónde sale → a qué sede va. --}}
-                                @php $retiro = $esServicio ? null : $oc->lugar_retiro; @endphp
-                                @if ($nombresSedes->isNotEmpty() || filled($retiro))
-                                    <div class="mt-1.5 flex flex-wrap items-center gap-1">
-                                        @if (filled($retiro))
-                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs border border-gray-200 text-gray-600" title="Lugar de retiro">{{ $retiro }}</span>
-                                            @if ($nombresSedes->isNotEmpty())
-                                                <span class="text-xs text-gray-400">→</span>
-                                            @endif
-                                        @endif
-                                        @foreach ($nombresSedes as $nombreSede)
-                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs bg-gray-100 text-gray-600">{{ $nombreSede }}</span>
-                                        @endforeach
-                                    </div>
                                 @endif
                             </div>
 

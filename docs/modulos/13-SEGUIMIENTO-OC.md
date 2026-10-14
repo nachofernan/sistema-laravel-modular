@@ -207,6 +207,15 @@ Pedido de Producción. La decisión está en `docs/DECISIONES.md` (2026-10-13, c
 - **Se eliminó «Solicitar OK por mail»** (botón, modal, `App\Mail\SeguimientoOC\SolicitudOk` y su vista). El módulo vuelve a no mandar
   ningún correo.
 
+## Exportador Excel de materiales (2026-10-14)
+
+Botón «Exportar reporte» en el listado de materiales (solo ahí, con `SeguimientoOC/OC/Ver`). Un modal (Alpine, es un GET) elige el período:
+últimos 3 o 6 meses, último año, un año calendario o todo, siempre sobre `fecha_oc_suscripta` (las OC sin esa fecha solo salen en «Todo»).
+Ruta `seguimientooc.materiales.exportar` → `OrdenCompraController::exportarMateriales` → `App\Exports\SeguimientoOC\MaterialesExport`.
+Incluye activas y archivadas, solo las visibles para el usuario. Columnas: Central (sedes), N° OC, proveedor, fecha de suscripción, SERV/MAT,
+cond. de entrega, fecha de retiro, fecha de entrega en Central y tiempo de gestión (= `diasDeTraslado`). Retiro y entrega en Central se
+pintan amarillo si entrega BAESA y negro si entrega el proveedor. La cabecera con logo y títulos queda pendiente. Cubierto por `ExportMaterialesTest`.
+
 ## Formulario de carga (requisitos)
 
 - **Alta con lo básico**, igual para servicios y materiales: el formulario **no** cambia según el tipo.

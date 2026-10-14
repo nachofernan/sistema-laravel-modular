@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers\SeguimientoOC;
 
+use App\Exports\SeguimientoOC\MaterialesExport;
 use App\Http\Controllers\Controller;
 use App\Models\Proveedores\Proveedor;
 use App\Models\SeguimientoOC\OrdenCompra;
 use App\Models\Usuarios\Sede;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class OrdenCompraController extends Controller
@@ -19,7 +22,7 @@ class OrdenCompraController extends Controller
     {
         return [
             'auth',
-            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show', 'archivo', 'okArchivo', 'adjunto']),
+            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show', 'archivo', 'okArchivo', 'adjunto', 'exportarMateriales']),
             new Middleware('permission:SeguimientoOC/OC/Crear', only: ['create', 'store']),
             new Middleware('permission:SeguimientoOC/OC/Editar', only: ['edit', 'update', 'archivar', 'reactivar']),
         ];
@@ -29,9 +32,47 @@ class OrdenCompraController extends Controller
      * Listado de órdenes de compra de un tipo (servicio o material; lo fija la ruta). La búsqueda y los filtros los
      * resuelve el componente Livewire. Cubierto por: cada_listado_muestra_solo_las_oc_de_su_tipo.
      */
-    public function index(string $tipo): View
+    public function index(Request $request, string $tipo): View
     {
-        return view('seguimientooc.ordenes-compra.index', ['tipo' => $tipo]);
+        // Años con OC de materiales para el modal de «Exportar reporte» (siempre se ofrece el año en curso).
+        $anios = $tipo === 'material'
+            ? OrdenCompra::visiblesPara($request->user())
+                ->where('tipo', 'material')
+                ->whereNotNull('fecha_oc_suscripta')
+                ->selectRaw('YEAR(fecha_oc_suscripta) as anio')
+                ->pluck('anio')
+                ->push(now()->year)
+                ->unique()
+                ->sortDesc()
+                ->values()
+            : collect();
+
+        return view('seguimientooc.ordenes-compra.index', ['tipo' => $tipo, 'anios' => $anios]);
+    }
+
+    /**
+     * Descarga el reporte Excel de materiales según el período elegido en el modal (sobre la fecha de suscripción).
+     * Solo incluye OC visibles para el usuario. Cubierto por: ExportMaterialesTest.
+     */
+    public function exportarMateriales(Request $request): BinaryFileResponse
+    {
+        $datos = $request->validate([
+            'periodo' => 'required|in:3m,6m,1a,anio,todo',
+            'anio' => 'required_if:periodo,anio|nullable|integer|min:2000|max:'.now()->year,
+        ]);
+
+        [$desde, $hasta] = match ($datos['periodo']) {
+            '3m' => [now()->subMonths(3)->startOfDay(), null],
+            '6m' => [now()->subMonths(6)->startOfDay(), null],
+            '1a' => [now()->subYear()->startOfDay(), null],
+            'anio' => [Carbon::create($datos['anio'])->startOfYear(), Carbon::create($datos['anio'])->endOfYear()],
+            'todo' => [null, null],
+        };
+
+        return Excel::download(
+            new MaterialesExport($request->user(), $desde, $hasta),
+            'seguimiento-oc-materiales-'.now()->format('Y-m-d').'.xlsx'
+        );
     }
 
     /**

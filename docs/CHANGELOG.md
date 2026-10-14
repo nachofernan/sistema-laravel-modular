@@ -9,6 +9,12 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-10-14
+
+### Seguimiento de OC — exportador Excel de materiales
+Botón «Exportar reporte» en el listado de materiales: un modal elige el período (3 meses, 6 meses, último año, un año o todo; sobre la fecha de
+suscripción) y descarga un .xlsx con las OC de materiales visibles, activas y archivadas. Ver `docs/updates/2026-10-14_exportador-materiales-seguimiento-oc.md`.
+
 ## 2026-10-13
 
 ### Seguimiento de OC — seguimiento de la entrega en materiales

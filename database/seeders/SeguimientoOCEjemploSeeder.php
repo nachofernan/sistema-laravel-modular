@@ -9,6 +9,7 @@ use App\Models\Usuarios\Area;
 use App\Models\Usuarios\Sede;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 /**
  * Datos de EJEMPLO para ver el módulo Seguimiento de OC con contenido (no son datos reales).
@@ -16,28 +17,75 @@ use Illuminate\Database\Seeder;
  *
  * Uso: php artisan db:seed --class=SeguimientoOCEjemploSeeder
  *
- * Carga dos juegos completos: uno en el área del usuario 156 y otro en el área de los usuarios 441 y 289
+ * Carga dos juegos completos: uno en el área del usuario 156 y otro en el área de los usuarios 441, 289 y 440
  * (repartido entre ellos como creadores). Se pueden volver a generar: antes de crear, borra las que este seeder creó antes.
+ *
+ * Los textos escritos a mano (lugares, pesos, teléfonos, mails, horarios) siguen el estilo argentino.
  */
 class SeguimientoOCEjemploSeeder extends Seeder
 {
     /** Usuario propio (desarrollo) y usuarios que van a revisar la propuesta (comparten área). */
     private const USUARIO_PROPIO = 156;
 
-    private const USUARIOS_REVISORES = [441, 289];
+    private const USUARIOS_REVISORES = [441, 289, 440];
 
     /** Prefijo de las observaciones de ejemplo: así se reconocen para borrarlas antes de volver a generar. */
     private const MARCA = '[Ejemplo] ';
 
-    private const DESCRIPCIONES = [
+    private const DESCRIPCIONES_SERVICIO = [
         'Mantenimiento preventivo de turbinas',
-        'Provisión de repuestos para bombas de circulación',
         'Servicio de limpieza de condensadores',
         'Reparación de tableros eléctricos de la sala de control',
         'Calibración de instrumentos de medición',
         'Pintura y señalización del sector de calderas',
-        'Provisión de insumos de laboratorio',
         'Inspección de grúas puente',
+        'Balanceo dinámico de rotores',
+        'Ensayos no destructivos en tuberías de vapor',
+        'Obra civil: reparación de la cámara de bombas',
+        'Mantenimiento de transformadores de potencia',
+        'Limpieza hidrodinámica de intercambiadores',
+        'Servicio de aislación térmica en líneas de vapor',
+        'Readecuación del sistema contra incendios',
+        'Mantenimiento de la playa de maniobras de 132 kV',
+    ];
+
+    private const DESCRIPCIONES_MATERIAL = [
+        'Provisión de repuestos para bombas de circulación',
+        'Provisión de insumos de laboratorio',
+        'Cojinetes y juntas para turbogrupo',
+        'Aceite dieléctrico para transformadores (tambores de 200 l)',
+        'Válvulas esclusa y de retención de acero forjado',
+        'Cable de potencia de 13,2 kV',
+        'Filtros de aire y de aceite para turbinas',
+        'Elementos de protección personal (EPP)',
+        'Rodamientos y retenes para motores de 6,6 kV',
+        'Tubos de acero sin costura para caldera',
+        'Reactivos para el tratamiento de agua de caldera',
+        'Interruptores y seccionadores de media tensión',
+        'Bulonería y fijaciones de alta resistencia',
+        'Lubricantes y grasas para equipos rotantes',
+    ];
+
+    private const OBSERVACIONES_POLIZA = [
+        'Se consulta si la documentación está OK',
+        'El proveedor presentó la póliza con una cobertura menor: se pidió corregirla',
+        'Renovación a cargo del proveedor antes del vencimiento',
+        'Pendiente que Legales valide la aseguradora',
+    ];
+
+    private const NOMBRES = ['Martín', 'Lucas', 'Matías', 'Federico', 'Nicolás', 'Sebastián', 'Gustavo', 'Diego', 'Claudia', 'Laura', 'Verónica', 'Romina', 'Mariana', 'Silvina', 'Pablo', 'Marcelo'];
+
+    private const APELLIDOS = ['González', 'Rodríguez', 'Fernández', 'López', 'Martínez', 'Pérez', 'Gómez', 'Sánchez', 'Romero', 'Díaz', 'Álvarez', 'Benítez', 'Acosta', 'Medina', 'Suárez', 'Ferreyra', 'Giménez', 'Ledesma'];
+
+    private const DOMINIOS = ['metalurgicaaustral.com.ar', 'electromecanicadelsur.com.ar', 'ingenieriarioplatense.com.ar', 'suministrosindustriales.com.ar', 'tecnoserv.com.ar', 'grupopampa.com.ar', 'insumosdelparana.com.ar', 'industriasdelplata.com', 'servicioselectricosba.com.ar'];
+
+    private const HORARIOS_DE_ENTREGA = [
+        'Lunes a viernes de 8 a 15 hs',
+        'Lunes a viernes de 9 a 12 y de 14 a 16 hs',
+        'Lunes a jueves de 7:30 a 14:30 hs',
+        'Previa coordinación telefónica',
+        'Martes y jueves de 8 a 12 hs',
+        'Lunes a viernes de 8 a 16 hs, con turno previo',
     ];
 
     /** Cuántas OC de materiales de cada caso se generan. */
@@ -45,7 +93,14 @@ class SeguimientoOCEjemploSeeder extends Seeder
         'rojo' => 4,         // la entrega vence dentro de 3 días (o ya venció)
         'amarillo' => 7,     // la entrega vence entre 4 y 10 días
         'lejano' => 16,      // falta para la entrega: sin alerta
-        'entregado' => 8,    // ya entregadas y archivadas
+        'sin_fecha' => 3,    // todavía sin fecha de entrega acordada
+        'entregado' => 8,    // ya entregadas (total o parcialmente) y archivadas
+        'baja' => 2,         // se dieron de baja: archivadas, sin entrega
+        'finalizada' => 6,   // estado «Finalizada» pero todavía activas (sin archivar)
+        'finalizada_archivada' => 5, // finalizadas o cumplidas hace unos meses, ya archivadas
+        'parcial' => 4,      // cumplidas (parcial), activas: falta completar la entrega
+        'baja_activa' => 2,  // dadas de baja pero sin archivar todavía
+        'antiguo' => 8,      // de años anteriores (2 a 3 años atrás), archivadas: para probar el filtro por año del reporte
     ];
 
     /** Cuántas OC de servicios de cada caso se generan. */
@@ -96,7 +151,7 @@ class SeguimientoOCEjemploSeeder extends Seeder
 
         $servicios = collect(self::CASOS_DE_SERVICIO)
             ->flatMap(fn (int $cantidad, string $caso) => OrdenCompra::factory()->servicio()->count($cantidad)->make()
-                ->map(fn (OrdenCompra $orden) => $orden->fill($this->fechasDelCaso($caso))));
+                ->map(fn (OrdenCompra $orden) => $this->ajustarPolizaDeAdjudicacion($orden->fill($this->fechasDelCaso($caso)))));
 
         $materiales = collect(self::CASOS_DE_MATERIAL)
             ->flatMap(fn (int $cantidad, string $caso) => OrdenCompra::factory()->material()->count($cantidad)->make()
@@ -109,9 +164,9 @@ class SeguimientoOCEjemploSeeder extends Seeder
                 'area_id' => fake()->randomElement($areaIds),
                 'user_id' => $usuarios[$i % count($usuarios)]->id,
                 'proveedor_id' => $proveedorIds ? fake()->randomElement($proveedorIds) : null,
-                'proveedor_contacto_email' => fake()->boolean(70) ? fake()->safeEmail() : null,
+                'proveedor_contacto_email' => fake()->boolean(70) ? $this->mailArgentino() : null,
                 'legajo_electronico' => fake()->boolean(80) ? 'LE-'.fake()->numerify('####').'/26' : null,
-                'observaciones' => self::MARCA.fake()->randomElement(self::DESCRIPCIONES),
+                'observaciones' => self::MARCA.fake()->randomElement($orden->tipo === 'material' ? self::DESCRIPCIONES_MATERIAL : self::DESCRIPCIONES_SERVICIO),
                 // Las obras ya terminadas se archivan casi siempre, como en la práctica; los materiales entregados ya vienen archivados.
                 'estado' => $orden->estaArchivada() || ($orden->fecha_fin_real_obra && fake()->boolean(70)) ? 'archivada' : 'activa',
             ])->save();
@@ -126,40 +181,106 @@ class SeguimientoOCEjemploSeeder extends Seeder
     }
 
     /**
-     * Fecha de entrega, estado de seguimiento y (si entrega BAESA) fechas del traslado de una OC de materiales según el
-     * caso, para que la alerta (OrdenCompra::alerta) dé justo lo que dice el caso.
+     * Fecha de entrega, estado de seguimiento, contacto de envío y (si entrega BAESA) fechas del traslado de una OC de
+     * materiales según el caso, para que la alerta (OrdenCompra::alerta) dé justo lo que dice el caso.
      */
     private function entregaDelCaso(string $caso, bool $baesa, bool $anticipo): array
     {
         $hoy = Carbon::today();
 
-        $entrega = $hoy->copy()->addDays(match ($caso) {
-            'rojo' => fake()->numberBetween(-8, OrdenCompra::ALERTA_ENTREGA_ROJO_DIAS),
-            'amarillo' => fake()->numberBetween(OrdenCompra::ALERTA_ENTREGA_ROJO_DIAS + 1, OrdenCompra::ALERTA_ENTREGA_AMARILLO_DIAS),
-            'lejano' => fake()->numberBetween(OrdenCompra::ALERTA_ENTREGA_AMARILLO_DIAS + 5, 120),
-            'entregado' => fake()->numberBetween(-200, -30),
-        });
-        $suscripta = $entrega->copy()->subDays(fake()->numberBetween(20, 90));
-        $entregado = $caso === 'entregado';
+        $entrega = match ($caso) {
+            'sin_fecha' => null,
+            default => $hoy->copy()->addDays(match ($caso) {
+                'rojo' => fake()->numberBetween(-8, OrdenCompra::ALERTA_ENTREGA_ROJO_DIAS),
+                'amarillo' => fake()->numberBetween(OrdenCompra::ALERTA_ENTREGA_ROJO_DIAS + 1, OrdenCompra::ALERTA_ENTREGA_AMARILLO_DIAS),
+                'lejano' => fake()->numberBetween(OrdenCompra::ALERTA_ENTREGA_AMARILLO_DIAS + 5, 120),
+                'entregado' => fake()->numberBetween(-200, -30),
+                'baja' => fake()->numberBetween(-120, 60),
+                'finalizada' => fake()->numberBetween(-60, -5),
+                'finalizada_archivada' => fake()->numberBetween(-150, -10),
+                'parcial' => fake()->numberBetween(-45, -3),
+                'baja_activa' => fake()->numberBetween(-20, 60),
+                'antiguo' => fake()->numberBetween(-1000, -250),
+            }),
+        };
+        $suscripta = $entrega
+            ? $entrega->copy()->subDays(fake()->numberBetween(20, 90))
+            : $hoy->copy()->subDays(fake()->numberBetween(3, 40));
+        $entregado = in_array($caso, ['entregado', 'finalizada', 'finalizada_archivada', 'parcial', 'antiguo'], true);
+        $archivada = in_array($caso, ['entregado', 'finalizada_archivada', 'baja', 'antiguo'], true);
+        $baja = in_array($caso, ['baja', 'baja_activa'], true);
         // BAESA ya retiró: en las entregadas siempre; en las vencidas que siguen en rojo, a veces (falta llevarlo a la Central).
-        $retiro = $baesa && ($entregado || ($entrega->isPast() && fake()->boolean(50)))
+        $retiro = $baesa && ($entregado || ($entrega?->isPast() && ! $baja && fake()->boolean(50)))
             ? $entrega->copy()->addDays(fake()->numberBetween(0, 3))->min($hoy)
             : null;
+        // A veces BAESA tiene que llevarle algo al proveedor (una muestra, un plano) antes de que éste entregue.
+        $llevaAlProveedor = $baesa && ! $retiro && in_array($caso, ['amarillo', 'lejano'], true) && fake()->boolean(25);
 
-        return [
+        $datos = [
             'fecha_oc_suscripta' => $suscripta,
             'fecha_entrega' => $entrega,
-            'estado' => $entregado ? 'archivada' : 'activa',
+            'estado' => $archivada ? 'archivada' : 'activa',
             'estado_seguimiento' => match (true) {
-                $entregado => fake()->randomElement(['cumplida_total', 'finalizada']),
+                $caso === 'sin_fecha' => 'pendiente_fecha',
+                $baja => 'se_dio_de_baja',
+                $caso === 'finalizada' => 'finalizada',
+                $caso === 'parcial' => 'cumplida_parcial',
+                $entregado => fake()->randomElement(['cumplida_total', 'cumplida_total', 'cumplida_parcial', 'finalizada']),
                 $retiro !== null => 'pendiente_entrega_central',
+                $llevaAlProveedor => 'pendiente_entrega_al_proveedor',
                 $baesa => 'pendiente_retiro_proveedor',
                 default => 'pendiente_entrega_del_proveedor',
             },
             'fecha_retiro' => $retiro,
             'fecha_entrega_central' => $entregado && $retiro ? $retiro->copy()->addDays(fake()->numberBetween(1, 7))->min($hoy) : null,
-            'anticipo_fecha_pago' => $anticipo && fake()->boolean(60) ? $suscripta->copy()->addDays(fake()->numberBetween(1, 15))->min($hoy) : null,
+            'anticipo_fecha_pago' => $anticipo && $caso !== 'sin_fecha' && fake()->boolean(60) ? $suscripta->copy()->addDays(fake()->numberBetween(1, 15))->min($hoy) : null,
+            'horario_entrega' => fake()->boolean(65) ? fake()->randomElement(self::HORARIOS_DE_ENTREGA) : null,
         ];
+
+        // Contacto de envío: en la mayoría están los dos datos, en algunas uno solo y en otras ninguno.
+        $contacto = fake()->randomElement(['ambos', 'ambos', 'ambos', 'telefono', 'mail', 'ninguno']);
+        $datos['contacto_envio_telefono'] = in_array($contacto, ['ambos', 'telefono'], true) ? $this->telefonoArgentino() : null;
+        $datos['contacto_envio_email'] = in_array($contacto, ['ambos', 'mail'], true) ? $this->mailArgentino() : null;
+
+        return $datos;
+    }
+
+    /**
+     * Alinea las fechas de la póliza de adjudicación con la fecha de la OC (la factory las arma con otra fecha), con vencimientos
+     * de 3 a 12 meses y observaciones variadas.
+     */
+    private function ajustarPolizaDeAdjudicacion(OrdenCompra $orden): OrdenCompra
+    {
+        if (! $orden->poliza_adjudicacion) {
+            return $orden;
+        }
+
+        $fecha = $orden->fecha_oc_suscripta->copy()->addDays(fake()->numberBetween(1, 15));
+
+        return $orden->fill([
+            'poliza_adjudicacion_fecha' => $fecha,
+            'poliza_adjudicacion_vencimiento' => $fecha->copy()->addMonths(fake()->numberBetween(3, 12)),
+            'poliza_adjudicacion_observaciones' => fake()->boolean(40) ? fake()->randomElement(self::OBSERVACIONES_POLIZA) : null,
+        ]);
+    }
+
+    /** Un mail con nombre.apellido de un dominio de empresa argentina, sin tildes ni eñes. */
+    private function mailArgentino(): string
+    {
+        $usuario = Str::ascii(mb_strtolower(fake()->randomElement(self::NOMBRES).'.'.fake()->randomElement(self::APELLIDOS)));
+
+        return $usuario.'@'.fake()->randomElement(self::DOMINIOS);
+    }
+
+    /** Un teléfono como se escribe acá: fijo de AMBA, celular con +54 9, o fijo del interior con su característica. */
+    private function telefonoArgentino(): string
+    {
+        return match (fake()->numberBetween(1, 4)) {
+            1 => '011 4'.fake()->numerify('###-####'),
+            2 => '+54 9 11 '.fake()->numerify('####-####'),
+            3 => '011 15-'.fake()->numerify('####-####'),
+            default => fake()->randomElement(['0221', '0341', '0351', '0291', '02323']).' '.fake()->numerify('4##-####'),
+        };
     }
 
     /**

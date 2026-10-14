@@ -390,7 +390,7 @@ class OrdenCompra extends Model implements HasMedia
     /** El color de cada estado de seguimiento (chip del panel y del detalle). Un solo lugar para ajustarlos. */
     public const COLORES_ESTADO_SEGUIMIENTO = [
         'pendiente_fecha' => 'bg-gray-100 text-gray-600',
-        'pendiente_retiro_proveedor' => 'bg-amber-100 text-amber-800',
+        'pendiente_retiro_proveedor' => 'bg-pink-100 text-pink-800',
         'pendiente_entrega_al_proveedor' => 'bg-orange-100 text-orange-800',
         'pendiente_entrega_del_proveedor' => 'bg-yellow-100 text-yellow-800',
         'pendiente_entrega_central' => 'bg-blue-100 text-blue-800',
