@@ -109,6 +109,9 @@
                             <div class="{{ $span[$columnas['OC / Proveedor']] }} min-w-0">
                                 <div class="flex items-baseline gap-2">
                                     <span class="text-base font-semibold text-gray-900">{{ $oc->numero_oc ?? 'Sin número' }}</span>
+                                    @if ($oc->numero_oc && $duplicados->contains($oc->numero_oc))
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800" title="Hay otra OC con este mismo número">Duplicado</span>
+                                    @endif
                                     @if ($oc->legajo_electronico)
                                         <span class="text-xs text-gray-500">Legajo {{ $oc->legajo_electronico }}</span>
                                     @endif

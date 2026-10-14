@@ -45,6 +45,13 @@
                        class="{{ $campo }} @error('legajo_electronico') border-red-500 @enderror">
                 @error('legajo_electronico') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
             </div>
+
+            <div>
+                <label for="importe" class="{{ $etiqueta }}">Importe (USD)</label>
+                <input type="number" name="importe" id="importe" value="{{ old('importe', $oc?->importe) }}" min="0" step="1"
+                       class="{{ $campo }} @error('importe') border-red-500 @enderror">
+                @error('importe') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+            </div>
         </div>
     </section>
 

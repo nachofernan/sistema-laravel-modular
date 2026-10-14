@@ -147,3 +147,29 @@ test('el listado no muestra un ok que no se necesita y no se dio', function () {
         ->assertDontSeeHtml('Pendiente Tes')       // no se necesita y no se dio: no aparece
         ->assertSeeHtml('OK Leg: 05/05/2026');     // no se necesitaba, pero se dio: sí aparece
 });
+
+test('el listado y el detalle avisan cuando el numero de oc esta duplicado', function () {
+    $area = Area::factory()->create();
+    $ajena = Area::factory()->create();
+    $a = OrdenCompra::factory()->create(['area_id' => $area->id, 'numero_oc' => 'ZZQ-DUP-1']);
+    $b = OrdenCompra::factory()->create(['area_id' => $area->id, 'numero_oc' => 'ZZQ-DUP-1']);
+    $unica = OrdenCompra::factory()->create(['area_id' => $area->id, 'numero_oc' => 'ZZQ-UNICA-1']);
+    // Una repetida en otra área no cuenta: el usuario no la ve.
+    $conAjena = OrdenCompra::factory()->create(['area_id' => $area->id, 'numero_oc' => 'ZZQ-AJENA-1']);
+    OrdenCompra::factory()->create(['area_id' => $ajena->id, 'numero_oc' => 'ZZQ-AJENA-1']);
+
+    $usuario = usuarioDeSeguimiento($area);
+
+    expect(OrdenCompra::numerosDuplicados($usuario, ['ZZQ-DUP-1', 'ZZQ-UNICA-1', 'ZZQ-AJENA-1', null])->all())->toBe(['ZZQ-DUP-1']);
+
+    $this->actingAs($usuario);
+
+    Livewire::test(Search::class, ['tipo' => 'servicio'])
+        ->set('search', 'ZZQ-UNICA-1')
+        ->assertDontSee('Duplicado')
+        ->set('search', 'ZZQ-DUP-1')
+        ->assertSee('Duplicado');
+
+    $this->get(route('seguimientooc.ordenes-compra.show', $a->id))->assertOk()->assertSee('Duplicado');
+    $this->get(route('seguimientooc.ordenes-compra.show', $unica->id))->assertOk()->assertDontSee('Duplicado');
+});

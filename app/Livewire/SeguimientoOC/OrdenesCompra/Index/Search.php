@@ -118,6 +118,7 @@ class Search extends Component
             'ordenes' => $ordenes,
             'proveedores' => $proveedores,
             'sedes' => $sedes,
+            'duplicados' => OrdenCompra::numerosDuplicados(auth()->user(), $ordenes->pluck('numero_oc')),
             'esServicio' => $esServicio,
             'sedesParaFiltrar' => Sede::orderBy('nombre')->get(),
             'hayFiltros' => collect(self::FILTROS)->contains(fn (string $filtro) => filled($this->$filtro)),

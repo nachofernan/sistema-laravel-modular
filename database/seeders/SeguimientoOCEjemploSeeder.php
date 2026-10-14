@@ -165,6 +165,7 @@ class SeguimientoOCEjemploSeeder extends Seeder
                 'user_id' => $usuarios[$i % count($usuarios)]->id,
                 'proveedor_id' => $proveedorIds ? fake()->randomElement($proveedorIds) : null,
                 'proveedor_contacto_email' => fake()->boolean(70) ? $this->mailArgentino() : null,
+                'importe' => fake()->boolean(85) ? fake()->numberBetween(500, 90000) : null,
                 'legajo_electronico' => fake()->boolean(80) ? 'LE-'.fake()->numerify('####').'/26' : null,
                 'observaciones' => self::MARCA.fake()->randomElement($orden->tipo === 'material' ? self::DESCRIPCIONES_MATERIAL : self::DESCRIPCIONES_SERVICIO),
                 // Las obras ya terminadas se archivan casi siempre, como en la práctica; los materiales entregados ya vienen archivados.

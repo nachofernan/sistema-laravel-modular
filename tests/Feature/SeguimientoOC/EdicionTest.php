@@ -160,3 +160,32 @@ test('las observaciones se editan desde la ficha, se ven en datos generales y qu
         ->assertSeeInOrder(['Datos generales', 'Observaciones', 'ZZQ descripción nueva'])
         ->assertSee('Observaciones:');
 });
+
+test('el importe se edita desde la ficha, se ve en datos generales y queda en el historial', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->create(['area_id' => $area->id, 'importe' => null]);
+
+    $this->actingAs(usuarioQueEditaOC($area))
+        ->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['tipo' => $oc->tipo, 'importe' => '12500'])
+        ->assertRedirect();
+
+    expect($oc->fresh()->importe)->toBe(12500);
+
+    $this->get(route('seguimientooc.ordenes-compra.show', $oc->id))
+        ->assertOk()
+        ->assertSee('Importe (USD)')
+        ->assertSee('12.500')
+        ->assertSee('Importe (USD):');
+});
+
+test('el importe tiene que ser un entero no negativo', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->create(['area_id' => $area->id, 'importe' => 100]);
+
+    $this->actingAs(usuarioQueEditaOC($area));
+
+    $this->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['tipo' => $oc->tipo, 'importe' => '-5'])->assertSessionHasErrors(['importe']);
+    $this->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['tipo' => $oc->tipo, 'importe' => '10.5'])->assertSessionHasErrors(['importe']);
+
+    expect($oc->fresh()->importe)->toBe(100);
+});

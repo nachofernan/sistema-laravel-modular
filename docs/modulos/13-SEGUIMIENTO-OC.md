@@ -135,7 +135,7 @@ Pedido de Producción. La decisión está en `docs/DECISIONES.md` (2026-10-13) y
   **No** reemplaza a archivar. Cada estado tiene su color (`OrdenCompra::COLORES_ESTADO_SEGUIMIENTO`), usado como chip en el panel y en el
   detalle.
 - **Lugar de retiro** y **peso y dimensiones:** texto libre de una línea.
-- **Si la entrega está a cargo de BAESA:** traslado (`OrdenCompra::TRASLADOS_BAESA`: Propio, Transportista, Gestión local, Compra externa),
+- **Si la entrega está a cargo de BAESA:** traslado (`OrdenCompra::TRASLADOS_BAESA`: Propio, Transportista, Gestión local, Comercio exterior; la clave en la base sigue siendo `compra_externa`, solo cambió la etiqueta el 2026-10-14),
   **fecha de retiro** y **fecha de entrega en Central**, con los días de traslado calculados entre las dos (`OrdenCompra::diasDeTraslado`).
   Si la OC pasa a Proveedor, se ocultan pero no se borran. Desde el 2026-10-14 también se ven en el panel (fila aparte en la tarjeta de la
   OC, solo si hay alguna de las dos fechas cargadas).

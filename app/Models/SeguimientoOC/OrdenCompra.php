@@ -29,6 +29,7 @@ class OrdenCompra extends Model implements HasMedia
     protected $fillable = [
         'numero_oc',
         'legajo_electronico',
+        'importe',
         'tipo',
         'estado',
         'area_id',
@@ -405,7 +406,7 @@ class OrdenCompra extends Model implements HasMedia
         'propio' => 'Propio',
         'transportista' => 'Transportista',
         'gestion_local' => 'Gestión local',
-        'compra_externa' => 'Compra externa',
+        'compra_externa' => 'Comercio exterior',
     ];
 
     /**
@@ -663,6 +664,27 @@ class OrdenCompra extends Model implements HasMedia
         $areaIds = $user->area ? [$user->area->id, ...$user->area->descendantIds()] : [];
 
         return $query->whereIn('area_id', $areaIds);
+    }
+
+    /**
+     * De los números de OC dados, cuáles están repetidos entre las OC visibles para el usuario (activas y archivadas).
+     * Sirve para el aviso «Duplicado»: una sola consulta por pantalla. Los números vacíos nunca cuentan.
+     * Cubierto por: el_listado_y_el_detalle_avisan_cuando_el_numero_de_oc_esta_duplicado.
+     */
+    public static function numerosDuplicados(User $user, iterable $numeros): \Illuminate\Support\Collection
+    {
+        $numeros = collect($numeros)->filter()->unique()->values();
+
+        if ($numeros->isEmpty()) {
+            return collect();
+        }
+
+        return static::query()
+            ->visiblesPara($user)
+            ->whereIn('numero_oc', $numeros)
+            ->groupBy('numero_oc')
+            ->havingRaw('count(*) > 1')
+            ->pluck('numero_oc');
     }
 
     public function ordenCompraSedes(): HasMany
