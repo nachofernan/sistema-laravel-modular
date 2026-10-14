@@ -37,6 +37,13 @@
         $esPedido => $pdfPedido,
         default => $oc->okArchivo($enEdicion),
     };
+
+    // Los tres pasos de Legales en el modal: cada uno con su campo de fecha, su campo de archivo y el PDF ya cargado (si hay).
+    $pasosDeLegales = [
+        ['fecha' => 'fecha_proveedor_produccion', 'label' => 'Proveedor → Producción', 'campo' => 'pdf_proveedor_produccion', 'bloque' => 'legales_proveedor_produccion', 'actual' => $oc->adjunto('legales_proveedor_produccion')],
+        ['fecha' => 'fecha_produccion_legales', 'label' => 'Producción → Legales', 'campo' => 'pdf_produccion_legales', 'bloque' => 'legales_produccion_legales', 'actual' => $oc->adjunto('legales_produccion_legales')],
+        ['fecha' => 'fecha', 'label' => 'Legales → Producción (es el OK de Legales)', 'campo' => 'pdf', 'bloque' => 'legales', 'actual' => $oc->okArchivo('legales')],
+    ];
 @endphp
 <x-seguimientooc.tarjeta titulo="Documentación y OK de las áreas" :componente="$this->getId()">
     <x-slot:insignia>
@@ -136,6 +143,12 @@
                         @if ($tramo['dias'] !== null)
                             <div class="text-xs text-gray-500">{{ $enDias($tramo['dias']) }}</div>
                         @endif
+                        @if ($tramo['pdf'])
+                            <a href="{{ route('seguimientooc.ordenes-compra.'.($tramo['coleccion'] ? 'adjunto' : 'ok-archivo'), [$oc->id, $tramo['coleccion'] ?? 'legales']) }}"
+                               target="_blank" class="{{ $linkPdf }} mt-1" title="{{ $tramo['pdf']->file_name }}">
+                                <span class="truncate">{{ $tramo['pdf']->file_name }}</span>
+                            </a>
+                        @endif
                     </li>
                 @endforeach
             </ol>
@@ -151,6 +164,19 @@
                     @if ($esPedido)
                         <x-seguimientooc.campo-fecha modelo="fecha" label="Fecha en que se envió el pedido" />
                         <p class="text-xs text-gray-500">Desde esta fecha se cuentan los días que tarda cada área en dar su OK.</p>
+
+                        <div class="text-sm">
+                            <span class="block text-sm font-medium text-gray-700 mb-1">PDF del correo (opcional)</span>
+                            @if ($pdfEnEdicion)
+                                <span class="text-gray-700">{{ $pdfEnEdicion->file_name }}</span>
+                                <button type="button" wire:click="quitarPdf('{{ $enEdicion }}')" wire:confirm="¿Quitar este PDF?"
+                                        class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar</button>
+                            @endif
+                            <input type="file" wire:model="pdf" accept="application/pdf"
+                                   class="mt-1 block text-xs text-gray-700 file:mr-3 file:px-2 file:py-1 file:rounded-md file:border-0 file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
+                            @error('pdf') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                            <p class="mt-1 text-xs text-gray-500">Solo PDF, hasta 10 MB.</p>
+                        </div>
                     @else
                         <label class="inline-flex items-center text-sm text-gray-700">
                             <input type="checkbox" wire:model="requiere" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500 mr-2">
@@ -158,27 +184,41 @@
                         </label>
 
                         @if ($enEdicion === 'legales')
-                            <x-seguimientooc.campo-fecha modelo="fecha_proveedor_produccion" label="Proveedor → Producción" />
-                            <x-seguimientooc.campo-fecha modelo="fecha_produccion_legales" label="Producción → Legales" />
-                            <x-seguimientooc.campo-fecha modelo="fecha" label="Legales → Producción (es el OK de Legales)" />
+                            @foreach ($pasosDeLegales as $paso)
+                                <div class="rounded-md border border-gray-100 p-3">
+                                    <x-seguimientooc.campo-fecha :modelo="$paso['fecha']" :label="$paso['label']" />
+                                    <div class="text-sm mt-2">
+                                        <span class="block text-xs font-medium text-gray-700 mb-1">PDF del correo (opcional)</span>
+                                        @if ($paso['actual'])
+                                            <span class="text-gray-700">{{ $paso['actual']->file_name }}</span>
+                                            <button type="button" wire:click="quitarPdf('{{ $paso['bloque'] }}')" wire:confirm="¿Quitar este PDF?"
+                                                    class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar</button>
+                                        @endif
+                                        <input type="file" wire:model="{{ $paso['campo'] }}" accept="application/pdf"
+                                               class="mt-1 block text-xs text-gray-700 file:mr-3 file:px-2 file:py-1 file:rounded-md file:border-0 file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
+                                        @error($paso['campo']) <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                    </div>
+                                </div>
+                            @endforeach
+                            <p class="text-xs text-gray-500">Dejá la fecha vacía si el OK todavía está pendiente. Desmarcá «Se necesita» si este OK no hace falta para esta OC. Cada PDF pesa hasta 10 MB.</p>
                         @else
                             <x-seguimientooc.campo-fecha modelo="fecha" label="Fecha del OK" />
-                        @endif
-                        <p class="text-xs text-gray-500">Dejá la fecha vacía si el OK todavía está pendiente. Desmarcá «Se necesita» si este OK no hace falta para esta OC.</p>
-                    @endif
+                            <p class="text-xs text-gray-500">Dejá la fecha vacía si el OK todavía está pendiente. Desmarcá «Se necesita» si este OK no hace falta para esta OC.</p>
 
-                    <div class="text-sm">
-                        <span class="block text-sm font-medium text-gray-700 mb-1">{{ $esPedido ? 'PDF del correo (opcional)' : 'PDF de la respuesta (opcional)' }}</span>
-                        @if ($pdfEnEdicion)
-                            <span class="text-gray-700">{{ $pdfEnEdicion->file_name }}</span>
-                            <button type="button" wire:click="quitarPdf('{{ $enEdicion }}')" wire:confirm="¿Quitar este PDF?"
-                                    class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar</button>
+                            <div class="text-sm">
+                                <span class="block text-sm font-medium text-gray-700 mb-1">PDF de la respuesta (opcional)</span>
+                                @if ($pdfEnEdicion)
+                                    <span class="text-gray-700">{{ $pdfEnEdicion->file_name }}</span>
+                                    <button type="button" wire:click="quitarPdf('{{ $enEdicion }}')" wire:confirm="¿Quitar este PDF?"
+                                            class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar</button>
+                                @endif
+                                <input type="file" wire:model="pdf" accept="application/pdf"
+                                       class="mt-1 block text-xs text-gray-700 file:mr-3 file:px-2 file:py-1 file:rounded-md file:border-0 file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
+                                @error('pdf') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                <p class="mt-1 text-xs text-gray-500">Solo PDF, hasta 10 MB.</p>
+                            </div>
                         @endif
-                        <input type="file" wire:model="pdf" accept="application/pdf"
-                               class="mt-1 block text-xs text-gray-700 file:mr-3 file:px-2 file:py-1 file:rounded-md file:border-0 file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
-                        @error('pdf') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                        <p class="mt-1 text-xs text-gray-500">Solo PDF, hasta 10 MB.</p>
-                    </div>
+                    @endif
                 </div>
             </x-slot>
 

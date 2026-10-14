@@ -206,6 +206,67 @@ test('el detalle muestra el link al pdf de cada ok', function () {
         ->assertSee(route('seguimientooc.ordenes-compra.ok-archivo', [$oc->id, 'tesoreria']));
 });
 
+// --- Legales: un PDF por cada uno de sus tres pasos ---
+
+test('el modal de legales guarda un pdf distinto para cada uno de sus tres pasos', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'requiere_ok_legales' => true]);
+
+    $this->actingAs(usuarioConOkArchivo($area));
+
+    Livewire::test(OkAreas::class, ['oc' => $oc])
+        ->call('editarArea', 'legales')
+        ->set('fecha_proveedor_produccion', '2026-09-05')
+        ->set('pdf_proveedor_produccion', pdfDeOk('ZZQ-legales-paso1.pdf'))
+        ->set('fecha_produccion_legales', '2026-09-06')
+        ->set('pdf_produccion_legales', pdfDeOk('ZZQ-legales-paso2.pdf'))
+        ->set('fecha', '2026-09-16')
+        ->set('pdf', pdfDeOk('ZZQ-legales-paso3.pdf'))
+        ->call('guardar')
+        ->assertHasNoErrors()
+        ->assertSee('ZZQ-legales-paso1.pdf')
+        ->assertSee('ZZQ-legales-paso2.pdf')
+        ->assertSee('ZZQ-legales-paso3.pdf');
+
+    $oc = $oc->fresh();
+
+    expect($oc->adjunto('legales_proveedor_produccion')->file_name)->toBe('ZZQ-legales-paso1.pdf')
+        ->and($oc->adjunto('legales_produccion_legales')->file_name)->toBe('ZZQ-legales-paso2.pdf')
+        ->and($oc->okArchivo('legales')->file_name)->toBe('ZZQ-legales-paso3.pdf');
+});
+
+test('cada pdf de legales se quita por separado y queda en el historial', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id]);
+    $oc->reemplazarAdjunto('legales_proveedor_produccion', pdfDeOk('ZZQ-legales-a-quitar.pdf'));
+    $oc->reemplazarAdjunto('legales_produccion_legales', pdfDeOk('ZZQ-legales-a-conservar.pdf'));
+
+    $this->actingAs(usuarioConOkArchivo($area));
+
+    Livewire::test(OkAreas::class, ['oc' => $oc->fresh()])
+        ->call('quitarPdf', 'legales_proveedor_produccion')
+        ->assertDispatched('oc-actualizada');
+
+    $oc = $oc->fresh();
+
+    expect($oc->adjunto('legales_proveedor_produccion'))->toBeNull()
+        ->and($oc->adjunto('legales_produccion_legales')->file_name)->toBe('ZZQ-legales-a-conservar.pdf')
+        ->and(OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('columna', 'legales_proveedor_produccion_archivo')->orderByDesc('id')->first()->only(['antes', 'despues']))
+        ->toBe(['antes' => 'ZZQ-legales-a-quitar.pdf', 'despues' => null]);
+});
+
+test('el recorrido de legales muestra el link al pdf de cada paso', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'requiere_ok_legales' => true]);
+    $oc->reemplazarAdjunto('legales_proveedor_produccion', pdfDeOk('ZZQ-recorrido-paso1.pdf'));
+
+    $this->actingAs(usuarioConOkArchivo($area))
+        ->get(route('seguimientooc.ordenes-compra.show', $oc->id))
+        ->assertOk()
+        ->assertSee('ZZQ-recorrido-paso1.pdf')
+        ->assertSee(route('seguimientooc.ordenes-compra.adjunto', [$oc->id, 'legales_proveedor_produccion']));
+});
+
 // --- Otros adjuntos: pedido de documentación y correo de devolución de la póliza de reparo ---
 
 test('el modal del pedido de documentacion guarda la fecha y el pdf', function () {

@@ -35,13 +35,22 @@ class OkAreas extends Component
 
     public ?string $fecha_produccion_legales = null;
 
-    /** PDF elegido en el modal, a guardar junto con el resto. */
+    /** PDF elegido en el modal, a guardar junto con el resto. En Legales es el del tercer paso (el OK en sí). */
     public $pdf = null;
+
+    /** Solo Legales: el PDF de los dos primeros pasos (el del tercero es $pdf). */
+    public $pdf_proveedor_produccion = null;
+
+    public $pdf_produccion_legales = null;
 
     protected array $messages = [
         'date' => 'La fecha no es válida.',
         'pdf.mimes' => 'El archivo tiene que ser un PDF.',
         'pdf.max' => 'El PDF no puede pesar más de 10 MB.',
+        'pdf_proveedor_produccion.mimes' => 'El archivo tiene que ser un PDF.',
+        'pdf_proveedor_produccion.max' => 'El PDF no puede pesar más de 10 MB.',
+        'pdf_produccion_legales.mimes' => 'El archivo tiene que ser un PDF.',
+        'pdf_produccion_legales.max' => 'El PDF no puede pesar más de 10 MB.',
     ];
 
     public function editarPedido(): void
@@ -81,6 +90,8 @@ class OkAreas extends Component
             'fecha_proveedor_produccion' => ['nullable', 'date'],
             'fecha_produccion_legales' => ['nullable', 'date'],
             'pdf' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'pdf_proveedor_produccion' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'pdf_produccion_legales' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
         ]);
 
         if ($esPedido) {
@@ -99,29 +110,46 @@ class OkAreas extends Component
             $this->oc->update($datos);
         }
 
-        if ($this->pdf) {
-            $esPedido
-                ? $this->oc->reemplazarAdjunto('pedido_documentacion', $this->pdf)
-                : $this->oc->reemplazarOkArchivo($this->enEdicion, $this->pdf);
+        if ($esPedido) {
+            if ($this->pdf) {
+                $this->oc->reemplazarAdjunto('pedido_documentacion', $this->pdf);
+            }
+        } else {
+            if ($this->enEdicion === 'legales') {
+                if ($this->pdf_proveedor_produccion) {
+                    $this->oc->reemplazarAdjunto('legales_proveedor_produccion', $this->pdf_proveedor_produccion);
+                }
+                if ($this->pdf_produccion_legales) {
+                    $this->oc->reemplazarAdjunto('legales_produccion_legales', $this->pdf_produccion_legales);
+                }
+            }
+            if ($this->pdf) {
+                $this->oc->reemplazarOkArchivo($this->enEdicion, $this->pdf);
+            }
         }
 
-        $this->reset('pdf', 'enEdicion');
+        $this->reset('pdf', 'pdf_proveedor_produccion', 'pdf_produccion_legales', 'enEdicion');
         $this->oc->unsetRelation('media');
         $this->cerrarYAvisar();
     }
 
     /**
-     * Quita el PDF del pedido de documentación o el del OK de un área.
-     * Cubierto por: quitar_el_pdf_de_un_ok_lo_borra_y_queda_en_el_historial.
+     * Quita el PDF del pedido de documentación, el de uno de los dos primeros pasos de Legales, o el del OK de un área
+     * (el tercer paso de Legales incluido, que es su mismo OK). Cubierto por: quitar_el_pdf_de_un_ok_lo_borra_y_queda_en_el_historial.
      */
     public function quitarPdf(string $bloque): void
     {
         $this->exigirEdicion();
-        abort_unless($bloque === self::PEDIDO || isset(OrdenCompra::AREAS_OK[$bloque]), 422);
+        abort_unless(
+            $bloque === self::PEDIDO || isset(OrdenCompra::AREAS_OK[$bloque]) || isset(OrdenCompra::ADJUNTOS[$bloque]),
+            422,
+        );
 
-        $bloque === self::PEDIDO
-            ? $this->oc->quitarAdjunto('pedido_documentacion')
-            : $this->oc->quitarOkArchivo($bloque);
+        match (true) {
+            $bloque === self::PEDIDO => $this->oc->quitarAdjunto('pedido_documentacion'),
+            isset(OrdenCompra::ADJUNTOS[$bloque]) => $this->oc->quitarAdjunto($bloque),
+            default => $this->oc->quitarOkArchivo($bloque),
+        };
 
         $this->oc->unsetRelation('media');
         $this->dispatch('oc-actualizada');
@@ -141,7 +169,7 @@ class OkAreas extends Component
     private function abrir(string $bloque): void
     {
         $this->resetErrorBag();
-        $this->reset('pdf', 'fecha', 'fecha_proveedor_produccion', 'fecha_produccion_legales');
+        $this->reset('pdf', 'pdf_proveedor_produccion', 'pdf_produccion_legales', 'fecha', 'fecha_proveedor_produccion', 'fecha_produccion_legales');
 
         $this->enEdicion = $bloque;
         $this->open = true;

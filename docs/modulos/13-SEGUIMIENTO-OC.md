@@ -180,7 +180,10 @@ Pedido de Producción. La decisión está en `docs/DECISIONES.md` (2026-10-13, c
   Sin pedido cargado no hay conteo.
 - **Legales tiene tres fechas** (el proveedor nunca trata con Legales): proveedor → Producción, Producción → Legales y Legales → Producción.
   La última es `fecha_ok_legales`, el OK de siempre. La tarjeta muestra el «Recorrido de Legales» con los días de cada tramo
-  (`OrdenCompra::tramosDeLegales`).
+  (`OrdenCompra::tramosDeLegales`). **Cada paso tiene su propio PDF** (2026-10-14): el de los dos primeros se sube con el resto de
+  `ADJUNTOS` (`legales_proveedor_produccion`, `legales_produccion_legales`); el del tercero es el mismo `ok_legales` de siempre
+  (el OK de Legales que se ve en la grilla de áreas, no se duplica). El modal de Legales muestra los tres pares fecha+PDF, uno
+  por paso, y el «Recorrido de Legales» del detalle enlaza el PDF de cada uno.
 - **Fechas de obra:** cuatro. «Inicio de obra (según OC)» (la de la alerta), **«Inicio real de obra»** (dato de registro, no dispara
   nada), «Fin de obra (según OC)» y «Fin real de obra».
 - **Póliza de fondo de reparo:**
@@ -190,9 +193,10 @@ Pedido de Producción. La decisión está en `docs/DECISIONES.md` (2026-10-13, c
     (`ALERTA_REPARO_AMARILLO_DIAS` / `ALERTA_REPARO_ROJO_DIAS`). Aplica si la póliza es requerida y hay fin real de obra; se apaga al cargar
     la devolución confirmada por el proveedor. **Avisa aunque la OC esté archivada.** No sale en el panel ni cambia su orden.
   - La **devolución confirmada** puede llevar el PDF del correo.
-- **Adjuntos nuevos** (`OrdenCompra::ADJUNTOS`, un PDF cada uno, disco `seguimientooc`): `pedido_documentacion` y `poliza_reparo_devolucion`.
-  Se ven por la ruta `seguimientooc.ordenes-compra.adjunto` (`ordenes-compra/{id}/adjunto/{coleccion}`), con el mismo control de permiso y
-  de área que el PDF de la OC. Subir y quitar quedan en el historial.
+- **Adjuntos nuevos** (`OrdenCompra::ADJUNTOS`, un PDF cada uno, disco `seguimientooc`): `pedido_documentacion`, `poliza_reparo_devolucion`
+  y los dos primeros pasos de Legales (`legales_proveedor_produccion`, `legales_produccion_legales`). Se ven por la ruta
+  `seguimientooc.ordenes-compra.adjunto` (`ordenes-compra/{id}/adjunto/{coleccion}`), con el mismo control de permiso y de área que el
+  PDF de la OC. Subir y quitar quedan en el historial.
 - **Se eliminó «Solicitar OK por mail»** (botón, modal, `App\Mail\SeguimientoOC\SolicitudOk` y su vista). El módulo vuelve a no mandar
   ningún correo.
 

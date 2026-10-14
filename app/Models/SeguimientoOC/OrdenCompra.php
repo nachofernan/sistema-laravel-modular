@@ -189,6 +189,9 @@ class OrdenCompra extends Model implements HasMedia
     public const ADJUNTOS = [
         'pedido_documentacion' => 'Pedido de documentación',
         'poliza_reparo_devolucion' => 'Correo de devolución de la póliza de reparo',
+        // Los dos primeros pasos de Legales (el tercero, el OK en sí, es la colección ok_legales de AREAS_OK).
+        'legales_proveedor_produccion' => 'Correo de Proveedor a Producción',
+        'legales_produccion_legales' => 'Correo de Producción a Legales',
     ];
 
     public function adjunto(string $coleccion): ?Media
@@ -431,26 +434,31 @@ class OrdenCompra extends Model implements HasMedia
     }
 
     /**
-     * Los tres pasos de Legales (el proveedor nunca trata con Legales: todo pasa por Producción), cada uno con su fecha y los
-     * días que llevó desde el paso anterior (el primero, desde el pedido de documentación). El último es el OK de Legales.
-     * Cubierto por: los_tramos_de_legales_cuentan_los_dias_entre_cada_paso.
+     * Los tres pasos de Legales (el proveedor nunca trata con Legales: todo pasa por Producción), cada uno con su fecha, los
+     * días que llevó desde el paso anterior (el primero, desde el pedido de documentación) y el PDF adjunto de ese paso (el
+     * del tercero vive en la colección ok_legales, el mismo archivo que el OK que se ve en la grilla de áreas).
+     * El último es el OK de Legales. Cubierto por: los_tramos_de_legales_cuentan_los_dias_entre_cada_paso.
      */
     public function tramosDeLegales(): array
     {
         $pasos = [
-            'Proveedor → Producción' => $this->fecha_legales_proveedor_produccion,
-            'Producción → Legales' => $this->fecha_legales_produccion_legales,
-            'Legales → Producción' => $this->fecha_ok_legales,
+            'Proveedor → Producción' => ['fecha_legales_proveedor_produccion', 'legales_proveedor_produccion'],
+            'Producción → Legales' => ['fecha_legales_produccion_legales', 'legales_produccion_legales'],
+            'Legales → Producción' => ['fecha_ok_legales', null],
         ];
 
         $anterior = $this->fecha_pedido_documentacion;
         $tramos = [];
 
-        foreach ($pasos as $nombre => $fecha) {
+        foreach ($pasos as $nombre => [$columnaFecha, $coleccionPdf]) {
+            $fecha = $this->{$columnaFecha};
+
             $tramos[] = [
                 'nombre' => $nombre,
                 'fecha' => $fecha,
                 'dias' => $anterior && $fecha ? (int) $anterior->diffInDays($fecha, false) : null,
+                'pdf' => $coleccionPdf ? $this->adjunto($coleccionPdf) : $this->okArchivo('legales'),
+                'coleccion' => $coleccionPdf,
             ];
             $anterior = $fecha;
         }
