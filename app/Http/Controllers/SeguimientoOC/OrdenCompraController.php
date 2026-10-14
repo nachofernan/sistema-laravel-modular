@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\SeguimientoOC;
 
 use App\Exports\SeguimientoOC\MaterialesExport;
+use App\Exports\SeguimientoOC\ServiciosExport;
 use App\Http\Controllers\Controller;
 use App\Models\Proveedores\Proveedor;
 use App\Models\SeguimientoOC\OrdenCompra;
@@ -22,7 +23,7 @@ class OrdenCompraController extends Controller
     {
         return [
             'auth',
-            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show', 'archivo', 'okArchivo', 'adjunto', 'exportarMateriales']),
+            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show', 'archivo', 'okArchivo', 'adjunto', 'exportarMateriales', 'exportarServicios']),
             new Middleware('permission:SeguimientoOC/OC/Crear', only: ['create', 'store']),
             new Middleware('permission:SeguimientoOC/OC/Editar', only: ['edit', 'update', 'archivar', 'reactivar']),
         ];
@@ -34,18 +35,16 @@ class OrdenCompraController extends Controller
      */
     public function index(Request $request, string $tipo): View
     {
-        // Años con OC de materiales para el modal de «Exportar reporte» (siempre se ofrece el año en curso).
-        $anios = $tipo === 'material'
-            ? OrdenCompra::visiblesPara($request->user())
-                ->where('tipo', 'material')
-                ->whereNotNull('fecha_oc_suscripta')
-                ->selectRaw('YEAR(fecha_oc_suscripta) as anio')
-                ->pluck('anio')
-                ->push(now()->year)
-                ->unique()
-                ->sortDesc()
-                ->values()
-            : collect();
+        // Años con OC de este tipo para el modal de «Exportar reporte» (siempre se ofrece el año en curso).
+        $anios = OrdenCompra::visiblesPara($request->user())
+            ->where('tipo', $tipo)
+            ->whereNotNull('fecha_oc_suscripta')
+            ->selectRaw('YEAR(fecha_oc_suscripta) as anio')
+            ->pluck('anio')
+            ->push(now()->year)
+            ->unique()
+            ->sortDesc()
+            ->values();
 
         return view('seguimientooc.ordenes-compra.index', ['tipo' => $tipo, 'anios' => $anios]);
     }
@@ -56,23 +55,45 @@ class OrdenCompraController extends Controller
      */
     public function exportarMateriales(Request $request): BinaryFileResponse
     {
+        [$desde, $hasta] = $this->periodoDelModal($request);
+
+        return Excel::download(
+            new MaterialesExport($request->user(), $desde, $hasta),
+            'seguimiento-oc-materiales-'.now()->format('Y-m-d').'.xlsx'
+        );
+    }
+
+    /**
+     * Descarga el reporte Excel de servicios (gestión de ingreso a planta) según el período elegido en el modal.
+     * Solo incluye OC visibles para el usuario. Cubierto por: ExportServiciosTest.
+     */
+    public function exportarServicios(Request $request): BinaryFileResponse
+    {
+        [$desde, $hasta] = $this->periodoDelModal($request);
+
+        return Excel::download(
+            new ServiciosExport($request->user(), $desde, $hasta),
+            'seguimiento-oc-servicios-'.now()->format('Y-m-d').'.xlsx'
+        );
+    }
+
+    /**
+     * Valida el período del modal de exportación y lo traduce a [desde, hasta] (null = sin tope).
+     */
+    private function periodoDelModal(Request $request): array
+    {
         $datos = $request->validate([
             'periodo' => 'required|in:3m,6m,1a,anio,todo',
             'anio' => 'required_if:periodo,anio|nullable|integer|min:2000|max:'.now()->year,
         ]);
 
-        [$desde, $hasta] = match ($datos['periodo']) {
+        return match ($datos['periodo']) {
             '3m' => [now()->subMonths(3)->startOfDay(), null],
             '6m' => [now()->subMonths(6)->startOfDay(), null],
             '1a' => [now()->subYear()->startOfDay(), null],
             'anio' => [Carbon::create($datos['anio'])->startOfYear(), Carbon::create($datos['anio'])->endOfYear()],
             'todo' => [null, null],
         };
-
-        return Excel::download(
-            new MaterialesExport($request->user(), $desde, $hasta),
-            'seguimiento-oc-materiales-'.now()->format('Y-m-d').'.xlsx'
-        );
     }
 
     /**

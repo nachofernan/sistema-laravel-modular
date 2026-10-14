@@ -452,6 +452,21 @@ class OrdenCompra extends Model implements HasMedia
     }
 
     /**
+     * Tiempo de gestión de la OC: el mayor de los días de las áreas que ya dieron su OK, contados desde el pedido de
+     * documentación. Las que siguen pendientes no suman; al contestar otra área, el número crece. Null si ninguna contestó
+     * o si no hay pedido cargado. Cubierto por: el_tiempo_de_gestion_es_el_mayor_de_las_areas_que_ya_dieron_el_ok.
+     */
+    public function tiempoDeGestion(): ?int
+    {
+        $dias = collect(array_keys(self::AREAS_OK))
+            ->filter(fn (string $area) => $this->{"fecha_ok_$area"} !== null)
+            ->map(fn (string $area) => $this->diasDeOk($area))
+            ->filter(fn ($d) => $d !== null);
+
+        return $dias->isEmpty() ? null : (int) $dias->max();
+    }
+
+    /**
      * Los tres pasos de Legales (el proveedor nunca trata con Legales: todo pasa por Producción), cada uno con su fecha, los
      * días que llevó desde el paso anterior (el primero, desde el pedido de documentación) y el PDF adjunto de ese paso (el
      * del tercero vive en la colección ok_legales, el mismo archivo que el OK que se ve en la grilla de áreas).
