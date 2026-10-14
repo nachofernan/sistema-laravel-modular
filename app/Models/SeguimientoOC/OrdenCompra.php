@@ -37,12 +37,15 @@ class OrdenCompra extends Model implements HasMedia
         'proveedor_contacto_email',
         'entrega_a_cargo_de',
         'fecha_entrega',
-        'estado_evolutivo',
+        'estado_seguimiento',
         'lugar_retiro',
         'peso_dimensiones',
         'traslado_baesa',
         'fecha_retiro',
         'fecha_entrega_central',
+        'horario_entrega',
+        'contacto_envio_telefono',
+        'contacto_envio_email',
         'fecha_oc_suscripta',
         'fecha_inicio_obra',
         'fecha_inicio_real_obra',
@@ -371,16 +374,30 @@ class OrdenCompra extends Model implements HasMedia
         'legales' => 'Legales',
     ];
 
-    /** El estado evolutivo de una OC de materiales, en el orden en que avanza. Es de referencia: se elige a mano. */
-    public const ESTADOS_EVOLUTIVOS = [
+    /** El estado de seguimiento de una OC de materiales, en el orden en que avanza. Es de referencia: se elige a mano. */
+    public const ESTADOS_SEGUIMIENTO = [
         'pendiente_fecha' => 'Pendiente fecha',
         'pendiente_retiro_proveedor' => 'Pendiente retiro proveedor',
-        'pendiente_entrega_proveedor' => 'Pendiente entrega proveedor',
+        'pendiente_entrega_al_proveedor' => 'Pendiente entrega al proveedor',
+        'pendiente_entrega_del_proveedor' => 'Pendiente entrega del proveedor',
         'pendiente_entrega_central' => 'Pendiente entrega Central',
         'cumplida_parcial' => 'Cumplida (parcial)',
         'cumplida_total' => 'Cumplida (total)',
         'se_dio_de_baja' => 'Se dio de baja',
         'finalizada' => 'Finalizada',
+    ];
+
+    /** El color de cada estado de seguimiento (chip del panel y del detalle). Un solo lugar para ajustarlos. */
+    public const COLORES_ESTADO_SEGUIMIENTO = [
+        'pendiente_fecha' => 'bg-gray-100 text-gray-600',
+        'pendiente_retiro_proveedor' => 'bg-amber-100 text-amber-800',
+        'pendiente_entrega_al_proveedor' => 'bg-orange-100 text-orange-800',
+        'pendiente_entrega_del_proveedor' => 'bg-yellow-100 text-yellow-800',
+        'pendiente_entrega_central' => 'bg-blue-100 text-blue-800',
+        'cumplida_parcial' => 'bg-teal-100 text-teal-800',
+        'cumplida_total' => 'bg-green-100 text-green-800',
+        'se_dio_de_baja' => 'bg-red-100 text-red-800',
+        'finalizada' => 'bg-purple-100 text-purple-800',
     ];
 
     /** Cómo se traslada el material cuando la entrega está a cargo de BAESA. */
@@ -533,14 +550,14 @@ class OrdenCompra extends Model implements HasMedia
 
     /**
      * La alerta de una OC de materiales: compara la fecha de entrega con hoy. 'amarillo' a 10 días o menos; 'rojo' a 3 días
-     * o menos (o ya vencida). Alerta hasta que la OC se archive, sin mirar el estado evolutivo (la última parte de la entrega
+     * o menos (o ya vencida). Alerta hasta que la OC se archive, sin mirar el estado de seguimiento (la última parte de la entrega
      * puede depender de BAESA y tiene que seguir a la vista), salvo «Se dio de baja». Sin fecha de entrega no alerta.
      * Cubierto por: la_alerta_de_materiales_pasa_a_amarillo_y_a_rojo_segun_los_dias_a_la_fecha_de_entrega y
      * la_alerta_de_materiales_se_apaga_solo_archivada_dada_de_baja_o_sin_fecha.
      */
     private function alertaDeEntrega(?Carbon $hoy = null): ?string
     {
-        if ($this->estaArchivada() || $this->estado_evolutivo === 'se_dio_de_baja' || $this->fecha_entrega === null) {
+        if ($this->estaArchivada() || $this->estado_seguimiento === 'se_dio_de_baja' || $this->fecha_entrega === null) {
             return null;
         }
 
@@ -563,7 +580,7 @@ class OrdenCompra extends Model implements HasMedia
     {
         $hoy = ($hoy ?? now())->copy()->startOfDay();
 
-        $enCurso = "tipo = 'material' AND estado = 'activa' AND fecha_entrega IS NOT NULL AND (estado_evolutivo IS NULL OR estado_evolutivo <> 'se_dio_de_baja')";
+        $enCurso = "tipo = 'material' AND estado = 'activa' AND fecha_entrega IS NOT NULL AND (estado_seguimiento IS NULL OR estado_seguimiento <> 'se_dio_de_baja')";
 
         return $query
             ->orderByRaw(
@@ -623,7 +640,7 @@ class OrdenCompra extends Model implements HasMedia
             is_bool($valor) => $valor ? 'Sí' : 'No',
             $columna === 'proveedor_id' => Proveedor::find($valor)?->razonsocial ?? (string) $valor,
             $columna === 'estado' => ucfirst((string) $valor),
-            $columna === 'estado_evolutivo' => self::ESTADOS_EVOLUTIVOS[$valor] ?? (string) $valor,
+            $columna === 'estado_seguimiento' => self::ESTADOS_SEGUIMIENTO[$valor] ?? (string) $valor,
             $columna === 'traslado_baesa' => self::TRASLADOS_BAESA[$valor] ?? (string) $valor,
             default => (string) $valor,
         };

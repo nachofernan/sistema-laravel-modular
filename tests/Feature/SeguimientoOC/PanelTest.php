@@ -173,8 +173,9 @@ test('la pestaña de materiales tiene sus propias columnas', function () {
     $area = Area::factory()->create();
     OrdenCompra::factory()->material()->create([
         'area_id' => $area->id, 'numero_oc' => 'ZZQ-MAT', 'estado' => 'activa', 'fecha_entrega' => now()->addDays(40),
-        'estado_evolutivo' => 'pendiente_retiro_proveedor', 'entrega_a_cargo_de' => 'baesa', 'traslado_baesa' => 'gestion_local',
+        'estado_seguimiento' => 'pendiente_retiro_proveedor', 'entrega_a_cargo_de' => 'baesa', 'traslado_baesa' => 'gestion_local',
         'anticipo_financiero' => true, 'anticipo_fecha_pago' => null,
+        'fecha_retiro' => '2026-09-01', 'fecha_entrega_central' => '2026-09-04',
     ]);
 
     $this->actingAs(usuarioDelPanel($area));
@@ -188,6 +189,9 @@ test('la pestaña de materiales tiene sus propias columnas', function () {
         ->assertSee('Gestión local')
         ->assertSee('Anticipo financiero')
         ->assertSee('Pendiente de pago')
+        ->assertSee('Retiro 01/09/2026')
+        ->assertSee('Entrega Central 04/09/2026')
+        ->assertSee('3 días')
         ->assertDontSee('Inicio de obra')
         ->assertDontSee('OK de las áreas');
 });
@@ -195,15 +199,15 @@ test('la pestaña de materiales tiene sus propias columnas', function () {
 test('en materiales las oc en rojo van primero y el resumen las cuenta', function () {
     $area = Area::factory()->create();
     $material = fn (string $numero, array $extra) => OrdenCompra::factory()->material()->create(array_merge(
-        ['area_id' => $area->id, 'numero_oc' => $numero, 'estado' => 'activa', 'estado_evolutivo' => 'pendiente_entrega_proveedor'],
+        ['area_id' => $area->id, 'numero_oc' => $numero, 'estado' => 'activa', 'estado_seguimiento' => 'pendiente_entrega_del_proveedor'],
         $extra,
     ));
 
     // Se crean en el orden inverso al que deberían salir.
-    $material('ZZQ-4-BAJA', ['fecha_entrega' => now()->addDay(), 'estado_evolutivo' => 'se_dio_de_baja']);
+    $material('ZZQ-4-BAJA', ['fecha_entrega' => now()->addDay(), 'estado_seguimiento' => 'se_dio_de_baja']);
     $material('ZZQ-3-NORMAL', ['fecha_entrega' => now()->addDays(40)]);
     $material('ZZQ-2-AMARILLO', ['fecha_entrega' => now()->addDays(8)]);
-    $material('ZZQ-1-ROJO', ['fecha_entrega' => now()->subDays(2), 'estado_evolutivo' => 'cumplida_total']);
+    $material('ZZQ-1-ROJO', ['fecha_entrega' => now()->subDays(2), 'estado_seguimiento' => 'cumplida_total']);
 
     $this->actingAs(usuarioDelPanel($area));
 
@@ -285,10 +289,10 @@ test('el filtro de sede muestra solo las oc de esa sede', function () {
         ->assertDontSee('ZZQ-SIN-SEDE');
 });
 
-test('el filtro de estado evolutivo muestra solo los materiales en ese estado', function () {
+test('el filtro de estado de seguimiento muestra solo los materiales en ese estado', function () {
     $area = Area::factory()->create();
     $material = fn (string $numero, ?string $estado) => OrdenCompra::factory()->material()->create([
-        'area_id' => $area->id, 'numero_oc' => $numero, 'estado' => 'activa', 'estado_evolutivo' => $estado,
+        'area_id' => $area->id, 'numero_oc' => $numero, 'estado' => 'activa', 'estado_seguimiento' => $estado,
     ]);
     $material('ZZQ-EN-CENTRAL', 'pendiente_entrega_central');
     $material('ZZQ-CUMPLIDA', 'cumplida_total');
@@ -297,7 +301,7 @@ test('el filtro de estado evolutivo muestra solo los materiales en ese estado', 
     $this->actingAs(usuarioDelPanel($area));
 
     Livewire::test(Search::class, ['tipo' => 'material'])
-        ->set('estadoEvolutivo', 'pendiente_entrega_central')
+        ->set('estadoSeguimiento', 'pendiente_entrega_central')
         ->assertSee('ZZQ-EN-CENTRAL')
         ->assertDontSee('ZZQ-CUMPLIDA')
         ->assertDontSee('ZZQ-SIN-ESTADO');
@@ -325,12 +329,12 @@ test('los filtros ignoran valores invalidos que llegan por la url', function () 
     $this->actingAs(usuarioDelPanel($area));
 
     $basura = [
-        'desde' => 'ayer', 'hasta' => '2026-13-45', 'sede' => '1 OR 1=1', 'estadoEvolutivo' => 'archivada',
+        'desde' => 'ayer', 'hasta' => '2026-13-45', 'sede' => '1 OR 1=1', 'estadoSeguimiento' => 'archivada',
     ];
 
     Livewire::withQueryParams($basura)->test(Search::class)->assertStatus(200)->assertSee('ZZQ-SERVICIO');
     Livewire::withQueryParams($basura)->test(Search::class, ['tipo' => 'material'])->assertStatus(200)->assertSee('ZZQ-MATERIAL');
 
     // El filtro de materiales no se aplica en servicios.
-    Livewire::test(Search::class)->set('estadoEvolutivo', 'cumplida_total')->assertSee('ZZQ-SERVICIO');
+    Livewire::test(Search::class)->set('estadoSeguimiento', 'cumplida_total')->assertSee('ZZQ-SERVICIO');
 });

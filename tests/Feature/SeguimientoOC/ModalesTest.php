@@ -502,7 +502,7 @@ test('los dias de traslado se calculan entre el retiro y la entrega en central',
 test('el modal de entrega guarda y deja el cambio en el historial', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->material()->create([
-        'area_id' => $area->id, 'entrega_a_cargo_de' => 'baesa', 'fecha_entrega' => '2026-11-01', 'estado_evolutivo' => 'pendiente_fecha',
+        'area_id' => $area->id, 'entrega_a_cargo_de' => 'baesa', 'fecha_entrega' => '2026-11-01', 'estado_seguimiento' => 'pendiente_fecha',
         'lugar_retiro' => null, 'peso_dimensiones' => null, 'traslado_baesa' => null, 'fecha_retiro' => null, 'fecha_entrega_central' => null,
     ]);
 
@@ -512,9 +512,9 @@ test('el modal de entrega guarda y deja el cambio en el historial', function () 
         ->call('editar')
         ->assertSet('open', true)
         ->assertSet('fecha_entrega', '2026-11-01')
-        ->assertSet('estado_evolutivo', 'pendiente_fecha')
+        ->assertSet('estado_seguimiento', 'pendiente_fecha')
         ->set('fecha_entrega', '2026-11-20')
-        ->set('estado_evolutivo', 'pendiente_entrega_central')
+        ->set('estado_seguimiento', 'pendiente_entrega_central')
         ->set('lugar_retiro', 'Rosario')
         ->set('peso_dimensiones', '350 kg, 2 pallets')
         ->set('traslado_baesa', 'transportista')
@@ -530,7 +530,7 @@ test('el modal de entrega guarda y deja el cambio en el historial', function () 
     $oc = $oc->fresh();
 
     expect($oc->fecha_entrega->format('Y-m-d'))->toBe('2026-11-20')
-        ->and($oc->estado_evolutivo)->toBe('pendiente_entrega_central')
+        ->and($oc->estado_seguimiento)->toBe('pendiente_entrega_central')
         ->and($oc->lugar_retiro)->toBe('Rosario')
         ->and($oc->peso_dimensiones)->toBe('350 kg, 2 pallets')
         ->and($oc->traslado_baesa)->toBe('transportista')
@@ -540,27 +540,57 @@ test('el modal de entrega guarda y deja el cambio en el historial', function () 
     $cambios = OrdenCompraHistorial::where('orden_compra_id', $oc->id)->get()->keyBy('columna');
 
     expect($cambios)->toHaveCount(7)
-        ->and($cambios['estado_evolutivo']->antes)->toBe('Pendiente fecha')
-        ->and($cambios['estado_evolutivo']->despues)->toBe('Pendiente entrega Central')
+        ->and($cambios['estado_seguimiento']->antes)->toBe('Pendiente fecha')
+        ->and($cambios['estado_seguimiento']->despues)->toBe('Pendiente entrega Central')
         ->and($cambios['traslado_baesa']->despues)->toBe('Transportista')
         ->and($cambios['fecha_entrega']->despues)->toBe('20/11/2026');
 });
 
-test('el modal de entrega rechaza un estado o un traslado que no existe', function () {
+test('el modal de entrega guarda el horario y el contacto de envio aunque entregue el proveedor', function () {
     $area = Area::factory()->create();
-    $oc = OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'entrega_a_cargo_de' => 'baesa', 'estado_evolutivo' => 'pendiente_fecha', 'traslado_baesa' => null]);
+    $oc = OrdenCompra::factory()->material()->create([
+        'area_id' => $area->id, 'entrega_a_cargo_de' => 'proveedor',
+        'horario_entrega' => null, 'contacto_envio_telefono' => null, 'contacto_envio_email' => null,
+    ]);
 
     $this->actingAs(usuarioDeModales($area));
 
     Livewire::test(Entrega::class, ['oc' => $oc])
         ->call('editar')
-        ->set('estado_evolutivo', 'archivada')
+        ->set('horario_entrega', 'Lunes a viernes de 9 a 17')
+        ->set('contacto_envio_telefono', '011-4444-5555')
+        ->set('contacto_envio_email', 'distribucion@transporte.com')
+        ->call('guardar')
+        ->assertHasNoErrors()
+        ->assertSee('Lunes a viernes de 9 a 17')
+        ->assertSee('011-4444-5555')
+        ->assertSee('distribucion@transporte.com');
+
+    $oc = $oc->fresh();
+
+    expect($oc->horario_entrega)->toBe('Lunes a viernes de 9 a 17')
+        ->and($oc->contacto_envio_telefono)->toBe('011-4444-5555')
+        ->and($oc->contacto_envio_email)->toBe('distribucion@transporte.com');
+
+    expect(OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('columna', 'contacto_envio_telefono')->first()->despues)
+        ->toBe('011-4444-5555');
+});
+
+test('el modal de entrega rechaza un estado o un traslado que no existe', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'entrega_a_cargo_de' => 'baesa', 'estado_seguimiento' => 'pendiente_fecha', 'traslado_baesa' => null]);
+
+    $this->actingAs(usuarioDeModales($area));
+
+    Livewire::test(Entrega::class, ['oc' => $oc])
+        ->call('editar')
+        ->set('estado_seguimiento', 'archivada')
         ->set('traslado_baesa', 'en-burro')
         ->set('fecha_entrega', 'no-es-fecha')
         ->call('guardar')
-        ->assertHasErrors(['estado_evolutivo', 'traslado_baesa', 'fecha_entrega']);
+        ->assertHasErrors(['estado_seguimiento', 'traslado_baesa', 'fecha_entrega']);
 
-    expect($oc->fresh()->estado_evolutivo)->toBe('pendiente_fecha')
+    expect($oc->fresh()->estado_seguimiento)->toBe('pendiente_fecha')
         ->and($oc->fresh()->traslado_baesa)->toBeNull();
 });
 
@@ -626,13 +656,13 @@ test('el modal de entrega cambia quien entrega y recien ahi guarda los datos de 
 
 test('un usuario sin permiso de editar o de otra area no puede guardar la entrega', function () {
     $area = Area::factory()->create();
-    $oc = OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'estado_evolutivo' => 'pendiente_fecha']);
+    $oc = OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'estado_seguimiento' => 'pendiente_fecha']);
 
     $this->actingAs(usuarioDeModales($area, puedeEditar: false));
 
-    Livewire::test(Entrega::class, ['oc' => $oc])->set('estado_evolutivo', 'finalizada')->call('guardar')->assertForbidden();
+    Livewire::test(Entrega::class, ['oc' => $oc])->set('estado_seguimiento', 'finalizada')->call('guardar')->assertForbidden();
 
-    expect($oc->fresh()->estado_evolutivo)->toBe('pendiente_fecha');
+    expect($oc->fresh()->estado_seguimiento)->toBe('pendiente_fecha');
 
     // Con permiso pero de otra área, ni siquiera se monta la tarjeta.
     $this->actingAs(usuarioDeModales(Area::factory()->create()));

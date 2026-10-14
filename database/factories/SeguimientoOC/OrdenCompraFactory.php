@@ -71,7 +71,7 @@ class OrdenCompraFactory extends Factory
     }
 
     /**
-     * OC de materiales con entrega, estado evolutivo, anticipo y, si la entrega es de BAESA, su traslado (datos de ejemplo).
+     * OC de materiales con entrega, estado de seguimiento, anticipo y, si la entrega es de BAESA, su traslado (datos de ejemplo).
      */
     public function material(): static
     {
@@ -88,7 +88,7 @@ class OrdenCompraFactory extends Factory
                 'entrega_a_cargo_de' => $baesa ? 'baesa' : 'proveedor',
                 'fecha_oc_suscripta' => $suscripta,
                 'fecha_entrega' => $entrega,
-                'estado_evolutivo' => $baesa ? 'pendiente_retiro_proveedor' : 'pendiente_entrega_proveedor',
+                'estado_seguimiento' => $baesa ? 'pendiente_retiro_proveedor' : 'pendiente_entrega_del_proveedor',
                 'lugar_retiro' => $baesa ? $this->faker->city() : null,
                 'peso_dimensiones' => $this->faker->boolean(50) ? $this->faker->numberBetween(5, 900).' kg, pallet 1,2 x 1 m' : null,
                 'traslado_baesa' => $baesa ? $this->faker->randomElement(array_keys(OrdenCompra::TRASLADOS_BAESA)) : null,

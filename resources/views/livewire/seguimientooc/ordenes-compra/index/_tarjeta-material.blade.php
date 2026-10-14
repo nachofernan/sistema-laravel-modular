@@ -11,6 +11,7 @@
         $dias === -1 => 'Venció ayer',
         default => 'Venció hace '.abs($dias).' días',
     };
+    $diasDeTraslado = $oc->diasDeTraslado();
 @endphp
 
 {{-- Cuándo: la fecha de entrega es lo que dispara la alerta --}}
@@ -21,7 +22,11 @@
 </div>
 <div class="lg:col-span-2">
     <div class="text-xs text-gray-500">Estado</div>
-    <div class="text-sm font-semibold {{ $oc->estado_evolutivo ? 'text-gray-900' : 'text-gray-400' }}">{{ \App\Models\SeguimientoOC\OrdenCompra::ESTADOS_EVOLUTIVOS[$oc->estado_evolutivo] ?? '—' }}</div>
+    @if ($oc->estado_seguimiento)
+        <span class="inline-flex items-center mt-0.5 px-2 py-0.5 rounded text-xs font-medium {{ \App\Models\SeguimientoOC\OrdenCompra::COLORES_ESTADO_SEGUIMIENTO[$oc->estado_seguimiento] ?? 'bg-gray-100 text-gray-600' }}">{{ \App\Models\SeguimientoOC\OrdenCompra::ESTADOS_SEGUIMIENTO[$oc->estado_seguimiento] ?? $oc->estado_seguimiento }}</span>
+    @else
+        <div class="text-sm text-gray-400">—</div>
+    @endif
 </div>
 <div class="lg:col-span-2">
     <div class="text-xs text-gray-500">Entrega a cargo de</div>
@@ -40,3 +45,20 @@
         <span class="inline-flex items-center mt-0.5 px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">Pendiente de pago</span>
     @endif
 </div>
+
+@if ($oc->entrega_a_cargo_de === 'baesa' && ($oc->fecha_retiro || $oc->fecha_entrega_central))
+    {{-- El traslado de BAESA: retira en el proveedor y entrega en la Central. --}}
+    <div class="lg:col-span-12 flex flex-wrap items-center gap-1.5 pt-1">
+        <span class="text-xs text-gray-500">Traslado:</span>
+        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs border border-gray-200 text-gray-600" title="Fecha de retiro">
+            Retiro {{ $oc->fecha_retiro?->format('d/m/Y') ?? '—' }}
+        </span>
+        <span class="text-xs text-gray-400">→</span>
+        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs border border-gray-200 text-gray-600" title="Fecha de entrega en Central">
+            Entrega Central {{ $oc->fecha_entrega_central?->format('d/m/Y') ?? '—' }}
+        </span>
+        @if ($diasDeTraslado !== null)
+            <span class="text-xs text-gray-500">({{ $diasDeTraslado }} {{ abs($diasDeTraslado) === 1 ? 'día' : 'días' }})</span>
+        @endif
+    </div>
+@endif

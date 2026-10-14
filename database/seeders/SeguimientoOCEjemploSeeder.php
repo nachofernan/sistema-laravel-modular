@@ -126,8 +126,8 @@ class SeguimientoOCEjemploSeeder extends Seeder
     }
 
     /**
-     * Fecha de entrega, estado evolutivo y (si entrega BAESA) fechas del traslado de una OC de materiales según el caso,
-     * para que la alerta (OrdenCompra::alerta) dé justo lo que dice el caso.
+     * Fecha de entrega, estado de seguimiento y (si entrega BAESA) fechas del traslado de una OC de materiales según el
+     * caso, para que la alerta (OrdenCompra::alerta) dé justo lo que dice el caso.
      */
     private function entregaDelCaso(string $caso, bool $baesa, bool $anticipo): array
     {
@@ -150,11 +150,11 @@ class SeguimientoOCEjemploSeeder extends Seeder
             'fecha_oc_suscripta' => $suscripta,
             'fecha_entrega' => $entrega,
             'estado' => $entregado ? 'archivada' : 'activa',
-            'estado_evolutivo' => match (true) {
+            'estado_seguimiento' => match (true) {
                 $entregado => fake()->randomElement(['cumplida_total', 'finalizada']),
                 $retiro !== null => 'pendiente_entrega_central',
                 $baesa => 'pendiente_retiro_proveedor',
-                default => 'pendiente_entrega_proveedor',
+                default => 'pendiente_entrega_del_proveedor',
             },
             'fecha_retiro' => $retiro,
             'fecha_entrega_central' => $entregado && $retiro ? $retiro->copy()->addDays(fake()->numberBetween(1, 7))->min($hoy) : null,

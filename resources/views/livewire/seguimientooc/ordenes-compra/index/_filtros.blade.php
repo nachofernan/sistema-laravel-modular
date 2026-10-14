@@ -27,10 +27,10 @@
 
     @unless ($esServicio)
         <div>
-            <label for="filtro_estado_evolutivo" class="{{ $etiquetaFiltro }}">Estado</label>
-            <select id="filtro_estado_evolutivo" wire:model.live="estadoEvolutivo" class="{{ $campoFiltro }} pr-8">
+            <label for="filtro_estado_seguimiento" class="{{ $etiquetaFiltro }}">Estado</label>
+            <select id="filtro_estado_seguimiento" wire:model.live="estadoSeguimiento" class="{{ $campoFiltro }} pr-8">
                 <option value="">Todos</option>
-                @foreach (\App\Models\SeguimientoOC\OrdenCompra::ESTADOS_EVOLUTIVOS as $clave => $nombre)
+                @foreach (\App\Models\SeguimientoOC\OrdenCompra::ESTADOS_SEGUIMIENTO as $clave => $nombre)
                     <option value="{{ $clave }}">{{ $nombre }}</option>
                 @endforeach
             </select>

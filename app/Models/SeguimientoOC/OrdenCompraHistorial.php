@@ -77,12 +77,15 @@ class OrdenCompraHistorial extends Model
         'anticipo_financiero' => 'Anticipo financiero',
         'anticipo_fecha_pago' => 'Anticipo financiero: fecha de pago',
         'fecha_entrega' => 'Fecha de entrega',
-        'estado_evolutivo' => 'Estado evolutivo',
+        'estado_seguimiento' => 'Estado de seguimiento',
         'lugar_retiro' => 'Lugar de retiro',
         'peso_dimensiones' => 'Peso y dimensiones',
         'traslado_baesa' => 'Traslado de BAESA',
         'fecha_retiro' => 'Fecha de retiro',
         'fecha_entrega_central' => 'Fecha de entrega en Central',
+        'horario_entrega' => 'Horario de entrega',
+        'contacto_envio_telefono' => 'Contacto de envío: teléfono',
+        'contacto_envio_email' => 'Contacto de envío: mail',
     ];
 
     public function ordenCompra(): BelongsTo

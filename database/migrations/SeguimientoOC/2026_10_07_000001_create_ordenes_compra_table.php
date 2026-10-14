@@ -33,7 +33,8 @@ return new class extends Migration
             $table->string('entrega_a_cargo_de')->nullable(); // proveedor | baesa
             // Materiales: la fecha de entrega (según la OC) es la que dispara el semáforo.
             $table->date('fecha_entrega')->nullable();
-            // Texto y no enum: las listas las define Producción y van a cambiar (ver OrdenCompra::ESTADOS_EVOLUTIVOS y TRASLADOS_BAESA).
+            // Texto y no enum: las listas las define Producción y van a cambiar (ver OrdenCompra::ESTADOS_SEGUIMIENTO y TRASLADOS_BAESA).
+            // Esta columna se renombró a estado_seguimiento: ver 2026_10_14_000001_renombrar_estado_seguimiento.
             $table->string('estado_evolutivo', 40)->nullable();
             $table->string('lugar_retiro')->nullable();
             $table->string('peso_dimensiones')->nullable();

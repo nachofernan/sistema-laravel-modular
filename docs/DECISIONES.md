@@ -529,3 +529,26 @@ Llevar el aviso de la póliza de reparo al panel (mezcla dos alertas en un mismo
 como correo: se adjunta en PDF, igual que los OK.
 
 **Quedó abierto:** cómo avisar de la póliza de reparo sin entrar a la OC, ya que vence cuando la OC suele estar archivada.
+
+## 2026-10-14 — Seguimiento de OC (materiales): estado seguimiento, color por estado, fechas de traslado en el panel y contacto de envío
+
+**Decisión:**
+
+- **«Estado evolutivo» se renombra a «estado seguimiento»** (columna, constante `ESTADOS_SEGUIMIENTO`, filtro, historial). Se hizo con una
+  migración nueva (`renameColumn`), no editando la migración de creación: ya estaba aplicada en la base de desarrollo.
+- **El estado ambiguo «Pendiente entrega proveedor» se divide en dos:** «Pendiente entrega al proveedor» (nosotros le entregamos algo) y
+  «Pendiente entrega del proveedor» (esperamos que él entregue). No hizo falta migrar datos: todavía no hay OC reales, solo el seeder de
+  ejemplo.
+- **Cada estado tiene un color** (`OrdenCompra::COLORES_ESTADO_SEGUIMIENTO`), usado como chip en el panel y en la insignia del detalle.
+- **El panel de materiales suma la fecha de retiro, la fecha de entrega en Central y los días de traslado entre ambas**, cuando la entrega
+  está a cargo de BAESA. Ya existían en el modelo (`fecha_retiro`, `fecha_entrega_central`, `diasDeTraslado()`) y solo se veían en el
+  detalle.
+- **La tarjeta Entrega suma horario de entrega y contacto de envío/distribución** (teléfono y mail), todo texto libre a mano, sin validar
+  formato. Es el contacto de quien efectivamente entrega o traslada, que puede no ser el proveedor registrado en la OC — por eso no se
+  saca de ningún otro dato ya cargado, y se edita sin depender de quién entrega formalmente.
+
+**Motivo:** Pedido de Producción. «Estado evolutivo» generaba confusión con la fecha de entrega, y el estado único no distinguía quién
+tenía que entregar qué a quién. Las fechas de traslado y el contacto de envío son datos que ya hacían falta ver sin entrar al detalle.
+
+**Se descartó:** Migrar datos existentes (no hay). Validar el mail de contacto como email: es un dato informal a mano, no se usa para
+nada automático.

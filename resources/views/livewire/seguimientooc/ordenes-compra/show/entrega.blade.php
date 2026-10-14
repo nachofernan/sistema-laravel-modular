@@ -7,8 +7,8 @@
 @endphp
 <x-seguimientooc.tarjeta titulo="Entrega" :componente="$this->getId()" editable>
     <x-slot:insignia>
-        @if ($oc->estado_evolutivo)
-            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">{{ \App\Models\SeguimientoOC\OrdenCompra::ESTADOS_EVOLUTIVOS[$oc->estado_evolutivo] ?? $oc->estado_evolutivo }}</span>
+        @if ($oc->estado_seguimiento)
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium {{ \App\Models\SeguimientoOC\OrdenCompra::COLORES_ESTADO_SEGUIMIENTO[$oc->estado_seguimiento] ?? 'bg-gray-100 text-gray-600' }}">{{ \App\Models\SeguimientoOC\OrdenCompra::ESTADOS_SEGUIMIENTO[$oc->estado_seguimiento] ?? $oc->estado_seguimiento }}</span>
         @else
             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-dashed border-gray-300 text-gray-400">Sin estado</span>
         @endif
@@ -20,6 +20,18 @@
         <x-seguimientooc.dato etiqueta="Lugar de retiro" :valor="$oc->lugar_retiro" />
         <x-seguimientooc.dato etiqueta="Peso y dimensiones" :valor="$oc->peso_dimensiones" />
     </dl>
+
+    @if ($oc->horario_entrega || $oc->contacto_envio_telefono || $oc->contacto_envio_email)
+        {{-- El contacto de quien efectivamente entrega/traslada: puede no ser el proveedor registrado. --}}
+        <div class="mt-4 pt-4 border-t border-gray-100">
+            <div class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-3">Contacto de envío y distribución</div>
+            <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3">
+                <x-seguimientooc.dato etiqueta="Horario de entrega" :valor="$oc->horario_entrega" />
+                <x-seguimientooc.dato etiqueta="Teléfono" :valor="$oc->contacto_envio_telefono" />
+                <x-seguimientooc.dato etiqueta="Mail" :valor="$oc->contacto_envio_email" />
+            </dl>
+        </div>
+    @endif
 
     @if ($aCargoDeBaesa)
         {{-- El tramo de BAESA: retira en el proveedor y entrega en la Central, que es el final del proceso. --}}
@@ -54,14 +66,14 @@
                     <x-seguimientooc.campo-fecha modelo="fecha_entrega" label="Fecha de entrega (según OC)" />
 
                     <div>
-                        <label for="estado_evolutivo" class="{{ $etiqueta }}">Estado evolutivo</label>
-                        <select id="estado_evolutivo" wire:model="estado_evolutivo" class="{{ $campo }}">
+                        <label for="estado_seguimiento" class="{{ $etiqueta }}">Estado de seguimiento</label>
+                        <select id="estado_seguimiento" wire:model="estado_seguimiento" class="{{ $campo }}">
                             <option value="">Sin estado</option>
-                            @foreach (\App\Models\SeguimientoOC\OrdenCompra::ESTADOS_EVOLUTIVOS as $clave => $nombre)
+                            @foreach (\App\Models\SeguimientoOC\OrdenCompra::ESTADOS_SEGUIMIENTO as $clave => $nombre)
                                 <option value="{{ $clave }}">{{ $nombre }}</option>
                             @endforeach
                         </select>
-                        @error('estado_evolutivo') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        @error('estado_seguimiento') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
@@ -74,6 +86,27 @@
                         <label for="peso_dimensiones" class="{{ $etiqueta }}">Peso y dimensiones</label>
                         <input type="text" id="peso_dimensiones" wire:model="peso_dimensiones" maxlength="255" class="{{ $campo }}">
                         @error('peso_dimensiones') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="sm:col-span-2 pt-3 border-t border-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-500">Contacto de envío y distribución</div>
+                    <p class="sm:col-span-2 -mt-2 text-xs text-gray-500">Quien efectivamente entrega o traslada: puede no ser el proveedor.</p>
+
+                    <div>
+                        <label for="horario_entrega" class="{{ $etiqueta }}">Horario de entrega</label>
+                        <input type="text" id="horario_entrega" wire:model="horario_entrega" maxlength="255" class="{{ $campo }}">
+                        @error('horario_entrega') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label for="contacto_envio_telefono" class="{{ $etiqueta }}">Teléfono de contacto</label>
+                        <input type="text" id="contacto_envio_telefono" wire:model="contacto_envio_telefono" maxlength="255" class="{{ $campo }}">
+                        @error('contacto_envio_telefono') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label for="contacto_envio_email" class="{{ $etiqueta }}">Mail de contacto</label>
+                        <input type="text" id="contacto_envio_email" wire:model="contacto_envio_email" maxlength="255" class="{{ $campo }}">
+                        @error('contacto_envio_email') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                     </div>
 
                     @if ($entrega_a_cargo_de === 'baesa')

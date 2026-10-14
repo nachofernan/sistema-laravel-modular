@@ -7,15 +7,19 @@ use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 /**
- * Tarjeta "Entrega" del detalle de una OC de materiales, con su modal: fecha de entrega, estado evolutivo, lugar de
- * retiro, peso y dimensiones y quién entrega; si la entrega está a cargo de BAESA, además el traslado y sus dos fechas.
- * Quién entrega (proveedor o BAESA) también se puede cambiar desde la ficha principal (/edit).
+ * Tarjeta "Entrega" del detalle de una OC de materiales, con su modal: fecha de entrega, estado de seguimiento, lugar
+ * de retiro, peso y dimensiones, horario y contacto de envío/distribución, y quién entrega; si la entrega está a
+ * cargo de BAESA, además el traslado y sus dos fechas. Quién entrega (proveedor o BAESA) también se puede cambiar
+ * desde la ficha principal (/edit).
  */
 class Entrega extends Component
 {
     use EditaOrdenCompra;
 
-    private const CAMPOS = ['entrega_a_cargo_de', 'fecha_entrega', 'estado_evolutivo', 'lugar_retiro', 'peso_dimensiones'];
+    private const CAMPOS = [
+        'entrega_a_cargo_de', 'fecha_entrega', 'estado_seguimiento', 'lugar_retiro', 'peso_dimensiones',
+        'horario_entrega', 'contacto_envio_telefono', 'contacto_envio_email',
+    ];
 
     /** Solo se muestran y se guardan cuando la entrega está a cargo de BAESA. */
     private const CAMPOS_BAESA = ['traslado_baesa', 'fecha_retiro', 'fecha_entrega_central'];
@@ -26,11 +30,18 @@ class Entrega extends Component
 
     public ?string $fecha_entrega = null;
 
-    public ?string $estado_evolutivo = null;
+    public ?string $estado_seguimiento = null;
 
     public ?string $lugar_retiro = null;
 
     public ?string $peso_dimensiones = null;
+
+    /** Horario y contacto de quien efectivamente entrega/traslada: puede no ser el proveedor registrado. */
+    public ?string $horario_entrega = null;
+
+    public ?string $contacto_envio_telefono = null;
+
+    public ?string $contacto_envio_email = null;
 
     public ?string $traslado_baesa = null;
 
@@ -43,10 +54,13 @@ class Entrega extends Component
         'fecha_entrega.date' => 'La fecha de entrega no es válida.',
         'fecha_retiro.date' => 'La fecha de retiro no es válida.',
         'fecha_entrega_central.date' => 'La fecha de entrega en Central no es válida.',
-        'estado_evolutivo.in' => 'El estado elegido no es válido.',
+        'estado_seguimiento.in' => 'El estado elegido no es válido.',
         'traslado_baesa.in' => 'El traslado elegido no es válido.',
         'lugar_retiro.max' => 'El lugar de retiro no puede superar los 255 caracteres.',
         'peso_dimensiones.max' => 'El peso y dimensiones no puede superar los 255 caracteres.',
+        'horario_entrega.max' => 'El horario no puede superar los 255 caracteres.',
+        'contacto_envio_telefono.max' => 'El teléfono no puede superar los 255 caracteres.',
+        'contacto_envio_email.max' => 'El mail no puede superar los 255 caracteres.',
     ];
 
     public function editar(): void
@@ -75,9 +89,12 @@ class Entrega extends Component
         $this->validate([
             'entrega_a_cargo_de' => ['nullable', 'in:proveedor,baesa'],
             'fecha_entrega' => ['nullable', 'date'],
-            'estado_evolutivo' => ['nullable', Rule::in(array_keys(OrdenCompra::ESTADOS_EVOLUTIVOS))],
+            'estado_seguimiento' => ['nullable', Rule::in(array_keys(OrdenCompra::ESTADOS_SEGUIMIENTO))],
             'lugar_retiro' => ['nullable', 'string', 'max:255'],
             'peso_dimensiones' => ['nullable', 'string', 'max:255'],
+            'horario_entrega' => ['nullable', 'string', 'max:255'],
+            'contacto_envio_telefono' => ['nullable', 'string', 'max:255'],
+            'contacto_envio_email' => ['nullable', 'string', 'max:255'],
             'traslado_baesa' => ['nullable', Rule::in(array_keys(OrdenCompra::TRASLADOS_BAESA))],
             'fecha_retiro' => ['nullable', 'date'],
             'fecha_entrega_central' => ['nullable', 'date'],

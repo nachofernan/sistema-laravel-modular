@@ -120,7 +120,7 @@ function materialQueVence(?Carbon $entrega, array $extra = []): OrdenCompra
     return OrdenCompra::factory()->material()->make(array_merge([
         'estado' => 'activa',
         'fecha_entrega' => $entrega,
-        'estado_evolutivo' => 'pendiente_entrega_proveedor',
+        'estado_seguimiento' => 'pendiente_entrega_del_proveedor',
     ], $extra));
 }
 
@@ -142,11 +142,11 @@ test('la alerta de materiales se apaga solo archivada dada de baja o sin fecha',
     expect(materialQueVence($cerca)->alerta($hoy()))->toBe('rojo')                                              // control: sí alerta
         ->and(materialQueVence(null)->alerta($hoy()))->toBeNull()                                               // sin fecha de entrega
         ->and(materialQueVence($cerca, ['estado' => 'archivada'])->alerta($hoy()))->toBeNull()                  // archivada
-        ->and(materialQueVence($cerca, ['estado_evolutivo' => 'se_dio_de_baja'])->alerta($hoy()))->toBeNull()   // dada de baja
+        ->and(materialQueVence($cerca, ['estado_seguimiento' => 'se_dio_de_baja'])->alerta($hoy()))->toBeNull()   // dada de baja
         // El resto de los estados evolutivos no la apagan: sigue a la vista hasta que se archive.
-        ->and(materialQueVence($cerca, ['estado_evolutivo' => 'cumplida_total'])->alerta($hoy()))->toBe('rojo')
-        ->and(materialQueVence($cerca, ['estado_evolutivo' => 'finalizada'])->alerta($hoy()))->toBe('rojo')
-        ->and(materialQueVence($cerca, ['estado_evolutivo' => null])->alerta($hoy()))->toBe('rojo')
+        ->and(materialQueVence($cerca, ['estado_seguimiento' => 'cumplida_total'])->alerta($hoy()))->toBe('rojo')
+        ->and(materialQueVence($cerca, ['estado_seguimiento' => 'finalizada'])->alerta($hoy()))->toBe('rojo')
+        ->and(materialQueVence($cerca, ['estado_seguimiento' => null])->alerta($hoy()))->toBe('rojo')
         ->and(materialQueVence($cerca, ['fecha_entrega_central' => $hoy()->copy()->subDay()])->alerta($hoy()))->toBe('rojo');
 });
 
@@ -161,9 +161,9 @@ test('el orden por urgencia de entrega en la base coincide con la alerta', funct
         'amarillo-9' => ['fecha_entrega' => $hoyFecha->copy()->addDays(9)],
         'rojo-2' => ['fecha_entrega' => $hoyFecha->copy()->addDays(2)],
         'rojo-vencida' => ['fecha_entrega' => $hoyFecha->copy()->subDays(4)],
-        'rojo-sin-estado' => ['fecha_entrega' => $hoyFecha->copy()->addDays(3), 'estado_evolutivo' => null],
+        'rojo-sin-estado' => ['fecha_entrega' => $hoyFecha->copy()->addDays(3), 'estado_seguimiento' => null],
         'archivada' => ['fecha_entrega' => $hoyFecha->copy()->addDays(1), 'estado' => 'archivada'],
-        'baja' => ['fecha_entrega' => $hoyFecha->copy()->addDays(1), 'estado_evolutivo' => 'se_dio_de_baja'],
+        'baja' => ['fecha_entrega' => $hoyFecha->copy()->addDays(1), 'estado_seguimiento' => 'se_dio_de_baja'],
     ];
 
     foreach ($casos as $nombre => $extra) {

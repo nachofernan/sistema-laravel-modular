@@ -35,10 +35,10 @@ class Search extends Component
     /** Id de la sede (central) por la que se filtra. */
     public $sede = '';
 
-    /** Solo materiales: clave de OrdenCompra::ESTADOS_EVOLUTIVOS. */
-    public $estadoEvolutivo = '';
+    /** Solo materiales: clave de OrdenCompra::ESTADOS_SEGUIMIENTO. */
+    public $estadoSeguimiento = '';
 
-    private const FILTROS = ['desde', 'hasta', 'sede', 'estadoEvolutivo'];
+    private const FILTROS = ['desde', 'hasta', 'sede', 'estadoSeguimiento'];
 
     protected $queryString = [
         'search' => ['except' => ''],
@@ -46,7 +46,7 @@ class Search extends Component
         'desde' => ['except' => ''],
         'hasta' => ['except' => ''],
         'sede' => ['except' => ''],
-        'estadoEvolutivo' => ['except' => ''],
+        'estadoSeguimiento' => ['except' => ''],
     ];
 
     public function mount(string $tipo = 'servicio')
@@ -149,8 +149,8 @@ class Search extends Component
             $query->whereHas('ordenCompraSedes', fn ($q) => $q->where('sede_id', (int) $this->sede));
         }
 
-        if (! $esServicio && is_string($this->estadoEvolutivo) && isset(OrdenCompra::ESTADOS_EVOLUTIVOS[$this->estadoEvolutivo])) {
-            $query->where('estado_evolutivo', $this->estadoEvolutivo);
+        if (! $esServicio && is_string($this->estadoSeguimiento) && isset(OrdenCompra::ESTADOS_SEGUIMIENTO[$this->estadoSeguimiento])) {
+            $query->where('estado_seguimiento', $this->estadoSeguimiento);
         }
 
     }

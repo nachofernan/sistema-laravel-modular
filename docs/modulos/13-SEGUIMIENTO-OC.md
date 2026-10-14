@@ -129,12 +129,19 @@ Pedido de Producción. La decisión está en `docs/DECISIONES.md` (2026-10-13) y
 - **Semáforo:** la **fecha de entrega** (según la OC) contra hoy. **Rojo** a 3 días o menos (o vencida), **amarillo** a 10 o menos, el resto
   sin alerta. Umbrales en `OrdenCompra::ALERTA_ENTREGA_ROJO_DIAS` / `ALERTA_ENTREGA_AMARILLO_DIAS`. Alerta **hasta que la OC se archive**,
   salvo «Se dio de baja» (sigue en el panel, sin alerta) o si no tiene fecha de entrega. Provisorio: Producción lo revisa.
-- **Estado evolutivo** (manual, de referencia; `OrdenCompra::ESTADOS_EVOLUTIVOS`): Pendiente fecha, Pendiente retiro proveedor, Pendiente
-  entrega proveedor, Pendiente entrega Central, Cumplida (parcial), Cumplida (total), Se dio de baja, Finalizada. **No** reemplaza a archivar.
+- **Estado de seguimiento** (manual, de referencia; `OrdenCompra::ESTADOS_SEGUIMIENTO`, antes «estado evolutivo»; renombrado y con el
+  estado ambiguo dividido el 2026-10-14 — ver `docs/DECISIONES.md`): Pendiente fecha, Pendiente retiro proveedor, Pendiente entrega al
+  proveedor, Pendiente entrega del proveedor, Pendiente entrega Central, Cumplida (parcial), Cumplida (total), Se dio de baja, Finalizada.
+  **No** reemplaza a archivar. Cada estado tiene su color (`OrdenCompra::COLORES_ESTADO_SEGUIMIENTO`), usado como chip en el panel y en el
+  detalle.
 - **Lugar de retiro** y **peso y dimensiones:** texto libre de una línea.
 - **Si la entrega está a cargo de BAESA:** traslado (`OrdenCompra::TRASLADOS_BAESA`: Propio, Transportista, Gestión local, Compra externa),
-  **fecha de retiro** y **fecha de entrega en Central**, con los días de traslado calculados entre las dos. Si la OC pasa a Proveedor, se
-  ocultan pero no se borran.
+  **fecha de retiro** y **fecha de entrega en Central**, con los días de traslado calculados entre las dos (`OrdenCompra::diasDeTraslado`).
+  Si la OC pasa a Proveedor, se ocultan pero no se borran. Desde el 2026-10-14 también se ven en el panel (fila aparte en la tarjeta de la
+  OC, solo si hay alguna de las dos fechas cargadas).
+- **Contacto de envío y distribución** (2026-10-14): horario de entrega, teléfono y mail, todo texto libre a mano. Es el contacto de quien
+  efectivamente entrega o traslada (puede ser un transportista), no necesariamente el proveedor registrado en la OC; no sale de ningún otro
+  dato ya cargado. Se edita junto con el resto de la tarjeta Entrega, sin depender de quién entrega.
 - **Anticipo financiero** (antes «póliza de anticipo»): sí/no (por defecto No) y fecha de pago opcional; con anticipo y sin fecha, está
   pendiente de pago.
 
