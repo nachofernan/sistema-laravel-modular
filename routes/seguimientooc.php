@@ -19,6 +19,7 @@ Route::prefix('seguimientooc')->name('seguimientooc.')->group(function () {
 
         Route::get('materiales/exportar', [OrdenCompraController::class, 'exportarMateriales'])->name('materiales.exportar');
         Route::get('servicios/exportar', [OrdenCompraController::class, 'exportarServicios'])->name('servicios.exportar');
+        Route::get('materiales/exportar-traslados', [OrdenCompraController::class, 'exportarTraslados'])->name('materiales.exportar-traslados');
 
         Route::resource('ordenes-compra', OrdenCompraController::class)
             ->only(['create', 'store', 'show', 'edit', 'update'])

@@ -216,6 +216,20 @@ Incluye activas y archivadas, solo las visibles para el usuario. Columnas: Centr
 cond. de entrega, fecha de retiro, fecha de entrega en Central y tiempo de gestión (= `diasDeTraslado`). Retiro y entrega en Central se
 pintan amarillo si entrega BAESA y negro si entrega el proveedor. La cabecera con logo y títulos queda pendiente. Cubierto por `ExportMaterialesTest`.
 
+## Importe, duplicados y reportes de servicios y traslados (2026-10-14)
+
+Decisión en `docs/DECISIONES.md` (2026-10-14, última entrada); detalle en `docs/updates/2026-10-14_reportes-servicios-traslados-seguimiento-oc.md`.
+
+- **Importe:** columna `importe` (entero, nullable, siempre USD). Se carga en el alta y la edición, se ve en Datos generales y queda en el historial.
+- **Duplicado:** badge «Duplicado» en el listado y el detalle cuando otra OC visible para el usuario repite el número (`OrdenCompra::numerosDuplicados`).
+- **Reporte de servicios** (botón «Exportar reporte» en servicios; mismo modal de período sobre la fecha de suscripción; `ServiciosExport`, ruta
+  `seguimientooc.servicios.exportar`): fecha de cada OK, N/A si el área no se necesita y días por área. **Tiempo de gestión**
+  (`OrdenCompra::tiempoDeGestion`) = el mayor de los días de las áreas que ya contestaron, desde el pedido de documentación.
+- **Reporte de traslados** (botón «Exportar traslados» en materiales; período sobre la **fecha de retiro**; `TrasladosExport`, ruta
+  `seguimientooc.materiales.exportar-traslados`): OC de cualquier tipo con entrega a cargo de BAESA y fecha de retiro. OC, proveedor, salida
+  (retiro), llegada (entrega en Central), moneda USD, valor carga (importe), origen (lugar de retiro), destino (sedes), transporte, y total del período.
+- El modal de período es un parcial compartido (`_modal-exportar`).
+
 ## Formulario de carga (requisitos)
 
 - **Alta con lo básico**, igual para servicios y materiales: el formulario **no** cambia según el tipo.

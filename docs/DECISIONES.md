@@ -552,3 +552,22 @@ tenía que entregar qué a quién. Las fechas de traslado y el contacto de enví
 
 **Se descartó:** Migrar datos existentes (no hay). Validar el mail de contacto como email: es un dato informal a mano, no se usa para
 nada automático.
+
+## 2026-10-14 — Seguimiento de OC: importe, duplicados y reportes de servicios y traslados
+
+- **`importe` en la OC:** entero, nullable, siempre en USD (sin moneda configurable ni decimales). Es un dato de la ficha, para los dos tipos.
+- **«Compra externa» pasa a «Comercio exterior»:** solo cambió la etiqueta; la clave `compra_externa` en la base se conserva (no hay migración
+  de datos). Los renglones viejos del historial conservan el texto anterior.
+- **Aviso «Duplicado»:** badge sin link cuando otra OC **visible para el usuario** (activa o archivada) repite el número. No cruza áreas: lo que el
+  usuario no ve no cuenta (aislamiento por área). Una sola consulta por pantalla (`OrdenCompra::numerosDuplicados`).
+- **Reporte de servicios:** columnas de la planilla de gestión de ingreso a planta. **Tiempo de gestión** = el mayor de los días de las áreas
+  que **ya dieron el OK**, contados desde el pedido de documentación; las pendientes no suman, y crece cuando otra contesta. Los días por
+  área también quedan vacíos mientras el OK está pendiente.
+- **Reporte de traslados:** OC de **cualquier tipo** con entrega a cargo de BAESA y fecha de retiro; el período filtra por la fecha de retiro
+  («Salida»). Origen = lugar de retiro, Destino = sedes de la OC, Moneda fija USD, Valor carga = `importe`, y fila «Total del período».
+  Sin pesos ni tipo de cambio.
+
+**Motivo:** Pedido de Producción, a partir de sus planillas reales (servicios y «Traslados»).
+
+**Se descartó:** Contar las áreas pendientes («van N días») en el tiempo de gestión (se eligió solo las contestadas). Un rango libre de fechas
+en traslados (se reusó el modal de período). Referencias y leyenda de póliza del Excel de traslados (texto fijo no pedido).

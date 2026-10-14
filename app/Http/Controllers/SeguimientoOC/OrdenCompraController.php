@@ -4,6 +4,7 @@ namespace App\Http\Controllers\SeguimientoOC;
 
 use App\Exports\SeguimientoOC\MaterialesExport;
 use App\Exports\SeguimientoOC\ServiciosExport;
+use App\Exports\SeguimientoOC\TrasladosExport;
 use App\Http\Controllers\Controller;
 use App\Models\Proveedores\Proveedor;
 use App\Models\SeguimientoOC\OrdenCompra;
@@ -23,7 +24,7 @@ class OrdenCompraController extends Controller
     {
         return [
             'auth',
-            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show', 'archivo', 'okArchivo', 'adjunto', 'exportarMateriales', 'exportarServicios']),
+            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show', 'archivo', 'okArchivo', 'adjunto', 'exportarMateriales', 'exportarServicios', 'exportarTraslados']),
             new Middleware('permission:SeguimientoOC/OC/Crear', only: ['create', 'store']),
             new Middleware('permission:SeguimientoOC/OC/Editar', only: ['edit', 'update', 'archivar', 'reactivar']),
         ];
@@ -46,7 +47,20 @@ class OrdenCompraController extends Controller
             ->sortDesc()
             ->values();
 
-        return view('seguimientooc.ordenes-compra.index', ['tipo' => $tipo, 'anios' => $anios]);
+        // Los traslados se acotan por fecha de retiro, así que su selector de año sale de esa fecha.
+        $aniosTraslados = $tipo === 'material'
+            ? OrdenCompra::visiblesPara($request->user())
+                ->where('entrega_a_cargo_de', 'baesa')
+                ->whereNotNull('fecha_retiro')
+                ->selectRaw('YEAR(fecha_retiro) as anio')
+                ->pluck('anio')
+                ->push(now()->year)
+                ->unique()
+                ->sortDesc()
+                ->values()
+            : collect();
+
+        return view('seguimientooc.ordenes-compra.index', ['tipo' => $tipo, 'anios' => $anios, 'aniosTraslados' => $aniosTraslados]);
     }
 
     /**
@@ -74,6 +88,20 @@ class OrdenCompraController extends Controller
         return Excel::download(
             new ServiciosExport($request->user(), $desde, $hasta),
             'seguimiento-oc-servicios-'.now()->format('Y-m-d').'.xlsx'
+        );
+    }
+
+    /**
+     * Descarga el reporte Excel de traslados: OC con entrega a cargo de BAESA y fecha de retiro, acotadas por esa fecha.
+     * Solo incluye OC visibles para el usuario. Cubierto por: ExportTrasladosTest.
+     */
+    public function exportarTraslados(Request $request): BinaryFileResponse
+    {
+        [$desde, $hasta] = $this->periodoDelModal($request);
+
+        return Excel::download(
+            new TrasladosExport($request->user(), $desde, $hasta),
+            'seguimiento-oc-traslados-'.now()->format('Y-m-d').'.xlsx'
         );
     }
 

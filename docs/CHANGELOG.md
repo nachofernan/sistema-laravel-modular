@@ -11,6 +11,10 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-10-14
 
+### Seguimiento de OC — importe, duplicados y reportes de servicios y traslados
+Campo `importe` (USD), aviso «Duplicado», «Compra externa» → «Comercio exterior», reporte Excel de servicios (tiempo de gestión por área) y
+reporte de traslados. Ver `docs/updates/2026-10-14_reportes-servicios-traslados-seguimiento-oc.md`.
+
 ### Seguimiento de OC — exportador Excel de materiales
 Botón «Exportar reporte» en el listado de materiales: un modal elige el período (3 meses, 6 meses, último año, un año o todo; sobre la fecha de
 suscripción) y descarga un .xlsx con las OC de materiales visibles, activas y archivadas. Ver `docs/updates/2026-10-14_exportador-materiales-seguimiento-oc.md`.

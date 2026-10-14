@@ -8,6 +8,15 @@
                     'boton' => 'Exportar reporte',
                     'fecha' => 'suscripción',
                 ])
+                @if ($tipo === 'material')
+                    @include('seguimientooc.ordenes-compra._modal-exportar', [
+                        'ruta' => 'seguimientooc.materiales.exportar-traslados',
+                        'titulo' => 'Exportar reporte de traslados',
+                        'boton' => 'Exportar traslados',
+                        'fecha' => 'retiro (solo OC con entrega a cargo de BAESA)',
+                        'anios' => $aniosTraslados,
+                    ])
+                @endif
             @endcan
 
             @can('SeguimientoOC/OC/Crear')
