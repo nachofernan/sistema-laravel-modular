@@ -88,7 +88,7 @@ test('la_fila_de_traslado_lleva_salida_llegada_moneda_valor_carga_valor_en_dolar
         ->and($fila[2])->toBe('09/04/2026')
         ->and($fila[3])->toBe('23/04/2026')
         ->and($fila[4])->toBe('ARS')
-        ->and($fila[5])->toBe(2154)
+        ->and($fila[5])->toBe(2154.0)
         ->and($fila[6])->toBeNull()
         ->and($fila[7])->toBe('CABA')
         ->and($fila[8])->toBe($sede->nombre)
@@ -126,5 +126,5 @@ test('el_archivo_de_traslados_lleva_el_titulo_el_total_del_periodo_y_las_columna
         ->and($hoja->getCell('G4')->getValue())->toBe('Valor en Dólares')
         ->and($hoja->getCell('D8')->getValue())->toBe('Total del período')
         ->and($hoja->getCell('E8')->getValue())->toBe('USD')
-        ->and($hoja->getCell('F8')->getValue())->toBe(1250);
+        ->and($hoja->getCell('F8')->getValue())->toBe(1250.0);
 });

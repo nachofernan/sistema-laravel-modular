@@ -57,7 +57,7 @@
                     <x-seguimientooc.dato etiqueta="Número de OC" />
                 @endif
                 <x-seguimientooc.dato etiqueta="Legajo electrónico" :valor="$oc->legajo_electronico" />
-                <x-seguimientooc.dato etiqueta="Importe (USD)" :valor="$oc->importe !== null ? number_format($oc->importe, 0, ',', '.') : null" />
+                <x-seguimientooc.dato etiqueta="Importe" :valor="$oc->importe !== null ? number_format($oc->importe, 2, ',', '.') : null" />
                 {{-- El nombre lleva a la ficha del proveedor solo si el usuario puede entrar a ese módulo (y está activo). --}}
                 @if ($oc->proveedor && Route::has('proveedores.proveedors.show') && auth()->user()->hasRole('Proveedores/Acceso') && auth()->user()->can('Proveedores/Proveedores/Ver'))
                     <x-seguimientooc.dato etiqueta="Proveedor" class="col-span-2"><a href="{{ route('proveedores.proveedors.show', $oc->proveedor) }}" target="_blank" class="text-blue-600 hover:text-blue-800">{{ $oc->proveedor->razonsocial }}</a></x-seguimientooc.dato>

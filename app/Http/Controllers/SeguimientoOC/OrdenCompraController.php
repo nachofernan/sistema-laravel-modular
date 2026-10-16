@@ -260,7 +260,7 @@ class OrdenCompraController extends Controller
         return [
             'numero_oc' => 'nullable|string|max:50',
             'legajo_electronico' => 'nullable|string|max:50',
-            'importe' => 'nullable|integer|min:0',
+            'importe' => 'nullable|numeric|min:0',
             'moneda' => 'nullable|in:ARS,USD,EUR',
             // El tipo es lo único obligatorio: el listado se separa por tipo y una OC sin tipo no aparecería en ninguna pestaña.
             'tipo' => 'required|in:servicio,material',

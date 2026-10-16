@@ -3,6 +3,8 @@
     $sedesElegidas = old('sedes', $oc ? $oc->ordenCompraSedes->pluck('sede_id')->all() : []);
     $tipoElegido = old('tipo', $oc?->tipo ?? ($tipoInicial ?? null));
     $proveedorElegido = old('proveedor_id', $oc?->proveedor_id);
+    $importeCrudo = old('importe', $oc?->importe);
+    $importeFormateado = $importeCrudo !== null && $importeCrudo !== '' ? number_format((float) $importeCrudo, 2, ',', '.') : '';
 
     $etiqueta = 'block text-sm font-medium text-gray-700 mb-1';
     $campo = 'w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500';
@@ -46,10 +48,26 @@
                 @error('legajo_electronico') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
             </div>
 
-            <div>
-                <label for="importe" class="{{ $etiqueta }}">Importe (USD)</label>
-                <input type="number" name="importe" id="importe" value="{{ old('importe', $oc?->importe) }}" min="0" step="1"
+            <div x-data="{
+                    valor: {{ Js::from($importeFormateado) }},
+                    bruto: {{ Js::from($importeCrudo) }},
+                    onBlur() {
+                        let limpio = this.valor.replace(/[^0-9.,]/g, '');
+                        if (limpio === '') { this.bruto = ''; this.valor = ''; return; }
+
+                        // El último separador con hasta dos dígitos después es la coma decimal; el resto son de miles.
+                        let partes = limpio.match(/^(.*)[.,](\d{0,2})$/);
+                        let entero = (partes ? partes[1] : limpio).replace(/[.,]/g, '').replace(/^0+(?=\d)/, '') || '0';
+                        let decimales = partes ? partes[2] : '';
+
+                        this.bruto = entero + (decimales !== '' ? '.' + decimales : '');
+                        this.valor = Number(this.bruto).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    },
+                 }">
+                <label for="importe_visible" class="{{ $etiqueta }}">Importe</label>
+                <input type="text" id="importe_visible" inputmode="decimal" x-model="valor" @blur="onBlur()"
                        class="{{ $campo }} @error('importe') border-red-500 @enderror">
+                <input type="hidden" name="importe" :value="bruto">
                 @error('importe') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
             </div>
 

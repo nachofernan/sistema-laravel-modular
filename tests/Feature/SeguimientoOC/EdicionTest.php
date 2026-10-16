@@ -169,23 +169,35 @@ test('el importe se edita desde la ficha, se ve en datos generales y queda en el
         ->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['tipo' => $oc->tipo, 'importe' => '12500'])
         ->assertRedirect();
 
-    expect($oc->fresh()->importe)->toBe(12500);
+    expect($oc->fresh()->importe)->toBe('12500.00');
 
     $this->get(route('seguimientooc.ordenes-compra.show', $oc->id))
         ->assertOk()
-        ->assertSee('Importe (USD)')
-        ->assertSee('12.500')
-        ->assertSee('Importe (USD):');
+        ->assertSee('Importe')
+        ->assertSee('12.500,00')
+        ->assertSee('Importe:');
 });
 
-test('el importe tiene que ser un entero no negativo', function () {
+test('el importe no puede ser negativo ni un valor no numérico', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->create(['area_id' => $area->id, 'importe' => 100]);
 
     $this->actingAs(usuarioQueEditaOC($area));
 
     $this->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['tipo' => $oc->tipo, 'importe' => '-5'])->assertSessionHasErrors(['importe']);
-    $this->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['tipo' => $oc->tipo, 'importe' => '10.5'])->assertSessionHasErrors(['importe']);
+    $this->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['tipo' => $oc->tipo, 'importe' => 'abc'])->assertSessionHasErrors(['importe']);
 
-    expect($oc->fresh()->importe)->toBe(100);
+    expect($oc->fresh()->importe)->toBe('100.00');
+});
+
+test('el importe acepta decimales', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->create(['area_id' => $area->id, 'importe' => null]);
+
+    $this->actingAs(usuarioQueEditaOC($area))
+        ->put(route('seguimientooc.ordenes-compra.update', $oc->id), ['tipo' => $oc->tipo, 'importe' => '10.5'])
+        ->assertRedirect()
+        ->assertSessionDoesntHaveErrors(['importe']);
+
+    expect($oc->fresh()->importe)->toBe('10.50');
 });

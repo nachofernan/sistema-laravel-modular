@@ -93,6 +93,7 @@ class OrdenCompra extends Model implements HasMedia
     ];
 
     protected $casts = [
+        'importe' => 'decimal:2',
         'fecha_entrega' => 'date',
         'fecha_retiro' => 'date',
         'fecha_entrega_central' => 'date',

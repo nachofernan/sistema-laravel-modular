@@ -33,7 +33,7 @@ class TrasladosExport implements FromCollection, ShouldAutoSize, WithCustomStart
 
     private int $filas = 0;
 
-    private int $total = 0;
+    private float $total = 0;
 
     public function __construct(
         private User $usuario,
@@ -57,7 +57,7 @@ class TrasladosExport implements FromCollection, ShouldAutoSize, WithCustomStart
         $this->proveedores = Proveedor::whereIn('id', $ordenes->pluck('proveedor_id')->filter())->get()->keyBy('id')->all();
         $this->sedes = Sede::whereIn('id', $ordenes->pluck('ordenCompraSedes')->flatten()->pluck('sede_id'))->get()->keyBy('id')->all();
         $this->filas = $ordenes->count();
-        $this->total = (int) $ordenes->sum('importe');
+        $this->total = (float) $ordenes->sum('importe');
 
         return $ordenes;
     }
@@ -86,7 +86,7 @@ class TrasladosExport implements FromCollection, ShouldAutoSize, WithCustomStart
             $oc->fecha_retiro?->format('d/m/Y'),
             $oc->fecha_entrega_central?->format('d/m/Y'),
             $oc->moneda ?? 'USD',
-            $oc->importe,
+            (float) $oc->importe,
             null, // Valor en dólares: se completa a mano en el Excel, no hay campo en la OC.
             $oc->lugar_retiro,
             $destino,

@@ -29,7 +29,7 @@ class OrdenCompraHistorial extends Model
     public const ETIQUETAS = [
         'numero_oc' => 'Número de OC',
         'legajo_electronico' => 'Legajo electrónico',
-        'importe' => 'Importe (USD)',
+        'importe' => 'Importe',
         'proveedor_contacto_email' => 'Mail de contacto del proveedor',
         'tipo' => 'Tipo',
         'estado' => 'Estado',
