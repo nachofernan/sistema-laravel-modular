@@ -36,31 +36,7 @@ class OrdenCompraController extends Controller
      */
     public function index(Request $request, string $tipo): View
     {
-        // Años con OC de este tipo para el modal de «Exportar reporte» (siempre se ofrece el año en curso).
-        $anios = OrdenCompra::visiblesPara($request->user())
-            ->where('tipo', $tipo)
-            ->whereNotNull('fecha_oc_suscripta')
-            ->selectRaw('YEAR(fecha_oc_suscripta) as anio')
-            ->pluck('anio')
-            ->push(now()->year)
-            ->unique()
-            ->sortDesc()
-            ->values();
-
-        // Los traslados se acotan por fecha de retiro, así que su selector de año sale de esa fecha.
-        $aniosTraslados = $tipo === 'material'
-            ? OrdenCompra::visiblesPara($request->user())
-                ->where('entrega_a_cargo_de', 'baesa')
-                ->whereNotNull('fecha_retiro')
-                ->selectRaw('YEAR(fecha_retiro) as anio')
-                ->pluck('anio')
-                ->push(now()->year)
-                ->unique()
-                ->sortDesc()
-                ->values()
-            : collect();
-
-        return view('seguimientooc.ordenes-compra.index', ['tipo' => $tipo, 'anios' => $anios, 'aniosTraslados' => $aniosTraslados]);
+        return view('seguimientooc.ordenes-compra.index', ['tipo' => $tipo]);
     }
 
     /**
@@ -106,22 +82,25 @@ class OrdenCompraController extends Controller
     }
 
     /**
-     * Valida el período del modal de exportación y lo traduce a [desde, hasta] (null = sin tope).
+     * Valida el rango del modal de exportación y lo traduce a [desde, hasta] (null = sin tope).
+     * «Todos los registros» ignora las fechas aunque hayan llegado cargadas.
      */
     private function periodoDelModal(Request $request): array
     {
         $datos = $request->validate([
-            'periodo' => 'required|in:3m,6m,1a,anio,todo',
-            'anio' => 'required_if:periodo,anio|nullable|integer|min:2000|max:'.now()->year,
+            'todos' => 'nullable|boolean',
+            'desde' => 'nullable|date',
+            'hasta' => 'nullable|date|after_or_equal:desde',
         ]);
 
-        return match ($datos['periodo']) {
-            '3m' => [now()->subMonths(3)->startOfDay(), null],
-            '6m' => [now()->subMonths(6)->startOfDay(), null],
-            '1a' => [now()->subYear()->startOfDay(), null],
-            'anio' => [Carbon::create($datos['anio'])->startOfYear(), Carbon::create($datos['anio'])->endOfYear()],
-            'todo' => [null, null],
-        };
+        if ($datos['todos'] ?? false) {
+            return [null, null];
+        }
+
+        return [
+            isset($datos['desde']) ? Carbon::parse($datos['desde'])->startOfDay() : null,
+            isset($datos['hasta']) ? Carbon::parse($datos['hasta'])->endOfDay() : null,
+        ];
     }
 
     /**
@@ -282,6 +261,7 @@ class OrdenCompraController extends Controller
             'numero_oc' => 'nullable|string|max:50',
             'legajo_electronico' => 'nullable|string|max:50',
             'importe' => 'nullable|integer|min:0',
+            'moneda' => 'nullable|in:ARS,USD,EUR',
             // El tipo es lo único obligatorio: el listado se separa por tipo y una OC sin tipo no aparecería en ninguna pestaña.
             'tipo' => 'required|in:servicio,material',
             'proveedor_id' => ['nullable', 'integer', Rule::exists(Proveedor::class, 'id')],

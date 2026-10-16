@@ -43,7 +43,7 @@ function exportarTrasladosComo(User $user, array $consulta): array
 test('un_usuario_sin_permiso_no_puede_exportar_traslados', function () {
     $user = usuarioDeExportTraslados(Area::factory()->create(), conPermiso: false);
 
-    $this->actingAs($user)->get(route('seguimientooc.materiales.exportar-traslados', ['periodo' => 'todo']))->assertForbidden();
+    $this->actingAs($user)->get(route('seguimientooc.materiales.exportar-traslados', ['todos' => 1]))->assertForbidden();
 });
 
 test('los_traslados_son_las_oc_de_baesa_con_fecha_de_retiro_del_area_del_usuario_de_cualquier_tipo', function () {
@@ -54,29 +54,29 @@ test('los_traslados_son_las_oc_de_baesa_con_fecha_de_retiro_del_area_del_usuario
     OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'entrega_a_cargo_de' => 'baesa', 'fecha_retiro' => null]);
     OrdenCompra::factory()->material()->create(['area_id' => Area::factory()->create()->id, 'entrega_a_cargo_de' => 'baesa', 'fecha_retiro' => now()->subDays(5)]);
 
-    $filas = exportarTrasladosComo(usuarioDeExportTraslados($area), ['periodo' => 'todo']);
+    $filas = exportarTrasladosComo(usuarioDeExportTraslados($area), ['todos' => 1]);
 
     expect(collect($filas)->pluck('id')->sort()->values()->all())->toBe(collect([$material->id, $servicio->id])->sort()->values()->all());
 });
 
-test('el_periodo_de_traslados_filtra_por_fecha_de_retiro_y_se_rechaza_si_es_invalido', function () {
+test('el_rango_de_traslados_filtra_por_fecha_de_retiro_y_se_rechaza_si_es_invalido', function () {
     $area = Area::factory()->create();
     $reciente = OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'entrega_a_cargo_de' => 'baesa', 'fecha_retiro' => now()->subMonth(), 'fecha_oc_suscripta' => '2020-01-01']);
     OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'entrega_a_cargo_de' => 'baesa', 'fecha_retiro' => '2023-05-10', 'fecha_oc_suscripta' => now()]);
     $user = usuarioDeExportTraslados($area);
 
-    expect(collect(exportarTrasladosComo($user, ['periodo' => '3m']))->pluck('id')->all())->toBe([$reciente->id]);
+    expect(collect(exportarTrasladosComo($user, ['desde' => now()->subMonths(3)->toDateString()]))->pluck('id')->all())->toBe([$reciente->id]);
 
-    $this->actingAs($user)->get(route('seguimientooc.materiales.exportar-traslados', ['periodo' => 'cualquiera']))->assertSessionHasErrors('periodo');
+    $this->actingAs($user)->get(route('seguimientooc.materiales.exportar-traslados', ['desde' => 'fecha-invalida']))->assertSessionHasErrors('desde');
 });
 
-test('la_fila_de_traslado_lleva_salida_llegada_usd_importe_origen_destino_y_transporte', function () {
+test('la_fila_de_traslado_lleva_salida_llegada_moneda_valor_carga_valor_en_dolares_vacio_origen_destino_y_transporte', function () {
     $area = Area::factory()->create();
     $sede = Sede::factory()->create();
     $oc = OrdenCompra::factory()->material()->create([
         'area_id' => $area->id, 'entrega_a_cargo_de' => 'baesa', 'numero_oc' => 'ZZQ-TRAS-1',
         'fecha_retiro' => '2026-04-09', 'fecha_entrega_central' => '2026-04-23',
-        'importe' => 2154, 'lugar_retiro' => 'CABA', 'traslado_baesa' => 'transportista',
+        'importe' => 2154, 'moneda' => 'ARS', 'lugar_retiro' => 'CABA', 'traslado_baesa' => 'transportista',
     ]);
     $oc->asignarSedes([$sede->id]);
 
@@ -87,11 +87,25 @@ test('la_fila_de_traslado_lleva_salida_llegada_usd_importe_origen_destino_y_tran
     expect($fila[0])->toBe('ZZQ-TRAS-1')
         ->and($fila[2])->toBe('09/04/2026')
         ->and($fila[3])->toBe('23/04/2026')
-        ->and($fila[4])->toBe('USD')
+        ->and($fila[4])->toBe('ARS')
         ->and($fila[5])->toBe(2154)
-        ->and($fila[6])->toBe('CABA')
-        ->and($fila[7])->toBe($sede->nombre)
-        ->and($fila[8])->toBe(OrdenCompra::TRASLADOS_BAESA['transportista']);
+        ->and($fila[6])->toBeNull()
+        ->and($fila[7])->toBe('CABA')
+        ->and($fila[8])->toBe($sede->nombre)
+        ->and($fila[9])->toBe(OrdenCompra::TRASLADOS_BAESA['transportista']);
+});
+
+test('la_moneda_de_traslado_cae_a_usd_si_la_oc_no_la_tiene_cargada', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->material()->create([
+        'area_id' => $area->id, 'entrega_a_cargo_de' => 'baesa', 'fecha_retiro' => '2026-04-09', 'moneda' => null,
+    ]);
+
+    $export = new TrasladosExport(usuarioDeExportTraslados($area));
+    $export->collection();
+    $fila = $export->map($oc->fresh('ordenCompraSedes'));
+
+    expect($fila[4])->toBe('USD');
 });
 
 test('el_archivo_de_traslados_lleva_el_titulo_el_total_del_periodo_y_las_columnas_pedidas', function () {
@@ -109,6 +123,7 @@ test('el_archivo_de_traslados_lleva_el_titulo_el_total_del_periodo_y_las_columna
     expect($hoja->getCell('A2')->getValue())->toStartWith('TRASLADOS - ')
         ->and($hoja->getCell('A4')->getValue())->toBe('OC')
         ->and($hoja->getCell('F4')->getValue())->toBe('Valor Carga')
+        ->and($hoja->getCell('G4')->getValue())->toBe('Valor en Dólares')
         ->and($hoja->getCell('D8')->getValue())->toBe('Total del período')
         ->and($hoja->getCell('E8')->getValue())->toBe('USD')
         ->and($hoja->getCell('F8')->getValue())->toBe(1250);

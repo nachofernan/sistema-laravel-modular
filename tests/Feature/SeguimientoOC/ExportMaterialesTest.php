@@ -42,7 +42,7 @@ function exportarMaterialesComo(User $user, array $consulta): array
 test('un_usuario_sin_permiso_no_puede_exportar_materiales', function () {
     $user = usuarioDeExportMateriales(Area::factory()->create(), conPermiso: false);
 
-    $this->actingAs($user)->get(route('seguimientooc.materiales.exportar', ['periodo' => 'todo']))->assertForbidden();
+    $this->actingAs($user)->get(route('seguimientooc.materiales.exportar', ['todos' => 1]))->assertForbidden();
 });
 
 test('el_reporte_solo_incluye_materiales_del_area_del_usuario_activos_y_archivados', function () {
@@ -53,28 +53,28 @@ test('el_reporte_solo_incluye_materiales_del_area_del_usuario_activos_y_archivad
     OrdenCompra::factory()->servicio()->create(['area_id' => $area->id]);
     OrdenCompra::factory()->material()->create(['area_id' => $otraArea->id]);
 
-    $filas = exportarMaterialesComo(usuarioDeExportMateriales($area), ['periodo' => 'todo']);
+    $filas = exportarMaterialesComo(usuarioDeExportMateriales($area), ['todos' => 1]);
 
     expect(collect($filas)->pluck('id')->sort()->values()->all())->toBe(collect([$material->id, $archivado->id])->sort()->values()->all());
 });
 
-test('el_periodo_filtra_por_fecha_de_suscripcion_y_por_anio', function () {
+test('el_rango_filtra_por_fecha_de_suscripcion', function () {
     $area = Area::factory()->create();
     $reciente = OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'fecha_oc_suscripta' => now()->subMonth()]);
     $vieja = OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'fecha_oc_suscripta' => '2023-05-10']);
     $sinFecha = OrdenCompra::factory()->material()->create(['area_id' => $area->id, 'fecha_oc_suscripta' => null]);
     $user = usuarioDeExportMateriales($area);
 
-    expect(collect(exportarMaterialesComo($user, ['periodo' => '3m']))->pluck('id')->all())->toBe([$reciente->id]);
-    expect(collect(exportarMaterialesComo($user, ['periodo' => 'anio', 'anio' => 2023]))->pluck('id')->all())->toBe([$vieja->id]);
-    expect(collect(exportarMaterialesComo($user, ['periodo' => 'todo']))->pluck('id')->all())->toContain($sinFecha->id);
+    expect(collect(exportarMaterialesComo($user, ['desde' => now()->subMonths(3)->toDateString()]))->pluck('id')->all())->toBe([$reciente->id]);
+    expect(collect(exportarMaterialesComo($user, ['desde' => '2023-01-01', 'hasta' => '2023-12-31']))->pluck('id')->all())->toBe([$vieja->id]);
+    expect(collect(exportarMaterialesComo($user, ['todos' => 1]))->pluck('id')->all())->toContain($sinFecha->id);
 });
 
-test('un_periodo_invalido_o_un_anio_faltante_se_rechaza', function () {
+test('un_rango_invalido_se_rechaza', function () {
     $user = usuarioDeExportMateriales(Area::factory()->create());
 
-    $this->actingAs($user)->get(route('seguimientooc.materiales.exportar', ['periodo' => 'cualquiera']))->assertSessionHasErrors('periodo');
-    $this->actingAs($user)->get(route('seguimientooc.materiales.exportar', ['periodo' => 'anio']))->assertSessionHasErrors('anio');
+    $this->actingAs($user)->get(route('seguimientooc.materiales.exportar', ['desde' => 'cualquiera']))->assertSessionHasErrors('desde');
+    $this->actingAs($user)->get(route('seguimientooc.materiales.exportar', ['desde' => '2023-06-01', 'hasta' => '2023-01-01']))->assertSessionHasErrors('hasta');
 });
 
 test('el_tiempo_de_gestion_son_los_dias_de_retiro_a_entrega_en_central_y_vacio_si_falta_una', function () {

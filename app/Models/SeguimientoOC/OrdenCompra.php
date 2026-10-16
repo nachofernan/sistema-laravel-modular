@@ -30,6 +30,7 @@ class OrdenCompra extends Model implements HasMedia
         'numero_oc',
         'legajo_electronico',
         'importe',
+        'moneda',
         'tipo',
         'estado',
         'area_id',
@@ -407,6 +408,13 @@ class OrdenCompra extends Model implements HasMedia
         'transportista' => 'Transportista',
         'gestion_local' => 'Gestión local',
         'compra_externa' => 'Comercio exterior',
+    ];
+
+    /** Moneda del importe de la OC, a mano. */
+    public const MONEDAS = [
+        'ARS' => 'Pesos (ARS)',
+        'USD' => 'Dólares (USD)',
+        'EUR' => 'Euros (EUR)',
     ];
 
     /**

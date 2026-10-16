@@ -19,8 +19,9 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 /**
  * Reporte de traslados: las OC (de servicio o de material) que ve el usuario cuya entrega está a cargo de BAESA y tienen
- * fecha de retiro, acotadas por esa fecha («Salida»). «Llegada» es la entrega en Central. El importe se muestra siempre en USD.
- * Cubierto por: ExportTrasladosTest.
+ * fecha de retiro, acotadas por esa fecha («Salida»). «Llegada» es la entrega en Central. «Valor en Dólares» sale vacía:
+ * no hay campo en la OC, se completa a mano directamente en el Excel. El total del período sigue sumando «Valor Carga»
+ * tal como está, sin distinguir moneda. Cubierto por: ExportTrasladosTest.
  */
 class TrasladosExport implements FromCollection, ShouldAutoSize, WithCustomStartCell, WithEvents, WithHeadings, WithMapping
 {
@@ -69,7 +70,7 @@ class TrasladosExport implements FromCollection, ShouldAutoSize, WithCustomStart
 
     public function headings(): array
     {
-        return ['OC', 'Proveedor', 'Salida', 'Llegada', 'Moneda', 'Valor Carga', 'Origen', 'Destino', 'Transporte'];
+        return ['OC', 'Proveedor', 'Salida', 'Llegada', 'Moneda', 'Valor Carga', 'Valor en Dólares', 'Origen', 'Destino', 'Transporte'];
     }
 
     public function map($oc): array
@@ -84,8 +85,9 @@ class TrasladosExport implements FromCollection, ShouldAutoSize, WithCustomStart
             $this->proveedores[$oc->proveedor_id]->razonsocial ?? null,
             $oc->fecha_retiro?->format('d/m/Y'),
             $oc->fecha_entrega_central?->format('d/m/Y'),
-            'USD',
+            $oc->moneda ?? 'USD',
             $oc->importe,
+            null, // Valor en dólares: se completa a mano en el Excel, no hay campo en la OC.
             $oc->lugar_retiro,
             $destino,
             OrdenCompra::TRASLADOS_BAESA[$oc->traslado_baesa] ?? null,
@@ -110,15 +112,15 @@ class TrasladosExport implements FromCollection, ShouldAutoSize, WithCustomStart
                 $filaTotal = $ultimaFila + 1;
 
                 $hoja->setCellValue('A2', $this->titulo());
-                $hoja->mergeCells('A2:I2');
+                $hoja->mergeCells('A2:J2');
                 $hoja->getStyle('A2')->getFont()->setBold(true)->setSize(13);
                 $hoja->getStyle('A2')->getAlignment()->setHorizontal('center');
 
-                $hoja->getStyle("A4:I{$ultimaFila}")->applyFromArray([
+                $hoja->getStyle("A4:J{$ultimaFila}")->applyFromArray([
                     'alignment' => ['horizontal' => 'center', 'vertical' => 'center', 'wrapText' => true],
                     'borders' => ['allBorders' => ['borderStyle' => 'thin']],
                 ]);
-                $hoja->getStyle('A4:I4')->getFont()->setBold(true);
+                $hoja->getStyle('A4:J4')->getFont()->setBold(true);
 
                 // Total del período: la suma de los importes (USD), debajo de la columna de valor.
                 $hoja->setCellValue("D{$filaTotal}", 'Total del período');

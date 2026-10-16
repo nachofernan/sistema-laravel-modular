@@ -52,6 +52,17 @@
                        class="{{ $campo }} @error('importe') border-red-500 @enderror">
                 @error('importe') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
             </div>
+
+            <div>
+                <label for="moneda" class="{{ $etiqueta }}">Moneda</label>
+                <select name="moneda" id="moneda" class="{{ $campo }} @error('moneda') border-red-500 @enderror">
+                    <option value="">Sin definir</option>
+                    @foreach (\App\Models\SeguimientoOC\OrdenCompra::MONEDAS as $valor => $nombre)
+                        <option value="{{ $valor }}" @selected(old('moneda', $oc?->moneda) === $valor)>{{ $nombre }}</option>
+                    @endforeach
+                </select>
+                @error('moneda') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+            </div>
         </div>
     </section>
 

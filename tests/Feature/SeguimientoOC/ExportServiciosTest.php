@@ -42,7 +42,7 @@ function exportarServiciosComo(User $user, array $consulta): array
 test('un_usuario_sin_permiso_no_puede_exportar_servicios', function () {
     $user = usuarioDeExportServicios(Area::factory()->create(), conPermiso: false);
 
-    $this->actingAs($user)->get(route('seguimientooc.servicios.exportar', ['periodo' => 'todo']))->assertForbidden();
+    $this->actingAs($user)->get(route('seguimientooc.servicios.exportar', ['todos' => 1]))->assertForbidden();
 });
 
 test('el_reporte_de_servicios_solo_incluye_servicios_del_area_del_usuario_activos_y_archivados', function () {
@@ -52,20 +52,20 @@ test('el_reporte_de_servicios_solo_incluye_servicios_del_area_del_usuario_activo
     OrdenCompra::factory()->material()->create(['area_id' => $area->id]);
     OrdenCompra::factory()->servicio()->create(['area_id' => Area::factory()->create()->id]);
 
-    $filas = exportarServiciosComo(usuarioDeExportServicios($area), ['periodo' => 'todo']);
+    $filas = exportarServiciosComo(usuarioDeExportServicios($area), ['todos' => 1]);
 
     expect(collect($filas)->pluck('id')->sort()->values()->all())->toBe(collect([$servicio->id, $archivado->id])->sort()->values()->all());
 });
 
-test('el_periodo_del_reporte_de_servicios_filtra_por_fecha_de_suscripcion', function () {
+test('el_rango_del_reporte_de_servicios_filtra_por_fecha_de_suscripcion', function () {
     $area = Area::factory()->create();
     $reciente = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'fecha_oc_suscripta' => now()->subMonth()]);
     OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'fecha_oc_suscripta' => '2023-05-10']);
     $user = usuarioDeExportServicios($area);
 
-    expect(collect(exportarServiciosComo($user, ['periodo' => '3m']))->pluck('id')->all())->toBe([$reciente->id]);
+    expect(collect(exportarServiciosComo($user, ['desde' => now()->subMonths(3)->toDateString()]))->pluck('id')->all())->toBe([$reciente->id]);
 
-    $this->actingAs($user)->get(route('seguimientooc.servicios.exportar', ['periodo' => 'cualquiera']))->assertSessionHasErrors('periodo');
+    $this->actingAs($user)->get(route('seguimientooc.servicios.exportar', ['desde' => 'cualquiera']))->assertSessionHasErrors('desde');
 });
 
 test('el_tiempo_de_gestion_es_el_mayor_de_las_areas_que_ya_dieron_el_ok', function () {
