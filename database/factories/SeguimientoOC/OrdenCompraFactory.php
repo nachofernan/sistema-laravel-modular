@@ -54,6 +54,7 @@ class OrdenCompraFactory extends Factory
             $pedido = $this->faker->boolean(80) ? $suscripta->copy()->addDays($this->faker->numberBetween(0, 5)) : null;
             $ok = fn () => $pedido && $this->faker->boolean(60) ? $pedido->copy()->addDays($this->faker->numberBetween(1, 30)) : null;
 
+            $okRrhh = $ok();
             $reparo = $this->faker->boolean(40);
             $fechaReparo = $inicio->copy()->subDays($this->faker->numberBetween(0, 10));
             $adjudicacion = $this->faker->boolean(15);
@@ -69,7 +70,9 @@ class OrdenCompraFactory extends Factory
                 'fecha_fin_obra' => $fin,
                 'fecha_fin_real_obra' => $fin->isPast() && $this->faker->boolean(50) ? $fin->copy()->addDays($this->faker->numberBetween(-5, 10)) : null,
                 'fecha_pedido_documentacion' => $pedido,
-                'fecha_ok_rrhh' => $ok(),
+                'fecha_ok_rrhh' => $okRrhh,
+                // RRHH avisa hasta cuándo puede entrar el personal: alrededor del fin de obra.
+                'fecha_limite_ingreso_planta' => $okRrhh ? $fin->copy()->addDays($this->faker->numberBetween(-10, 15)) : null,
                 'fecha_ok_seh' => $ok(),
                 'fecha_ok_ma' => $ok(),
                 'fecha_ok_tesoreria' => $reparo || $adjudicacion ? $ok() : null,

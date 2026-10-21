@@ -160,6 +160,35 @@ test('el modal de un area guarda solo su ok y deja el cambio en el historial', f
         ->toBe(['fecha_ok_rrhh', 'fecha_ok_seh']);
 });
 
+test('el modal de rrhh guarda el limite de ingreso y queda en el historial', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'fecha_ok_rrhh' => null, 'fecha_limite_ingreso_planta' => null]);
+
+    $this->actingAs(usuarioDeModales($area));
+
+    Livewire::test(OkAreas::class, ['oc' => $oc])
+        // Solo el modal de RRHH tiene el campo.
+        ->call('editarArea', 'seh')
+        ->assertDontSee('Límite de ingreso a planta')
+        ->call('editarArea', 'rrhh')
+        ->assertSee('Límite de ingreso a planta')
+        ->set('fecha', '2026-10-01')
+        ->set('fecha_limite_ingreso', '2026-12-15')
+        ->call('guardar')
+        ->assertHasNoErrors()
+        ->assertSee('Ingreso hasta')
+        ->assertSee('15/12/2026')
+        // Al volver a abrirlo, trae la fecha guardada.
+        ->call('editarArea', 'rrhh')
+        ->assertSet('fecha_limite_ingreso', '2026-12-15');
+
+    $cambio = OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('columna', 'fecha_limite_ingreso_planta')->first();
+
+    expect($oc->fresh()->fecha_limite_ingreso_planta->format('Y-m-d'))->toBe('2026-12-15')
+        ->and($cambio->only(['antes', 'despues']))->toBe(['antes' => null, 'despues' => '15/12/2026'])
+        ->and($cambio->etiqueta())->toBe('Límite de ingreso a planta (RRHH)');
+});
+
 test('el modal de legales guarda sus tres fechas', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->servicio()->create([
@@ -178,7 +207,8 @@ test('el modal de legales guarda sus tres fechas', function () {
         ->call('guardar')
         ->assertHasNoErrors()
         ->assertSee('Recorrido de Legales')
-        ->assertSee('OK 16/09/2026')
+        ->assertSee('16/09/2026')
+        ->assertDontSee('OK 16/09/2026')
         ->assertSee('tardó 15 días');
 
     $oc = $oc->fresh();
@@ -306,7 +336,7 @@ test('la tarjeta de ok de areas muestra no aplica solo cuando no se necesita y n
 
     Livewire::test(OkAreas::class, ['oc' => $oc])
         ->assertSee('No aplica')                      // Tesorería: no se necesita y no tiene fecha
-        ->assertSee('OK 05/05/2026')                  // Legales: no se necesita, pero igual dio el OK
+        ->assertSee('05/05/2026')                      // Legales: no se necesita, pero igual dio el OK
         ->assertSee('Pendiente');                     // RRHH: se necesita y falta
 });
 

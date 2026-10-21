@@ -102,7 +102,7 @@
                         <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
                         </svg>
-                        OK {{ $fecha($f) }}
+                        {{ $fecha($f) }}
                     </div>
                     @if ($diasDeOk !== null)
                         <div class="text-xs text-green-700">tardó {{ $enDias($diasDeOk) }}</div>
@@ -114,6 +114,9 @@
                     @if ($diasDeOk !== null)
                         <div class="text-xs {{ $cajaPendiente[1] }}">van {{ $enDias($diasDeOk) }}</div>
                     @endif
+                @endif
+                @if ($clave === 'rrhh' && $oc->fecha_limite_ingreso_planta)
+                    <div class="mt-1 text-xs text-gray-700">Ingreso hasta <span class="font-semibold">{{ $fecha($oc->fecha_limite_ingreso_planta) }}</span></div>
                 @endif
                 <x-seguimientooc.versiones :oc="$oc" :coleccion="'ok_'.$clave" class="mt-2" />
                 @can('SeguimientoOC/OC/Editar')
@@ -192,6 +195,10 @@
                             <p class="text-xs text-gray-500">Dejá la fecha vacía si el OK todavía está pendiente. Desmarcá «Se necesita» si este OK no hace falta para esta OC. Cada PDF pesa hasta 10 MB; subir uno nuevo no borra el anterior.</p>
                         @else
                             <x-seguimientooc.campo-fecha modelo="fecha" label="Fecha del OK" />
+                            @if ($enEdicion === 'rrhh')
+                                <x-seguimientooc.campo-fecha modelo="fecha_limite_ingreso" label="Límite de ingreso a planta" />
+                                <p class="text-xs text-gray-500">La fecha que avisa RRHH como tope para que el personal contratado por la OC entre a planta.</p>
+                            @endif
                             <p class="text-xs text-gray-500">Dejá la fecha vacía si el OK todavía está pendiente. Desmarcá «Se necesita» si este OK no hace falta para esta OC.</p>
 
                             <div class="text-sm">

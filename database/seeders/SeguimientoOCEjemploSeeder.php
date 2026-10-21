@@ -353,6 +353,11 @@ class SeguimientoOCEjemploSeeder extends Seeder
                 : $pedido->copy()->addDays(fake()->numberBetween(1, 30))->min($hoy);
         }
 
+        // RRHH avisa hasta cuándo puede entrar el personal: alrededor del fin de obra (vencido en algunas).
+        $datos['fecha_limite_ingreso_planta'] = $datos['fecha_ok_rrhh']
+            ? $fin->copy()->addDays(fake()->numberBetween(-10, 15))
+            : null;
+
         // Legales: los dos pasos previos a su OK (proveedor → Producción → Legales), sin pasarse del OK ni de hoy.
         if ($datos['requiere_ok_legales']) {
             $tope = $datos['fecha_ok_legales'] ?? $hoy;

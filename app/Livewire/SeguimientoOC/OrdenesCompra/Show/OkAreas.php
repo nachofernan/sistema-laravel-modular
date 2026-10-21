@@ -11,7 +11,7 @@ use Livewire\WithFileUploads;
  * Tarjeta "Documentación y OK de las áreas" (OC de servicios). Cada bloque se edita por separado, en su propio modal:
  * el pedido de documentación al proveedor (fecha y PDF del correo) y el OK de cada área (RRHH, Seguridad e Higiene, Medio
  * Ambiente, Tesorería y Legales): si se necesita, la fecha en que lo dio y, opcionalmente, el PDF de su respuesta.
- * Legales tiene además sus dos pasos previos, porque el proveedor nunca trata con Legales. Fecha vacía = pendiente.
+ * Legales tiene además sus dos pasos previos, porque el proveedor nunca trata con Legales, y RRHH el límite de ingreso a planta. Fecha vacía = pendiente.
  * Un OK que no se necesita se muestra como «No aplica» y no genera alerta.
  */
 class OkAreas extends Component
@@ -29,6 +29,9 @@ class OkAreas extends Component
     public ?string $fecha = null;
 
     public bool $requiere = true;
+
+    /** Solo RRHH: hasta cuándo puede entrar a planta el personal contratado por la OC. */
+    public ?string $fecha_limite_ingreso = null;
 
     /** Solo Legales: los dos pasos previos a su OK. */
     public ?string $fecha_proveedor_produccion = null;
@@ -68,6 +71,7 @@ class OkAreas extends Component
 
         $this->fecha = $this->aFechaDeInput($this->oc->{"fecha_ok_$area"});
         $this->requiere = (bool) $this->oc->{"requiere_ok_$area"};
+        $this->fecha_limite_ingreso = $this->aFechaDeInput($this->oc->fecha_limite_ingreso_planta);
         $this->fecha_proveedor_produccion = $this->aFechaDeInput($this->oc->fecha_legales_proveedor_produccion);
         $this->fecha_produccion_legales = $this->aFechaDeInput($this->oc->fecha_legales_produccion_legales);
     }
@@ -75,7 +79,7 @@ class OkAreas extends Component
     /**
      * Guarda el bloque que está abierto en el modal: el pedido de documentación o el OK de un área, con su PDF si se eligió uno.
      * Cubierto por: el_modal_de_un_area_guarda_solo_su_ok_y_deja_el_cambio_en_el_historial,
-     * el_modal_de_legales_guarda_sus_tres_fechas y el_modal_del_pedido_de_documentacion_guarda_la_fecha_y_el_pdf.
+     * el_modal_de_legales_guarda_sus_tres_fechas, el_modal_de_rrhh_guarda_el_limite_de_ingreso_y_queda_en_el_historial y el_modal_del_pedido_de_documentacion_guarda_la_fecha_y_el_pdf.
      */
     public function guardar(): void
     {
@@ -87,6 +91,7 @@ class OkAreas extends Component
         $this->validate([
             'fecha' => ['nullable', 'date'],
             'requiere' => ['boolean'],
+            'fecha_limite_ingreso' => ['nullable', 'date'],
             'fecha_proveedor_produccion' => ['nullable', 'date'],
             'fecha_produccion_legales' => ['nullable', 'date'],
             'pdf' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
@@ -101,6 +106,10 @@ class OkAreas extends Component
                 "fecha_ok_{$this->enEdicion}" => $this->fecha ?: null,
                 "requiere_ok_{$this->enEdicion}" => $this->requiere,
             ];
+
+            if ($this->enEdicion === 'rrhh') {
+                $datos['fecha_limite_ingreso_planta'] = $this->fecha_limite_ingreso ?: null;
+            }
 
             if ($this->enEdicion === 'legales') {
                 $datos['fecha_legales_proveedor_produccion'] = $this->fecha_proveedor_produccion ?: null;
@@ -169,7 +178,7 @@ class OkAreas extends Component
     private function abrir(string $bloque): void
     {
         $this->resetErrorBag();
-        $this->reset('pdf', 'pdf_proveedor_produccion', 'pdf_produccion_legales', 'fecha', 'fecha_proveedor_produccion', 'fecha_produccion_legales');
+        $this->reset('pdf', 'pdf_proveedor_produccion', 'pdf_produccion_legales', 'fecha', 'fecha_limite_ingreso', 'fecha_proveedor_produccion', 'fecha_produccion_legales');
 
         $this->enEdicion = $bloque;
         $this->open = true;

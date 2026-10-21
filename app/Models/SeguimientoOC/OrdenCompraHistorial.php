@@ -47,6 +47,7 @@ class OrdenCompraHistorial extends Model
         'fecha_fin_real_obra' => 'Fin real de obra',
         'fecha_pedido_documentacion' => 'Pedido de documentación',
         'fecha_ok_rrhh' => 'OK RRHH',
+        'fecha_limite_ingreso_planta' => 'Límite de ingreso a planta (RRHH)',
         'fecha_ok_seh' => 'OK Seguridad e Higiene',
         'fecha_ok_ma' => 'OK Medio Ambiente',
         'fecha_ok_tesoreria' => 'OK Tesorería',
