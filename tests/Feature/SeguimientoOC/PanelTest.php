@@ -328,6 +328,7 @@ test('los filtros ignoran valores invalidos que llegan por la url', function () 
 
     $basura = [
         'desde' => 'ayer', 'hasta' => '2026-13-45', 'sede' => '1 OR 1=1', 'estadoSeguimiento' => 'archivada',
+        'ingreso' => 'cualquiera', 'reparo' => '1 OR 1=1', 'orden' => 'id; DROP TABLE',
     ];
 
     Livewire::withQueryParams($basura)->test(Search::class)->assertStatus(200)->assertSee('ZZQ-SERVICIO');
@@ -335,4 +336,102 @@ test('los filtros ignoran valores invalidos que llegan por la url', function () 
 
     // El filtro de materiales no se aplica en servicios.
     Livewire::test(Search::class)->set('estadoSeguimiento', 'cumplida_total')->assertSee('ZZQ-SERVICIO');
+});
+
+// --- Servicios: límite de ingreso a planta y devolución de la póliza de reparo ---
+
+/** Una OC de servicios con el límite de ingreso y la póliza de reparo indicados (null = sin esa fecha / sin póliza). */
+function servicioConVencimientos(Area $area, string $numero, ?int $diasIngreso, ?int $diasReparo, array $extra = []): OrdenCompra
+{
+    return servicioQueEmpiezaEn($area, 30, $numero, array_merge([
+        'fecha_limite_ingreso_planta' => $diasIngreso === null ? null : now()->addDays($diasIngreso),
+        // La devolución vence un año después del fin real: para que venza en $diasReparo, el fin real fue hace un año.
+        'poliza_reparo' => $diasReparo !== null,
+        'fecha_fin_real_obra' => $diasReparo === null ? null : now()->addDays($diasReparo)->subYear(),
+        'poliza_reparo_devolucion_ok_proveedor' => null,
+    ], $extra));
+}
+
+test('los dias al limite de ingreso y a la devolucion de reparo se calculan desde hoy', function () {
+    $hoy = now()->startOfDay();
+    $oc = new OrdenCompra([
+        'fecha_limite_ingreso_planta' => $hoy->copy()->addDays(5),
+        'poliza_reparo' => true,
+        'fecha_fin_real_obra' => $hoy->copy()->subYear()->subDays(3),
+    ]);
+
+    expect($oc->diasParaLimiteDeIngreso($hoy))->toBe(5)
+        ->and($oc->diasParaLimiteDeIngreso($hoy->copy()->addDays(8)))->toBe(-3)
+        ->and($oc->diasParaDevolucionReparo($hoy))->toBe(-3)
+        ->and($oc->diasParaDevolucionReparo($hoy->copy()->subDays(10)))->toBe(7);
+
+    // Sin fecha, sin póliza, sin fin real o con la devolución confirmada: no aplica.
+    expect((new OrdenCompra)->diasParaLimiteDeIngreso($hoy))->toBeNull()
+        ->and((new OrdenCompra(['poliza_reparo' => false, 'fecha_fin_real_obra' => $hoy]))->diasParaDevolucionReparo($hoy))->toBeNull()
+        ->and((new OrdenCompra(['poliza_reparo' => true]))->diasParaDevolucionReparo($hoy))->toBeNull()
+        ->and((new OrdenCompra(['poliza_reparo' => true, 'fecha_fin_real_obra' => $hoy, 'poliza_reparo_devolucion_ok_proveedor' => $hoy]))->diasParaDevolucionReparo($hoy))->toBeNull();
+});
+
+test('el panel ordena por limite de ingreso y por devolucion de reparo', function () {
+    $area = Area::factory()->create();
+    // Se crean desordenadas; las que no tienen la fecha van al final.
+    servicioConVencimientos($area, 'ZZQ-A', 20, null);
+    servicioConVencimientos($area, 'ZZQ-B', null, -40);
+    servicioConVencimientos($area, 'ZZQ-C', -5, 100);
+    servicioConVencimientos($area, 'ZZQ-D', 0, 2);
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    Livewire::test(Search::class)
+        ->set('orden', 'ingreso')
+        ->assertSeeInOrder(['ZZQ-C', 'ZZQ-D', 'ZZQ-A', 'ZZQ-B'])
+        ->assertSee('Venció hace 5 días')
+        ->assertSee('Vence hoy')
+        ->assertSee('Faltan 20 días')
+        ->set('orden', 'reparo')
+        ->assertSeeInOrder(['ZZQ-B', 'ZZQ-D', 'ZZQ-C', 'ZZQ-A'])
+        ->assertSee('Venció hace 40 días')
+        ->assertSee('Faltan 100 días');
+
+    // Una devolución ya confirmada se muestra como devuelta y no cuenta para el orden ni para los filtros.
+    servicioConVencimientos($area, 'ZZQ-E', null, -10, ['poliza_reparo_devolucion_ok_proveedor' => now()->subDays(2)]);
+
+    Livewire::test(Search::class)
+        ->set('orden', 'reparo')
+        ->assertSee('Devuelta')
+        ->assertSeeInOrder(['ZZQ-B', 'ZZQ-D', 'ZZQ-C']);
+});
+
+test('los filtros de ingreso y de reparo separan por vencer de vencidas', function () {
+    $area = Area::factory()->create();
+    $ocs = [
+        servicioConVencimientos($area, 'ZZQ-INGRESO-VENCIDO', -1, null),
+        servicioConVencimientos($area, 'ZZQ-INGRESO-HOY', 0, null),
+        servicioConVencimientos($area, 'ZZQ-REPARO-VENCIDO', null, -1),
+        servicioConVencimientos($area, 'ZZQ-REPARO-HOY', null, 0),
+        servicioConVencimientos($area, 'ZZQ-REPARO-DEVUELTO', null, -30, ['poliza_reparo_devolucion_ok_proveedor' => now()]),
+    ];
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    $listado = fn (array $filtros) => collect(
+        Livewire::withQueryParams($filtros)->test(Search::class)->viewData('ordenes')->items()
+    )->pluck('numero_oc')->sort()->values()->all();
+
+    expect($listado(['ingreso' => 'vencida']))->toBe(['ZZQ-INGRESO-VENCIDO'])
+        ->and($listado(['ingreso' => 'por_vencer']))->toBe(['ZZQ-INGRESO-HOY'])
+        ->and($listado(['reparo' => 'vencida']))->toBe(['ZZQ-REPARO-VENCIDO'])
+        ->and($listado(['reparo' => 'por_vencer']))->toBe(['ZZQ-REPARO-HOY']);
+
+    // La regla en SQL coincide con la de los métodos del modelo.
+    foreach ($ocs as $oc) {
+        $oc = $oc->fresh();
+        $ingreso = $oc->diasParaLimiteDeIngreso();
+        $reparo = $oc->diasParaDevolucionReparo();
+
+        expect(in_array($oc->numero_oc, $listado(['ingreso' => 'vencida'])))->toBe($ingreso !== null && $ingreso < 0)
+            ->and(in_array($oc->numero_oc, $listado(['ingreso' => 'por_vencer'])))->toBe($ingreso !== null && $ingreso >= 0)
+            ->and(in_array($oc->numero_oc, $listado(['reparo' => 'vencida'])))->toBe($reparo !== null && $reparo < 0)
+            ->and(in_array($oc->numero_oc, $listado(['reparo' => 'por_vencer'])))->toBe($reparo !== null && $reparo >= 0);
+    }
 });

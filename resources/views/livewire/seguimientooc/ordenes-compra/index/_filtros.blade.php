@@ -25,6 +25,26 @@
         </select>
     </div>
 
+    @if ($esServicio)
+        <div>
+            <label for="filtro_ingreso" class="{{ $etiquetaFiltro }}">Ingreso a planta</label>
+            <select id="filtro_ingreso" wire:model.live="ingreso" class="{{ $campoFiltro }} pr-8">
+                <option value="">Todas</option>
+                <option value="por_vencer">Por vencer</option>
+                <option value="vencida">Vencidas</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="filtro_reparo" class="{{ $etiquetaFiltro }}">Devolución de reparo</label>
+            <select id="filtro_reparo" wire:model.live="reparo" class="{{ $campoFiltro }} pr-8">
+                <option value="">Todas</option>
+                <option value="por_vencer">Por vencer</option>
+                <option value="vencida">Vencidas</option>
+            </select>
+        </div>
+    @endif
+
     @unless ($esServicio)
         <div>
             <label for="filtro_estado_seguimiento" class="{{ $etiquetaFiltro }}">Estado</label>
@@ -36,6 +56,18 @@
             </select>
         </div>
     @endunless
+
+    @if ($esServicio)
+        {{-- El orden no es un filtro: «Limpiar filtros» no lo toca. --}}
+        <div class="lg:ml-auto">
+            <label for="orden" class="{{ $etiquetaFiltro }}">Ordenar por</label>
+            <select id="orden" wire:model.live="orden" class="{{ $campoFiltro }} pr-8">
+                <option value="urgencia">Urgencia (alertas primero)</option>
+                <option value="ingreso">Límite de ingreso a planta</option>
+                <option value="reparo">Devolución de reparo</option>
+            </select>
+        </div>
+    @endif
 
     @if ($hayFiltros)
         <button type="button" wire:click="limpiarFiltros" class="pb-2 text-sm text-blue-600 hover:text-blue-800">Limpiar filtros</button>

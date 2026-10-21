@@ -516,6 +516,36 @@ class OrdenCompra extends Model implements HasMedia
     }
 
     /**
+     * Días desde hoy hasta el límite de ingreso a planta que avisó RRHH: positivo si faltan, 0 si es hoy, negativo si ya
+     * venció. Null sin fecha. Cubierto por: los_dias_al_limite_de_ingreso_y_a_la_devolucion_de_reparo_se_calculan_desde_hoy.
+     */
+    public function diasParaLimiteDeIngreso(?Carbon $hoy = null): ?int
+    {
+        if ($this->fecha_limite_ingreso_planta === null) {
+            return null;
+        }
+
+        return (int) ($hoy ?? now())->copy()->startOfDay()->diffInDays($this->fecha_limite_ingreso_planta->copy()->startOfDay(), false);
+    }
+
+    /**
+     * Días desde hoy hasta que se debe devolver la póliza de fondo de reparo (fin real + 1 año): positivo si faltan, negativo
+     * si ya venció. Null si no aplica: póliza no requerida, sin fin real de obra o con la devolución ya confirmada (la misma
+     * condición que alertaDeReparo). El panel repite esta regla en SQL (Index\Search) para ordenar y filtrar.
+     * Cubierto por: los_dias_al_limite_de_ingreso_y_a_la_devolucion_de_reparo_se_calculan_desde_hoy.
+     */
+    public function diasParaDevolucionReparo(?Carbon $hoy = null): ?int
+    {
+        $devolucion = $this->fechaDevolucionReparo();
+
+        if (! $this->poliza_reparo || $this->poliza_reparo_devolucion_ok_proveedor !== null || $devolucion === null) {
+            return null;
+        }
+
+        return (int) ($hoy ?? now())->copy()->startOfDay()->diffInDays($devolucion->copy()->startOfDay(), false);
+    }
+
+    /**
      * La alerta de una OC. En servicios compara el inicio de obra con los OK que faltan:
      * 'amarillo' si el inicio está a 15 días o menos; 'rojo' si está a 3 días o menos (o la obra ya empezó).
      * Sin alerta (null): archivada, obra terminada, sin fecha de inicio, o sin ningún OK pendiente.

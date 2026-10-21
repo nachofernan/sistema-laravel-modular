@@ -38,7 +38,23 @@ class Search extends Component
     /** Solo materiales: clave de OrdenCompra::ESTADOS_SEGUIMIENTO. */
     public $estadoSeguimiento = '';
 
-    private const FILTROS = ['desde', 'hasta', 'sede', 'estadoSeguimiento'];
+    /** Solo servicios: 'por_vencer' o 'vencida', sobre el límite de ingreso a planta y sobre la devolución de la póliza de reparo. */
+    public $ingreso = '';
+
+    public $reparo = '';
+
+    /** Solo servicios: 'urgencia' (rojo, amarillo y el resto), 'ingreso' o 'reparo' (por esa fecha, de la más vieja a la más nueva). */
+    public $orden = 'urgencia';
+
+    private const FILTROS = ['desde', 'hasta', 'sede', 'estadoSeguimiento', 'ingreso', 'reparo'];
+
+    private const VENCIMIENTOS = ['por_vencer', 'vencida'];
+
+    /**
+     * La fecha en que se debe devolver la póliza de reparo, en SQL: fin real + 1 año, y NULL si no aplica (póliza no requerida,
+     * sin fin real o con la devolución confirmada). Repite OrdenCompra::diasParaDevolucionReparo().
+     */
+    private const DEVOLUCION_REPARO_SQL = 'CASE WHEN poliza_reparo = 1 AND poliza_reparo_devolucion_ok_proveedor IS NULL THEN DATE_ADD(fecha_fin_real_obra, INTERVAL 1 YEAR) END';
 
     protected $queryString = [
         'search' => ['except' => ''],
@@ -47,6 +63,9 @@ class Search extends Component
         'hasta' => ['except' => ''],
         'sede' => ['except' => ''],
         'estadoSeguimiento' => ['except' => ''],
+        'ingreso' => ['except' => ''],
+        'reparo' => ['except' => ''],
+        'orden' => ['except' => 'urgencia'],
     ];
 
     public function mount(string $tipo = 'servicio')
@@ -68,7 +87,7 @@ class Search extends Component
 
     public function updated(string $propiedad): void
     {
-        if (in_array($propiedad, self::FILTROS, true)) {
+        if (in_array($propiedad, [...self::FILTROS, 'orden'], true)) {
             $this->resetPage();
         }
     }
@@ -103,11 +122,7 @@ class Search extends Component
             ->where('estado', $this->estado === 'archivada' ? 'archivada' : 'activa')
             ->tap(fn ($query) => $this->aplicarFiltros($query, $esServicio))
             ->with('ordenCompraSedes')
-            ->when(
-                $esServicio,
-                fn ($query) => $query->ordenadasPorUrgencia(),
-                fn ($query) => $query->ordenadasPorUrgenciaDeEntrega(),
-            )
+            ->tap(fn ($query) => $this->ordenar($query, $esServicio))
             ->paginate(15);
 
         // Una consulta por tabla externa para toda la página (evita una consulta por fila).
@@ -120,6 +135,8 @@ class Search extends Component
             'sedes' => $sedes,
             'duplicados' => OrdenCompra::numerosDuplicados(auth()->user(), $ordenes->pluck('numero_oc')),
             'esServicio' => $esServicio,
+            // Los grupos de color solo tienen sentido si la lista viene ordenada por urgencia.
+            'porUrgencia' => ! $esServicio || $this->ordenElegido() === 'urgencia',
             'sedesParaFiltrar' => Sede::orderBy('nombre')->get(),
             'hayFiltros' => collect(self::FILTROS)->contains(fn (string $filtro) => filled($this->$filtro)),
             'total' => $this->totalDelTipo($esServicio),
@@ -131,7 +148,7 @@ class Search extends Component
      * Aplica los filtros del panel. Los valores pueden llegar por la URL, así que lo que no es válido se ignora: una fecha
      * mal escrita, una sede que no es un número o un estado que no existe.
      * Cubierto por: el_rango_de_fechas_filtra_por_inicio_de_obra_en_servicios_y_por_fecha_de_entrega_en_materiales y
-     * los_filtros_ignoran_valores_invalidos_que_llegan_por_la_url.
+     * los_filtros_ignoran_valores_invalidos_que_llegan_por_la_url y los_filtros_de_ingreso_y_de_reparo_separan_por_vencer_de_vencidas.
      */
     private function aplicarFiltros(Builder $query, bool $esServicio): void
     {
@@ -154,6 +171,46 @@ class Search extends Component
             $query->where('estado_seguimiento', $this->estadoSeguimiento);
         }
 
+        if (! $esServicio) {
+            return;
+        }
+
+        // «Por vencer» incluye hoy (0 días); «vencida», desde ayer para atrás. Las que no tienen esa fecha no salen.
+        $hoy = now()->toDateString();
+
+        if (in_array($this->ingreso, self::VENCIMIENTOS, true)) {
+            $query->whereDate('fecha_limite_ingreso_planta', $this->ingreso === 'vencida' ? '<' : '>=', $hoy);
+        }
+
+        if (in_array($this->reparo, self::VENCIMIENTOS, true)) {
+            $query->whereRaw('('.self::DEVOLUCION_REPARO_SQL.') '.($this->reparo === 'vencida' ? '<' : '>=').' ?', [$hoy]);
+        }
+    }
+
+    /**
+     * Materiales, por urgencia de entrega. Servicios, según el orden elegido: por urgencia, o por límite de ingreso o por
+     * devolución de reparo (de la fecha más vieja a la más nueva, así las vencidas quedan arriba; las que no tienen esa fecha,
+     * al final). Cubierto por: el_panel_ordena_por_limite_de_ingreso_y_por_devolucion_de_reparo.
+     */
+    private function ordenar(Builder $query, bool $esServicio): void
+    {
+        if (! $esServicio) {
+            $query->ordenadasPorUrgenciaDeEntrega();
+
+            return;
+        }
+
+        match ($this->ordenElegido()) {
+            'ingreso' => $query->orderByRaw('fecha_limite_ingreso_planta IS NULL')->orderBy('fecha_limite_ingreso_planta')->orderByDesc('id'),
+            'reparo' => $query->orderByRaw('('.self::DEVOLUCION_REPARO_SQL.') IS NULL')->orderByRaw(self::DEVOLUCION_REPARO_SQL)->orderByDesc('id'),
+            default => $query->ordenadasPorUrgencia(),
+        };
+    }
+
+    /** El orden pedido, o 'urgencia' si llega por la URL algo que no existe. */
+    private function ordenElegido(): string
+    {
+        return in_array($this->orden, ['ingreso', 'reparo'], true) ? $this->orden : 'urgencia';
     }
 
     /** La fecha si viene como aaaa-mm-dd y existe; si no, null. */

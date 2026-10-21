@@ -23,7 +23,7 @@
 
     // Las columnas de la tarjeta (span en la grilla de 12). Los rótulos van una sola vez arriba de la lista.
     $columnas = $esServicio
-        ? ['OC / Proveedor' => 3, 'Inicio de obra' => 2, 'Sede' => 3, 'OK de las áreas' => 4]
+        ? ['OC / Proveedor' => 3, 'Inicio de obra' => 2, 'OK de las áreas' => 3, 'Ingreso a planta' => 2, 'Devolución reparo' => 2]
         : ['OC / Proveedor' => 3, 'Entrega' => 2, 'Estado' => 3, 'Logística' => 3, 'Anticipo' => 1];
     $span = [1 => 'lg:col-span-1', 2 => 'lg:col-span-2', 3 => 'lg:col-span-3', 4 => 'lg:col-span-4', 5 => 'lg:col-span-5'];
 
@@ -94,7 +94,7 @@
                         $nombresSedes = $oc->ordenCompraSedes->map(fn ($p) => $sedes[$p->sede_id]->nombre ?? null)->filter();
                     @endphp
 
-                    @if ($resumen && $grupo !== $grupoAnterior)
+                    @if ($resumen && $porUrgencia && $grupo !== $grupoAnterior)
                         {{-- Los grupos de urgencia (el listado ya viene ordenado así) no llevan título: la franja de color los distingue, alcanza con separarlos. --}}
                         @if ($grupoAnterior !== null)
                             <div class="pt-4" aria-hidden="true"></div>
@@ -105,7 +105,7 @@
                     <a href="{{ route('seguimientooc.ordenes-compra.show', $oc->id) }}" wire:key="oc-{{ $oc->id }}"
                        class="block bg-white rounded-lg border border-gray-200 border-l-4 {{ $franja[$alerta] ?? 'border-l-gray-200' }} shadow-sm hover:shadow-md transition-shadow">
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-x-6 gap-y-3 items-start px-5 py-3">
-                            {{-- Quién es: número, legajo, proveedor y contacto (las sedes van en la columna de cada tipo) --}}
+                            {{-- Quién es: número, legajo, proveedor y contacto. En servicios, también las sedes (en materiales van en Logística). --}}
                             <div class="{{ $span[$columnas['OC / Proveedor']] }} min-w-0">
                                 <div class="flex items-baseline gap-2">
                                     <span class="text-base font-semibold text-gray-900">{{ $oc->numero_oc ?? 'Sin número' }}</span>
@@ -119,6 +119,9 @@
                                 <div class="text-sm text-gray-700 truncate">{{ $proveedores[$oc->proveedor_id]->razonsocial ?? 'Sin proveedor' }}</div>
                                 @if ($oc->proveedor_contacto_email)
                                     <div class="text-xs text-gray-500 truncate">{{ $oc->proveedor_contacto_email }}</div>
+                                @endif
+                                @if ($esServicio && $nombresSedes->isNotEmpty())
+                                    <div class="mt-0.5 text-xs text-gray-500 truncate" title="Sede">{{ $nombresSedes->join(', ') }}</div>
                                 @endif
                             </div>
 
