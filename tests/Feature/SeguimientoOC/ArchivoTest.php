@@ -57,11 +57,12 @@ test('el disco del modulo existe y guarda dentro de su propia carpeta', function
         ->and(str_replace('\\', '/', config('filesystems.disks.seguimientooc.root')))->toEndWith('storage/app/public/seguimientooc');
 });
 
-test('subir un pdf lo guarda reemplaza al anterior y queda en el historial', function () {
+test('subir una segunda version conserva la anterior y la actual es la ultima', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->create(['area_id' => $area->id]);
+    $user = usuarioConArchivo($area);
 
-    $this->actingAs(usuarioConArchivo($area));
+    $this->actingAs($user);
 
     Livewire::test(Archivo::class, ['oc' => $oc])
         ->assertSee('Todavía no hay un PDF cargado.')
@@ -70,35 +71,73 @@ test('subir un pdf lo guarda reemplaza al anterior y queda en el historial', fun
         ->assertHasNoErrors()
         ->assertDispatched('oc-actualizada')
         ->assertSee('ZZQ-oc-v1.pdf')
+        ->assertDontSee('1 versión anterior')
         ->set('pdf', pdfFalso('ZZQ-oc-v2.pdf'))
         ->call('subir')
         ->assertSee('ZZQ-oc-v2.pdf')
-        ->assertDontSee('ZZQ-oc-v1.pdf');
+        ->assertSee('1 versión anterior')
+        ->assertSee('ZZQ-oc-v1.pdf');
 
     $oc = $oc->fresh();
 
-    expect($oc->getMedia('archivo'))->toHaveCount(1)
+    expect($oc->getMedia('archivo'))->toHaveCount(2)
         ->and($oc->archivo()->file_name)->toBe('ZZQ-oc-v2.pdf')
+        ->and($oc->versionesAnteriores('archivo')->pluck('file_name')->all())->toBe(['ZZQ-oc-v1.pdf'])
+        ->and($oc->quienSubio($oc->archivo()))->toBe($user->realname ?: $user->name)
         ->and(OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('columna', 'archivo')->orderBy('id')->get()
             ->map(fn ($c) => [$c->antes, $c->despues])->all())
         ->toBe([[null, 'ZZQ-oc-v1.pdf'], ['ZZQ-oc-v1.pdf', 'ZZQ-oc-v2.pdf']]);
 });
 
-test('quitar el pdf lo borra y queda en el historial', function () {
+test('quitar la version actual deja como actual la anterior y queda en el historial', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->create(['area_id' => $area->id]);
-    $oc->reemplazarArchivo(pdfFalso('ZZQ-a-quitar.pdf'));
+    $oc->subirVersion('archivo', pdfFalso('ZZQ-v1.pdf'));
+    $oc->subirVersion('archivo', pdfFalso('ZZQ-v2-mal-subido.pdf'));
 
     $this->actingAs(usuarioConArchivo($area));
 
-    Livewire::test(Archivo::class, ['oc' => $oc->fresh()])
-        ->assertSee('ZZQ-a-quitar.pdf')
+    $componente = Livewire::test(Archivo::class, ['oc' => $oc->fresh()])
+        ->assertSee('ZZQ-v2-mal-subido.pdf')
         ->call('quitar')
-        ->assertSee('Todavía no hay un PDF cargado.');
+        ->assertDontSee('ZZQ-v2-mal-subido.pdf')
+        ->assertSee('ZZQ-v1.pdf');
+
+    expect($oc->fresh()->archivo()->file_name)->toBe('ZZQ-v1.pdf');
+
+    $componente->call('quitar')->assertSee('Todavía no hay un PDF cargado.');
 
     expect($oc->fresh()->archivo())->toBeNull()
-        ->and(OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('columna', 'archivo')->orderByDesc('id')->first()->only(['antes', 'despues']))
-        ->toBe(['antes' => 'ZZQ-a-quitar.pdf', 'despues' => null]);
+        ->and(OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('columna', 'archivo')->orderBy('id')->get()
+            ->map(fn ($c) => [$c->antes, $c->despues])->all())
+        ->toBe([[null, 'ZZQ-v1.pdf'], ['ZZQ-v1.pdf', 'ZZQ-v2-mal-subido.pdf'], ['ZZQ-v2-mal-subido.pdf', 'ZZQ-v1.pdf'], ['ZZQ-v1.pdf', null]]);
+});
+
+test('una version se ve solo si es de esa oc y del area del usuario', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->create(['area_id' => $area->id]);
+    $oc->subirVersion('ok_rrhh', pdfFalso('ZZQ-version-vieja.pdf'));
+    $oc->subirVersion('ok_rrhh', pdfFalso('ZZQ-version-nueva.pdf'));
+    $vieja = $oc->fresh()->versionesAnteriores('ok_rrhh')->first();
+    $ruta = route('seguimientooc.ordenes-compra.version', [$oc->id, $vieja->id]);
+
+    // Una versión anterior se puede ver, con solo lectura y de la misma área.
+    $this->actingAs(usuarioConArchivo($area, puedeEditar: false))
+        ->get($ruta)
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+
+    // De otra área: 404. Sin acceso al módulo: 403.
+    $this->actingAs(usuarioConArchivo(Area::factory()->create()))->get($ruta)->assertNotFound();
+    $this->actingAs(User::factory()->create(['area_id' => $area->id]))->get($ruta)->assertForbidden();
+
+    // Un archivo de otra OC (aunque el usuario también la vea) no sale por la ruta de esta: 404.
+    $otra = OrdenCompra::factory()->create(['area_id' => $area->id]);
+    $otra->subirVersion('archivo', pdfFalso('ZZQ-de-otra-oc.pdf'));
+
+    $this->actingAs(usuarioConArchivo($area))
+        ->get(route('seguimientooc.ordenes-compra.version', [$oc->id, $otra->fresh()->archivo()->id]))
+        ->assertNotFound();
 });
 
 test('solo se aceptan pdf de hasta 10 mb', function () {
@@ -124,7 +163,7 @@ test('solo se aceptan pdf de hasta 10 mb', function () {
 test('un usuario sin permiso de editar no puede subir ni quitar el pdf pero si lo ve', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->create(['area_id' => $area->id]);
-    $oc->reemplazarArchivo(pdfFalso('ZZQ-intocable.pdf'));
+    $oc->subirVersion('archivo', pdfFalso('ZZQ-intocable.pdf'));
 
     $this->actingAs(usuarioConArchivo($area, puedeEditar: false));
 
@@ -144,7 +183,7 @@ test('un usuario sin permiso de editar no puede subir ni quitar el pdf pero si l
 test('el pdf se ve solo si la oc es del area del usuario', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->create(['area_id' => $area->id]);
-    $oc->reemplazarArchivo(pdfFalso('ZZQ-visible.pdf'));
+    $oc->subirVersion('archivo', pdfFalso('ZZQ-visible.pdf'));
     $ruta = route('seguimientooc.ordenes-compra.archivo', $oc->id);
 
     // Un usuario de solo lectura de la misma área lo puede ver.
@@ -172,7 +211,7 @@ test('una oc sin pdf da 404 al pedir el archivo', function () {
 
 test('borrar una oc borra su pdf', function () {
     $oc = OrdenCompra::factory()->create(['area_id' => Area::factory()->create()->id]);
-    $oc->reemplazarArchivo(pdfFalso('ZZQ-huerfano.pdf'));
+    $oc->subirVersion('archivo', pdfFalso('ZZQ-huerfano.pdf'));
 
     $oc->delete();
 
@@ -182,12 +221,12 @@ test('borrar una oc borra su pdf', function () {
 test('el detalle muestra la tarjeta del archivo con el link al pdf', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->create(['area_id' => $area->id]);
-    $oc->reemplazarArchivo(pdfFalso('ZZQ-en-detalle.pdf'));
+    $oc->subirVersion('archivo', pdfFalso('ZZQ-en-detalle.pdf'));
 
     $this->actingAs(usuarioConArchivo($area))
         ->get(route('seguimientooc.ordenes-compra.show', $oc->id))
         ->assertOk()
         ->assertSee('Archivo de la OC')
         ->assertSee('ZZQ-en-detalle.pdf')
-        ->assertSee(route('seguimientooc.ordenes-compra.archivo', $oc->id));
+        ->assertSee(route('seguimientooc.ordenes-compra.version', [$oc->id, $oc->archivo()->id]));
 });

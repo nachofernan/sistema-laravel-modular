@@ -36,7 +36,7 @@
             {{-- El conteo deja de importar cuando el proveedor ya confirmó la devolución. --}}
             <x-seguimientooc.dato etiqueta="Fecha en que se debe devolver">@if ($devolucion){{ $fecha($devolucion) }}@unless ($oc->poliza_reparo_devolucion_ok_proveedor)<span class="block text-xs font-normal {{ $textoAlerta }}">{{ $cuando }}</span>@endunless @else<span class="text-xs font-normal text-gray-400">Se calcula al cargar el fin real de la obra (un año después)</span>@endif</x-seguimientooc.dato>
             @if ($correo)
-                <x-seguimientooc.dato etiqueta="Devolución confirmada por el proveedor">{{ $fecha($oc->poliza_reparo_devolucion_ok_proveedor) ?? 'Sin fecha' }}<a href="{{ route('seguimientooc.ordenes-compra.adjunto', [$oc->id, 'poliza_reparo_devolucion']) }}" target="_blank" class="mt-0.5 block truncate text-xs font-normal text-blue-600 hover:text-blue-800" title="{{ $correo->file_name }}">{{ $correo->file_name }}</a></x-seguimientooc.dato>
+                <x-seguimientooc.dato etiqueta="Devolución confirmada por el proveedor">{{ $fecha($oc->poliza_reparo_devolucion_ok_proveedor) ?? 'Sin fecha' }}<x-seguimientooc.versiones :oc="$oc" coleccion="poliza_reparo_devolucion" class="mt-0.5 font-normal" /></x-seguimientooc.dato>
             @else
                 <x-seguimientooc.dato etiqueta="Devolución confirmada por el proveedor" :valor="$fecha($oc->poliza_reparo_devolucion_ok_proveedor)" />
             @endif
@@ -77,14 +77,14 @@
                         <div class="text-sm">
                             <span class="block text-sm font-medium text-gray-700 mb-1">PDF del correo (opcional)</span>
                             @if ($correo)
-                                <span class="text-gray-700">{{ $correo->file_name }}</span>
-                                <button type="button" wire:click="quitarPdf" wire:confirm="¿Quitar el PDF del correo de devolución?"
-                                        class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar</button>
+                                <span class="text-gray-700">Versión actual: {{ $correo->file_name }}</span>
+                                <button type="button" wire:click="quitarPdf" wire:confirm="¿Quitar la versión actual del correo de devolución? Si había una anterior, vuelve a ser la actual."
+                                        class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar esta versión</button>
                             @endif
                             <input type="file" wire:model="pdf" accept="application/pdf"
                                    class="mt-1 block text-xs text-gray-700 file:mr-3 file:px-2 file:py-1 file:rounded-md file:border-0 file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
                             @error('pdf') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                            <p class="mt-1 text-xs text-gray-500">Solo PDF, hasta 10 MB.</p>
+                            <p class="mt-1 text-xs text-gray-500">Solo PDF, hasta 10 MB. Subir uno nuevo no borra el anterior: queda como versión anterior.</p>
                         </div>
                     </div>
 

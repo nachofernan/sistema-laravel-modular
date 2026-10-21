@@ -24,7 +24,7 @@ class OrdenCompraController extends Controller
     {
         return [
             'auth',
-            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show', 'archivo', 'okArchivo', 'adjunto', 'exportarMateriales', 'exportarServicios', 'exportarTraslados']),
+            new Middleware('permission:SeguimientoOC/OC/Ver', only: ['index', 'show', 'archivo', 'okArchivo', 'adjunto', 'version', 'exportarMateriales', 'exportarServicios', 'exportarTraslados']),
             new Middleware('permission:SeguimientoOC/OC/Crear', only: ['create', 'store']),
             new Middleware('permission:SeguimientoOC/OC/Editar', only: ['edit', 'update', 'archivar', 'reactivar']),
         ];
@@ -192,6 +192,21 @@ class OrdenCompraController extends Controller
     public function adjunto(Request $request, int $ordenCompra, string $coleccion): BinaryFileResponse
     {
         $archivo = $this->buscarVisible($request, $ordenCompra)->adjunto($coleccion);
+
+        abort_if($archivo === null, 404);
+
+        return response()->file($archivo->getPath(), ['Content-Type' => 'application/pdf'])
+            ->setContentDisposition('inline', $archivo->file_name);
+    }
+
+    /**
+     * Muestra una versión puntual de cualquiera de los PDF de la OC (la actual o una anterior), con el mismo control de área
+     * que el PDF de la OC. El archivo tiene que ser de esa OC: uno de otra da 404 aunque el usuario la pueda ver.
+     * Cubierto por: una_version_se_ve_solo_si_es_de_esa_oc_y_del_area_del_usuario.
+     */
+    public function version(Request $request, int $ordenCompra, int $media): BinaryFileResponse
+    {
+        $archivo = $this->buscarVisible($request, $ordenCompra)->media()->whereKey($media)->first();
 
         abort_if($archivo === null, 404);
 

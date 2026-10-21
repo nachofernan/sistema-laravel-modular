@@ -79,7 +79,7 @@ class PolizaReparo extends Component
         ]);
 
         if ($this->pdf) {
-            $this->oc->reemplazarAdjunto(self::COLECCION_DEL_CORREO, $this->pdf);
+            $this->oc->subirVersion(self::COLECCION_DEL_CORREO, $this->pdf);
         }
 
         $this->reset('pdf');
@@ -87,14 +87,14 @@ class PolizaReparo extends Component
     }
 
     /**
-     * Quita el PDF del correo de devolución.
+     * Quita la versión actual del PDF del correo de devolución.
      * Cubierto por: el_correo_de_devolucion_de_la_poliza_de_reparo_se_sube_y_se_quita_desde_el_modal.
      */
     public function quitarPdf(): void
     {
         $this->exigirEdicion();
 
-        $this->oc->quitarAdjunto(self::COLECCION_DEL_CORREO);
+        $this->oc->quitarVersionActual(self::COLECCION_DEL_CORREO);
 
         $this->dispatch('oc-actualizada');
     }

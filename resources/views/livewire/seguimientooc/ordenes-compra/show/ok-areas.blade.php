@@ -30,7 +30,6 @@
     }
 
     $botonEditar = 'px-2 py-0.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors';
-    $linkPdf = 'flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800';
     $esPedido = $enEdicion === 'pedido';
     $pdfEnEdicion = match (true) {
         $enEdicion === null => null,
@@ -77,11 +76,7 @@
             @endunless
         </div>
         <div class="flex items-center gap-3">
-            @if ($pdfPedido)
-                <a href="{{ route('seguimientooc.ordenes-compra.adjunto', [$oc->id, 'pedido_documentacion']) }}" target="_blank" class="{{ $linkPdf }}" title="{{ $pdfPedido->file_name }}">
-                    <span class="truncate max-w-[14rem]">{{ $pdfPedido->file_name }}</span>
-                </a>
-            @endif
+            <x-seguimientooc.versiones :oc="$oc" coleccion="pedido_documentacion" class="max-w-[14rem]" />
             @can('SeguimientoOC/OC/Editar')
                 <button type="button" wire:click="editarPedido" class="{{ $botonEditar }}">Editar</button>
             @endcan
@@ -93,7 +88,6 @@
             @php
                 $f = $oc->{"fecha_ok_$clave"};
                 $necesita = $oc->{"requiere_ok_$clave"};
-                $pdf = $oc->okArchivo($clave);
                 $diasDeOk = $oc->diasDeOk($clave);
                 $caja = match (true) {
                     (bool) $f => 'border-green-200 bg-green-50',
@@ -121,7 +115,7 @@
                         <div class="text-xs {{ $cajaPendiente[1] }}">van {{ $enDias($diasDeOk) }}</div>
                     @endif
                 @endif
-                @include('seguimientooc.ordenes-compra._ok-pdf')
+                <x-seguimientooc.versiones :oc="$oc" :coleccion="'ok_'.$clave" class="mt-2" />
                 @can('SeguimientoOC/OC/Editar')
                     <div class="mt-auto pt-2">
                         <button type="button" wire:click="editarArea('{{ $clave }}')" class="{{ $botonEditar }}">Editar</button>
@@ -143,12 +137,7 @@
                         @if ($tramo['dias'] !== null)
                             <div class="text-xs text-gray-500">{{ $enDias($tramo['dias']) }}</div>
                         @endif
-                        @if ($tramo['pdf'])
-                            <a href="{{ route('seguimientooc.ordenes-compra.'.($tramo['coleccion'] ? 'adjunto' : 'ok-archivo'), [$oc->id, $tramo['coleccion'] ?? 'legales']) }}"
-                               target="_blank" class="{{ $linkPdf }} mt-1" title="{{ $tramo['pdf']->file_name }}">
-                                <span class="truncate">{{ $tramo['pdf']->file_name }}</span>
-                            </a>
-                        @endif
+                        <x-seguimientooc.versiones :oc="$oc" :coleccion="$tramo['coleccion']" class="mt-1" />
                     </li>
                 @endforeach
             </ol>
@@ -168,14 +157,14 @@
                         <div class="text-sm">
                             <span class="block text-sm font-medium text-gray-700 mb-1">PDF del correo (opcional)</span>
                             @if ($pdfEnEdicion)
-                                <span class="text-gray-700">{{ $pdfEnEdicion->file_name }}</span>
-                                <button type="button" wire:click="quitarPdf('{{ $enEdicion }}')" wire:confirm="¿Quitar este PDF?"
-                                        class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar</button>
+                                <span class="text-gray-700">Versión actual: {{ $pdfEnEdicion->file_name }}</span>
+                                <button type="button" wire:click="quitarPdf('{{ $enEdicion }}')" wire:confirm="¿Quitar la versión actual de este PDF? Si había una anterior, vuelve a ser la actual."
+                                        class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar esta versión</button>
                             @endif
                             <input type="file" wire:model="pdf" accept="application/pdf"
                                    class="mt-1 block text-xs text-gray-700 file:mr-3 file:px-2 file:py-1 file:rounded-md file:border-0 file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
                             @error('pdf') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                            <p class="mt-1 text-xs text-gray-500">Solo PDF, hasta 10 MB.</p>
+                            <p class="mt-1 text-xs text-gray-500">Solo PDF, hasta 10 MB. Subir uno nuevo no borra el anterior: queda como versión anterior.</p>
                         </div>
                     @else
                         <label class="inline-flex items-center text-sm text-gray-700">
@@ -190,9 +179,9 @@
                                     <div class="text-sm mt-2">
                                         <span class="block text-xs font-medium text-gray-700 mb-1">PDF del correo (opcional)</span>
                                         @if ($paso['actual'])
-                                            <span class="text-gray-700">{{ $paso['actual']->file_name }}</span>
-                                            <button type="button" wire:click="quitarPdf('{{ $paso['bloque'] }}')" wire:confirm="¿Quitar este PDF?"
-                                                    class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar</button>
+                                            <span class="text-gray-700">Versión actual: {{ $paso['actual']->file_name }}</span>
+                                            <button type="button" wire:click="quitarPdf('{{ $paso['bloque'] }}')" wire:confirm="¿Quitar la versión actual de este PDF? Si había una anterior, vuelve a ser la actual."
+                                                    class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar esta versión</button>
                                         @endif
                                         <input type="file" wire:model="{{ $paso['campo'] }}" accept="application/pdf"
                                                class="mt-1 block text-xs text-gray-700 file:mr-3 file:px-2 file:py-1 file:rounded-md file:border-0 file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
@@ -200,7 +189,7 @@
                                     </div>
                                 </div>
                             @endforeach
-                            <p class="text-xs text-gray-500">Dejá la fecha vacía si el OK todavía está pendiente. Desmarcá «Se necesita» si este OK no hace falta para esta OC. Cada PDF pesa hasta 10 MB.</p>
+                            <p class="text-xs text-gray-500">Dejá la fecha vacía si el OK todavía está pendiente. Desmarcá «Se necesita» si este OK no hace falta para esta OC. Cada PDF pesa hasta 10 MB; subir uno nuevo no borra el anterior.</p>
                         @else
                             <x-seguimientooc.campo-fecha modelo="fecha" label="Fecha del OK" />
                             <p class="text-xs text-gray-500">Dejá la fecha vacía si el OK todavía está pendiente. Desmarcá «Se necesita» si este OK no hace falta para esta OC.</p>
@@ -208,14 +197,14 @@
                             <div class="text-sm">
                                 <span class="block text-sm font-medium text-gray-700 mb-1">PDF de la respuesta (opcional)</span>
                                 @if ($pdfEnEdicion)
-                                    <span class="text-gray-700">{{ $pdfEnEdicion->file_name }}</span>
-                                    <button type="button" wire:click="quitarPdf('{{ $enEdicion }}')" wire:confirm="¿Quitar este PDF?"
-                                            class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar</button>
+                                    <span class="text-gray-700">Versión actual: {{ $pdfEnEdicion->file_name }}</span>
+                                    <button type="button" wire:click="quitarPdf('{{ $enEdicion }}')" wire:confirm="¿Quitar la versión actual de este PDF? Si había una anterior, vuelve a ser la actual."
+                                            class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar esta versión</button>
                                 @endif
                                 <input type="file" wire:model="pdf" accept="application/pdf"
                                        class="mt-1 block text-xs text-gray-700 file:mr-3 file:px-2 file:py-1 file:rounded-md file:border-0 file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
                                 @error('pdf') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                                <p class="mt-1 text-xs text-gray-500">Solo PDF, hasta 10 MB.</p>
+                                <p class="mt-1 text-xs text-gray-500">Solo PDF, hasta 10 MB. Subir uno nuevo no borra el anterior: queda como versión anterior.</p>
                             </div>
                         @endif
                     @endif

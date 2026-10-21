@@ -2,14 +2,10 @@
     @if ($archivo)
         <div class="flex items-start gap-3">
             <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-red-100 text-xs font-bold text-red-700">PDF</span>
-            <div class="min-w-0 flex-1 text-sm">
-                <a href="{{ route('seguimientooc.ordenes-compra.archivo', $oc->id) }}" target="_blank"
-                   class="block truncate font-medium text-blue-600 hover:text-blue-800 transition-colors" title="{{ $archivo->file_name }}">{{ $archivo->file_name }}</a>
-                <div class="text-xs text-gray-500">{{ $archivo->human_readable_size }} · subido el {{ $archivo->created_at->format('d/m/Y') }}</div>
-            </div>
+            <x-seguimientooc.versiones :oc="$oc" coleccion="archivo" class="flex-1 text-sm" />
             @can('SeguimientoOC/OC/Editar')
-                <button wire:click="quitar" wire:confirm="¿Quitar el PDF de esta OC?"
-                        class="text-xs text-red-600 hover:text-red-800 transition-colors">Quitar</button>
+                <button wire:click="quitar" wire:confirm="¿Quitar la versión actual del PDF de esta OC? Si había una anterior, vuelve a ser la actual."
+                        class="shrink-0 text-xs text-red-600 hover:text-red-800 transition-colors">Quitar esta versión</button>
             @endcan
         </div>
     @else
@@ -23,12 +19,12 @@
             @error('pdf') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
             <div class="flex items-center justify-between gap-3">
                 <p class="text-xs text-gray-500">
-                    <span wire:loading.remove wire:target="pdf">Solo PDF, hasta 10 MB.</span>
+                    <span wire:loading.remove wire:target="pdf">Solo PDF, hasta 10 MB. El anterior queda como versión anterior.</span>
                     <span wire:loading wire:target="pdf">Cargando...</span>
                 </p>
                 <button type="submit" wire:loading.attr="disabled" wire:target="pdf,subir"
                         class="px-3 py-1.5 text-sm font-medium text-white bg-blue-600 rounded-md shadow-sm hover:bg-blue-700 transition-colors disabled:opacity-50">
-                    {{ $archivo ? 'Reemplazar PDF' : 'Subir PDF' }}
+                    {{ $archivo ? 'Subir nueva versión' : 'Subir PDF' }}
                 </button>
             </div>
         </form>

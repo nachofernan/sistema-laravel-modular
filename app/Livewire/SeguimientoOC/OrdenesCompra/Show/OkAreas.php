@@ -112,19 +112,19 @@ class OkAreas extends Component
 
         if ($esPedido) {
             if ($this->pdf) {
-                $this->oc->reemplazarAdjunto('pedido_documentacion', $this->pdf);
+                $this->oc->subirVersion('pedido_documentacion', $this->pdf);
             }
         } else {
             if ($this->enEdicion === 'legales') {
                 if ($this->pdf_proveedor_produccion) {
-                    $this->oc->reemplazarAdjunto('legales_proveedor_produccion', $this->pdf_proveedor_produccion);
+                    $this->oc->subirVersion('legales_proveedor_produccion', $this->pdf_proveedor_produccion);
                 }
                 if ($this->pdf_produccion_legales) {
-                    $this->oc->reemplazarAdjunto('legales_produccion_legales', $this->pdf_produccion_legales);
+                    $this->oc->subirVersion('legales_produccion_legales', $this->pdf_produccion_legales);
                 }
             }
             if ($this->pdf) {
-                $this->oc->reemplazarOkArchivo($this->enEdicion, $this->pdf);
+                $this->oc->subirVersion("ok_{$this->enEdicion}", $this->pdf);
             }
         }
 
@@ -134,8 +134,8 @@ class OkAreas extends Component
     }
 
     /**
-     * Quita el PDF del pedido de documentación, el de uno de los dos primeros pasos de Legales, o el del OK de un área
-     * (el tercer paso de Legales incluido, que es su mismo OK). Cubierto por: quitar_el_pdf_de_un_ok_lo_borra_y_queda_en_el_historial.
+     * Quita la versión actual del PDF del pedido de documentación, el de uno de los dos primeros pasos de Legales, o el del
+     * OK de un área (el tercer paso de Legales incluido, que es su mismo OK); la anterior vuelve a ser la actual. Cubierto por: quitar_el_pdf_de_un_ok_lo_borra_y_queda_en_el_historial.
      */
     public function quitarPdf(string $bloque): void
     {
@@ -145,11 +145,11 @@ class OkAreas extends Component
             422,
         );
 
-        match (true) {
-            $bloque === self::PEDIDO => $this->oc->quitarAdjunto('pedido_documentacion'),
-            isset(OrdenCompra::ADJUNTOS[$bloque]) => $this->oc->quitarAdjunto($bloque),
-            default => $this->oc->quitarOkArchivo($bloque),
-        };
+        $this->oc->quitarVersionActual(match (true) {
+            $bloque === self::PEDIDO => 'pedido_documentacion',
+            isset(OrdenCompra::ADJUNTOS[$bloque]) => $bloque,
+            default => "ok_$bloque",
+        });
 
         $this->oc->unsetRelation('media');
         $this->dispatch('oc-actualizada');

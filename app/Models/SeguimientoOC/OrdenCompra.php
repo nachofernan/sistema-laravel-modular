@@ -165,33 +165,31 @@ class OrdenCompra extends Model implements HasMedia
     }
 
     /**
-     * El PDF de la OC: una sola colección de un solo archivo, en el disco del módulo (MediaLibrary).
+     * Los PDF de la OC, en el disco del módulo (MediaLibrary). Cada colección guarda versiones: subir un archivo nuevo no borra
+     * el anterior, y la versión actual es la última subida (ver archivoActual).
      */
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('archivo')
-            ->useDisk('seguimientooc')
-            ->singleFile()
-            ->acceptsMimeTypes(['application/pdf']);
-
-        // Un PDF opcional por cada OK de área (la respuesta de esa área), en la colección ok_<area>.
-        foreach (array_keys(self::AREAS_OK) as $area) {
-            $this->addMediaCollection("ok_$area")
-                ->useDisk('seguimientooc')
-                ->singleFile()
-                ->acceptsMimeTypes(['application/pdf']);
-        }
-
-        // Otros adjuntos sueltos, también un PDF cada uno (ver ADJUNTOS).
-        foreach (array_keys(self::ADJUNTOS) as $coleccion) {
+        foreach (self::colecciones() as $coleccion) {
             $this->addMediaCollection($coleccion)
                 ->useDisk('seguimientooc')
-                ->singleFile()
                 ->acceptsMimeTypes(['application/pdf']);
         }
     }
 
-    /** Adjuntos de un solo PDF además del de la OC y los de cada OK: colección de MediaLibrary => nombre para mostrar. */
+    /**
+     * Todas las colecciones de archivos de la OC: el PDF de la OC, uno por cada OK de área (ok_<area>) y los ADJUNTOS.
+     */
+    public static function colecciones(): array
+    {
+        return [
+            'archivo',
+            ...array_map(fn (string $area) => "ok_$area", array_keys(self::AREAS_OK)),
+            ...array_keys(self::ADJUNTOS),
+        ];
+    }
+
+    /** Adjuntos además del PDF de la OC y los de cada OK: colección de MediaLibrary => nombre para mostrar. */
     public const ADJUNTOS = [
         'pedido_documentacion' => 'Pedido de documentación',
         'poliza_reparo_devolucion' => 'Correo de devolución de la póliza de reparo',
@@ -200,133 +198,105 @@ class OrdenCompra extends Model implements HasMedia
         'legales_produccion_legales' => 'Correo de Producción a Legales',
     ];
 
-    public function adjunto(string $coleccion): ?Media
+    /**
+     * La versión actual de una colección: la última que se subió. Null si no hay ninguna.
+     * Cubierto por: subir_una_segunda_version_conserva_la_anterior_y_la_actual_es_la_ultima.
+     */
+    public function archivoActual(string $coleccion): ?Media
     {
-        return $this->getFirstMedia($coleccion);
+        return $this->getMedia($coleccion)->last();
     }
 
     /**
-     * Olvida los archivos ya cargados en memoria. MediaLibrary decide qué reemplazar mirando esa lista: si quedó vieja,
-     * un segundo reemplazo sobre la misma instancia no borra el PDF anterior.
+     * Las versiones anteriores a la actual, de la más nueva a la más vieja.
+     */
+    public function versionesAnteriores(string $coleccion): \Illuminate\Support\Collection
+    {
+        return $this->getMedia($coleccion)->reverse()->slice(1)->values();
+    }
+
+    /** Atajos de archivoActual() para el PDF de la OC, el de un OK de área y los ADJUNTOS. */
+    public function archivo(): ?Media
+    {
+        return $this->archivoActual('archivo');
+    }
+
+    public function okArchivo(string $area): ?Media
+    {
+        return $this->archivoActual("ok_$area");
+    }
+
+    public function adjunto(string $coleccion): ?Media
+    {
+        return $this->archivoActual($coleccion);
+    }
+
+    /**
+     * Sube una versión nueva a la colección (la anterior se conserva), guarda quién la subió y lo deja en el historial.
+     * Cubierto por: subir_una_segunda_version_conserva_la_anterior_y_la_actual_es_la_ultima.
+     */
+    public function subirVersion(string $coleccion, UploadedFile $pdf): void
+    {
+        $this->olvidarArchivosCargados();
+        $antes = $this->archivoActual($coleccion)?->file_name;
+
+        $nuevo = $this->addMedia($pdf)
+            ->usingFileName($pdf->getClientOriginalName())
+            ->withCustomProperties(['user_id' => auth()->id()])
+            ->toMediaCollection($coleccion);
+
+        $this->olvidarArchivosCargados();
+        $this->registrarCambio(self::columnaDelHistorial($coleccion), $antes, $nuevo->file_name);
+    }
+
+    /**
+     * Borra solo la versión actual (para corregir un archivo mal subido): la anterior vuelve a ser la actual. Queda en el
+     * historial. Cubierto por: quitar_la_version_actual_deja_como_actual_la_anterior_y_queda_en_el_historial.
+     */
+    public function quitarVersionActual(string $coleccion): void
+    {
+        $this->olvidarArchivosCargados();
+        $archivo = $this->archivoActual($coleccion);
+
+        if (! $archivo) {
+            return;
+        }
+
+        $nombre = $archivo->file_name;
+        $archivo->delete();
+
+        $this->olvidarArchivosCargados();
+        $this->registrarCambio(self::columnaDelHistorial($coleccion), $nombre, $this->archivoActual($coleccion)?->file_name);
+    }
+
+    /**
+     * Nombre de quien subió un archivo. Los nombres salen de una sola consulta para todos los archivos de la OC (no una por
+     * archivo). Los archivos subidos antes de guardar el usuario no lo tienen.
+     */
+    public function quienSubio(Media $archivo): ?string
+    {
+        $autores = once(fn () => User::whereIn(
+            'id',
+            $this->media->map(fn (Media $m) => $m->getCustomProperty('user_id'))->filter()->unique(),
+        )->get()->keyBy('id'));
+
+        $autor = $autores[$archivo->getCustomProperty('user_id')] ?? null;
+
+        return $autor ? ($autor->realname ?: $autor->name) : null;
+    }
+
+    /** La columna con la que cada colección queda en el historial (las etiquetas viven en OrdenCompraHistorial::ETIQUETAS). */
+    private static function columnaDelHistorial(string $coleccion): string
+    {
+        return $coleccion === 'archivo' ? 'archivo' : "{$coleccion}_archivo";
+    }
+
+    /**
+     * Olvida los archivos ya cargados en memoria, para que la versión actual se lea de la base y no de una lista vieja.
      */
     private function olvidarArchivosCargados(): void
     {
         $this->unsetRelation('media');
-    }
-
-    /**
-     * Guarda el PDF de uno de los ADJUNTOS (reemplaza al anterior) y lo deja anotado en el historial.
-     * Cubierto por: los_adjuntos_de_pedido_y_de_devolucion_se_guardan_y_quedan_en_el_historial.
-     */
-    public function reemplazarAdjunto(string $coleccion, UploadedFile $pdf): void
-    {
-        $this->olvidarArchivosCargados();
-        $antes = $this->adjunto($coleccion)?->file_name;
-
-        $nuevo = $this->addMedia($pdf)
-            ->usingFileName($pdf->getClientOriginalName())
-            ->toMediaCollection($coleccion);
-
-        $this->olvidarArchivosCargados();
-        $this->registrarCambio("{$coleccion}_archivo", $antes, $nuevo->file_name);
-    }
-
-    /**
-     * Borra el PDF de uno de los ADJUNTOS y lo deja anotado en el historial.
-     * Cubierto por: los_adjuntos_de_pedido_y_de_devolucion_se_guardan_y_quedan_en_el_historial.
-     */
-    public function quitarAdjunto(string $coleccion): void
-    {
-        $this->olvidarArchivosCargados();
-        $archivo = $this->adjunto($coleccion);
-
-        if (! $archivo) {
-            return;
-        }
-
-        $nombre = $archivo->file_name;
-        $archivo->delete();
-
-        $this->olvidarArchivosCargados();
-        $this->registrarCambio("{$coleccion}_archivo", $nombre, null);
-    }
-
-    public function archivo(): ?Media
-    {
-        return $this->getFirstMedia('archivo');
-    }
-
-    /**
-     * El PDF adjunto al OK de un área (rrhh, seh, ma, tesoreria, legales), si lo hay.
-     */
-    public function okArchivo(string $area): ?Media
-    {
-        return $this->getFirstMedia("ok_$area");
-    }
-
-    /**
-     * Guarda el PDF del OK de un área (reemplaza al anterior) y lo deja anotado en el historial.
-     * Cubierto por: subir_el_pdf_de_un_ok_lo_guarda_reemplaza_al_anterior_y_queda_en_el_historial.
-     */
-    public function reemplazarOkArchivo(string $area, UploadedFile $pdf): void
-    {
-        $antes = $this->okArchivo($area)?->file_name;
-
-        $nuevo = $this->addMedia($pdf)
-            ->usingFileName($pdf->getClientOriginalName())
-            ->toMediaCollection("ok_$area");
-
-        $this->registrarCambio("ok_{$area}_archivo", $antes, $nuevo->file_name);
-    }
-
-    /**
-     * Borra el PDF del OK de un área y lo deja anotado en el historial.
-     * Cubierto por: quitar_el_pdf_de_un_ok_lo_borra_y_queda_en_el_historial.
-     */
-    public function quitarOkArchivo(string $area): void
-    {
-        $archivo = $this->okArchivo($area);
-
-        if (! $archivo) {
-            return;
-        }
-
-        $nombre = $archivo->file_name;
-        $archivo->delete();
-
-        $this->registrarCambio("ok_{$area}_archivo", $nombre, null);
-    }
-
-    /**
-     * Guarda el PDF (reemplaza al anterior, si había) y lo deja anotado en el historial.
-     * Cubierto por: subir_un_pdf_lo_guarda_reemplaza_al_anterior_y_queda_en_el_historial.
-     */
-    public function reemplazarArchivo(UploadedFile $pdf): void
-    {
-        $antes = $this->archivo()?->file_name;
-
-        $nuevo = $this->addMedia($pdf)
-            ->usingFileName($pdf->getClientOriginalName())
-            ->toMediaCollection('archivo');
-
-        $this->registrarCambio('archivo', $antes, $nuevo->file_name);
-    }
-
-    /**
-     * Borra el PDF y lo deja anotado en el historial. Cubierto por: quitar_el_pdf_lo_borra_y_queda_en_el_historial.
-     */
-    public function quitarArchivo(): void
-    {
-        $archivo = $this->archivo();
-
-        if (! $archivo) {
-            return;
-        }
-
-        $nombre = $archivo->file_name;
-        $archivo->delete();
-
-        $this->registrarCambio('archivo', $nombre, null);
     }
 
     /**
@@ -477,8 +447,8 @@ class OrdenCompra extends Model implements HasMedia
 
     /**
      * Los tres pasos de Legales (el proveedor nunca trata con Legales: todo pasa por Producción), cada uno con su fecha, los
-     * días que llevó desde el paso anterior (el primero, desde el pedido de documentación) y el PDF adjunto de ese paso (el
-     * del tercero vive en la colección ok_legales, el mismo archivo que el OK que se ve en la grilla de áreas).
+     * días que llevó desde el paso anterior (el primero, desde el pedido de documentación) y la colección de los PDF de ese paso
+     * (la del tercero es ok_legales, la misma del OK que se ve en la grilla de áreas).
      * El último es el OK de Legales. Cubierto por: los_tramos_de_legales_cuentan_los_dias_entre_cada_paso.
      */
     public function tramosDeLegales(): array
@@ -486,21 +456,20 @@ class OrdenCompra extends Model implements HasMedia
         $pasos = [
             'Proveedor → Producción' => ['fecha_legales_proveedor_produccion', 'legales_proveedor_produccion'],
             'Producción → Legales' => ['fecha_legales_produccion_legales', 'legales_produccion_legales'],
-            'Legales → Producción' => ['fecha_ok_legales', null],
+            'Legales → Producción' => ['fecha_ok_legales', 'ok_legales'],
         ];
 
         $anterior = $this->fecha_pedido_documentacion;
         $tramos = [];
 
-        foreach ($pasos as $nombre => [$columnaFecha, $coleccionPdf]) {
+        foreach ($pasos as $nombre => [$columnaFecha, $coleccion]) {
             $fecha = $this->{$columnaFecha};
 
             $tramos[] = [
                 'nombre' => $nombre,
                 'fecha' => $fecha,
                 'dias' => $anterior && $fecha ? (int) $anterior->diffInDays($fecha, false) : null,
-                'pdf' => $coleccionPdf ? $this->adjunto($coleccionPdf) : $this->okArchivo('legales'),
-                'coleccion' => $coleccionPdf,
+                'coleccion' => $coleccion,
             ];
             $anterior = $fecha;
         }

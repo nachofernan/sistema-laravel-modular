@@ -60,6 +60,8 @@ class OrdenCompraHistorial extends Model
         'ok_ma_archivo' => 'PDF del OK Medio Ambiente',
         'ok_tesoreria_archivo' => 'PDF del OK Tesorería',
         'ok_legales_archivo' => 'PDF del OK Legales',
+        'legales_proveedor_produccion_archivo' => 'PDF de Legales: proveedor → Producción',
+        'legales_produccion_legales_archivo' => 'PDF de Legales: Producción → Legales',
         'requiere_ok_rrhh' => 'Se necesita OK de RRHH',
         'requiere_ok_seh' => 'Se necesita OK de Seguridad e Higiene',
         'requiere_ok_ma' => 'Se necesita OK de Medio Ambiente',

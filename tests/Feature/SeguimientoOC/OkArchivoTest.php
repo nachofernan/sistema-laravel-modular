@@ -47,7 +47,7 @@ beforeEach(fn () => Storage::fake('seguimientooc'));
 // Igual que en ArchivoTest: la tabla `media` no se revierte sola, se borran a mano las filas de estos tests.
 afterEach(fn () => Media::where('model_type', OrdenCompra::class)->where('file_name', 'like', 'ZZQ-%')->delete());
 
-test('subir el pdf de un ok lo guarda reemplaza al anterior y queda en el historial', function () {
+test('subir el pdf de un ok guarda una version nueva conserva la anterior y queda en el historial', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id]);
 
@@ -63,11 +63,12 @@ test('subir el pdf de un ok lo guarda reemplaza al anterior y queda en el histor
         ->set('pdf', pdfDeOk('ZZQ-rrhh-v2.pdf'))
         ->call('guardar')
         ->assertSee('ZZQ-rrhh-v2.pdf')
-        ->assertDontSee('ZZQ-rrhh-v1.pdf');
+        ->assertSee('1 versión anterior')
+        ->assertSee('ZZQ-rrhh-v1.pdf');
 
     $oc = $oc->fresh();
 
-    expect($oc->getMedia('ok_rrhh'))->toHaveCount(1)
+    expect($oc->getMedia('ok_rrhh'))->toHaveCount(2)
         ->and($oc->okArchivo('rrhh')->file_name)->toBe('ZZQ-rrhh-v2.pdf')
         ->and($oc->okArchivo('legales'))->toBeNull()
         ->and(OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('columna', 'ok_rrhh_archivo')->orderBy('id')->get()
@@ -103,7 +104,7 @@ test('cada area guarda su propio pdf sin pisar el de las otras', function () {
 test('quitar el pdf de un ok lo borra y queda en el historial', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id]);
-    $oc->reemplazarOkArchivo('ma', pdfDeOk('ZZQ-ma-a-quitar.pdf'));
+    $oc->subirVersion('ok_ma', pdfDeOk('ZZQ-ma-a-quitar.pdf'));
 
     $this->actingAs(usuarioConOkArchivo($area));
 
@@ -146,7 +147,7 @@ test('un area inexistente no se puede quitar', function () {
 test('sin permiso de editar no se puede subir ni quitar el pdf de un ok pero si verlo', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id]);
-    $oc->reemplazarOkArchivo('legales', pdfDeOk('ZZQ-intocable.pdf'));
+    $oc->subirVersion('ok_legales', pdfDeOk('ZZQ-intocable.pdf'));
 
     $this->actingAs(usuarioConOkArchivo($area, puedeEditar: false));
 
@@ -167,7 +168,7 @@ test('sin permiso de editar no se puede subir ni quitar el pdf de un ok pero si 
 test('el pdf de un ok se ve solo si la oc es del area del usuario', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id]);
-    $oc->reemplazarOkArchivo('seh', pdfDeOk('ZZQ-ok-visible.pdf'));
+    $oc->subirVersion('ok_seh', pdfDeOk('ZZQ-ok-visible.pdf'));
     $ruta = route('seguimientooc.ordenes-compra.ok-archivo', [$oc->id, 'seh']);
 
     $this->actingAs(usuarioConOkArchivo($area, puedeEditar: false))
@@ -187,7 +188,7 @@ test('el pdf de un ok se ve solo si la oc es del area del usuario', function () 
 
 test('borrar una oc borra los pdf de sus ok', function () {
     $oc = OrdenCompra::factory()->servicio()->create(['area_id' => Area::factory()->create()->id]);
-    $oc->reemplazarOkArchivo('rrhh', pdfDeOk('ZZQ-ok-huerfano.pdf'));
+    $oc->subirVersion('ok_rrhh', pdfDeOk('ZZQ-ok-huerfano.pdf'));
 
     $oc->delete();
 
@@ -197,13 +198,13 @@ test('borrar una oc borra los pdf de sus ok', function () {
 test('el detalle muestra el link al pdf de cada ok', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id]);
-    $oc->reemplazarOkArchivo('tesoreria', pdfDeOk('ZZQ-ok-en-detalle.pdf'));
+    $oc->subirVersion('ok_tesoreria', pdfDeOk('ZZQ-ok-en-detalle.pdf'));
 
     $this->actingAs(usuarioConOkArchivo($area))
         ->get(route('seguimientooc.ordenes-compra.show', $oc->id))
         ->assertOk()
         ->assertSee('ZZQ-ok-en-detalle.pdf')
-        ->assertSee(route('seguimientooc.ordenes-compra.ok-archivo', [$oc->id, 'tesoreria']));
+        ->assertSee(route('seguimientooc.ordenes-compra.version', [$oc->id, $oc->okArchivo('tesoreria')->id]));
 });
 
 // --- Legales: un PDF por cada uno de sus tres pasos ---
@@ -238,8 +239,8 @@ test('el modal de legales guarda un pdf distinto para cada uno de sus tres pasos
 test('cada pdf de legales se quita por separado y queda en el historial', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id]);
-    $oc->reemplazarAdjunto('legales_proveedor_produccion', pdfDeOk('ZZQ-legales-a-quitar.pdf'));
-    $oc->reemplazarAdjunto('legales_produccion_legales', pdfDeOk('ZZQ-legales-a-conservar.pdf'));
+    $oc->subirVersion('legales_proveedor_produccion', pdfDeOk('ZZQ-legales-a-quitar.pdf'));
+    $oc->subirVersion('legales_produccion_legales', pdfDeOk('ZZQ-legales-a-conservar.pdf'));
 
     $this->actingAs(usuarioConOkArchivo($area));
 
@@ -258,13 +259,13 @@ test('cada pdf de legales se quita por separado y queda en el historial', functi
 test('el recorrido de legales muestra el link al pdf de cada paso', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'requiere_ok_legales' => true]);
-    $oc->reemplazarAdjunto('legales_proveedor_produccion', pdfDeOk('ZZQ-recorrido-paso1.pdf'));
+    $oc->subirVersion('legales_proveedor_produccion', pdfDeOk('ZZQ-recorrido-paso1.pdf'));
 
     $this->actingAs(usuarioConOkArchivo($area))
         ->get(route('seguimientooc.ordenes-compra.show', $oc->id))
         ->assertOk()
         ->assertSee('ZZQ-recorrido-paso1.pdf')
-        ->assertSee(route('seguimientooc.ordenes-compra.adjunto', [$oc->id, 'legales_proveedor_produccion']));
+        ->assertSee(route('seguimientooc.ordenes-compra.version', [$oc->id, $oc->adjunto('legales_proveedor_produccion')->id]));
 });
 
 // --- Otros adjuntos: pedido de documentación y correo de devolución de la póliza de reparo ---
@@ -282,7 +283,7 @@ test('el modal del pedido de documentacion guarda la fecha y el pdf', function (
         ->call('guardar')
         ->assertHasNoErrors()
         ->assertSee('ZZQ-pedido.pdf')
-        ->assertSee(route('seguimientooc.ordenes-compra.adjunto', [$oc->id, 'pedido_documentacion']))
+        ->assertSee(route('seguimientooc.ordenes-compra.version', [$oc->id, $oc->fresh()->adjunto('pedido_documentacion')->id]))
         ->call('quitarPdf', 'pedido')
         ->assertDontSee('ZZQ-pedido.pdf');
 
@@ -296,16 +297,16 @@ test('el modal del pedido de documentacion guarda la fecha y el pdf', function (
 test('los adjuntos de pedido y de devolucion se guardan y quedan en el historial', function () {
     $oc = OrdenCompra::factory()->servicio()->create(['area_id' => Area::factory()->create()->id]);
 
-    $oc->reemplazarAdjunto('pedido_documentacion', pdfDeOk('ZZQ-pedido-v1.pdf'));
-    $oc->reemplazarAdjunto('pedido_documentacion', pdfDeOk('ZZQ-pedido-v2.pdf'));
-    $oc->reemplazarAdjunto('poliza_reparo_devolucion', pdfDeOk('ZZQ-devolucion.pdf'));
-    $oc->quitarAdjunto('poliza_reparo_devolucion');
+    $oc->subirVersion('pedido_documentacion', pdfDeOk('ZZQ-pedido-v1.pdf'));
+    $oc->subirVersion('pedido_documentacion', pdfDeOk('ZZQ-pedido-v2.pdf'));
+    $oc->subirVersion('poliza_reparo_devolucion', pdfDeOk('ZZQ-devolucion.pdf'));
+    $oc->quitarVersionActual('poliza_reparo_devolucion');
 
     $oc = $oc->fresh();
     $cambios = fn (string $columna) => OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('columna', $columna)->orderBy('id')->get()
         ->map(fn ($c) => [$c->antes, $c->despues])->all();
 
-    expect($oc->getMedia('pedido_documentacion'))->toHaveCount(1)
+    expect($oc->getMedia('pedido_documentacion'))->toHaveCount(2)
         ->and($oc->adjunto('pedido_documentacion')->file_name)->toBe('ZZQ-pedido-v2.pdf')
         ->and($oc->adjunto('poliza_reparo_devolucion'))->toBeNull()
         ->and($cambios('pedido_documentacion_archivo'))->toBe([[null, 'ZZQ-pedido-v1.pdf'], ['ZZQ-pedido-v1.pdf', 'ZZQ-pedido-v2.pdf']])
@@ -315,7 +316,7 @@ test('los adjuntos de pedido y de devolucion se guardan y quedan en el historial
 test('los adjuntos se ven solo si la oc es del area del usuario', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id]);
-    $oc->reemplazarAdjunto('pedido_documentacion', pdfDeOk('ZZQ-pedido-visible.pdf'));
+    $oc->subirVersion('pedido_documentacion', pdfDeOk('ZZQ-pedido-visible.pdf'));
     $ruta = route('seguimientooc.ordenes-compra.adjunto', [$oc->id, 'pedido_documentacion']);
 
     $this->actingAs(usuarioConOkArchivo($area, puedeEditar: false))
@@ -347,7 +348,7 @@ test('el correo de devolucion de la poliza de reparo se sube y se quita desde el
         ->call('guardar')
         ->assertHasNoErrors()
         ->assertSee('ZZQ-devolucion.pdf')
-        ->assertSee(route('seguimientooc.ordenes-compra.adjunto', [$oc->id, 'poliza_reparo_devolucion']));
+        ->assertSee(route('seguimientooc.ordenes-compra.version', [$oc->id, $oc->fresh()->adjunto('poliza_reparo_devolucion')->id]));
 
     expect($oc->fresh()->adjunto('poliza_reparo_devolucion')->file_name)->toBe('ZZQ-devolucion.pdf')
         ->and($oc->fresh()->poliza_reparo_devolucion_ok_proveedor->format('Y-m-d'))->toBe('2026-10-01');
@@ -370,7 +371,7 @@ test('el correo de devolucion de la poliza de reparo se sube y se quita desde el
 test('sin permiso de editar no se puede subir ni quitar el correo de devolucion', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'poliza_reparo' => true]);
-    $oc->reemplazarAdjunto('poliza_reparo_devolucion', pdfDeOk('ZZQ-devolucion-intocable.pdf'));
+    $oc->subirVersion('poliza_reparo_devolucion', pdfDeOk('ZZQ-devolucion-intocable.pdf'));
 
     $this->actingAs(usuarioConOkArchivo($area, puedeEditar: false));
 

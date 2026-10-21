@@ -6,8 +6,8 @@ use Livewire\Component;
 use Livewire\WithFileUploads;
 
 /**
- * Tarjeta "Archivo" del detalle: el PDF de la OC (uno solo). Ve y baja el PDF quien puede ver la OC;
- * sube, reemplaza y quita quien puede editar.
+ * Tarjeta "Archivo" del detalle: el PDF de la OC, con sus versiones (subir uno nuevo no borra el anterior). Ve y baja
+ * los PDF quien puede ver la OC; sube versiones nuevas y quita la actual quien puede editar.
  */
 class Archivo extends Component
 {
@@ -23,7 +23,8 @@ class Archivo extends Component
     ];
 
     /**
-     * Sube el PDF (reemplaza al anterior). Cubierto por: subir_un_pdf_lo_guarda_reemplaza_al_anterior_y_queda_en_el_historial.
+     * Sube una versión nueva del PDF (la anterior se conserva).
+     * Cubierto por: subir_una_segunda_version_conserva_la_anterior_y_la_actual_es_la_ultima.
      */
     public function subir(): void
     {
@@ -31,7 +32,7 @@ class Archivo extends Component
 
         $this->validate(['pdf' => ['required', 'file', 'mimes:pdf', 'max:10240']]);
 
-        $this->oc->reemplazarArchivo($this->pdf);
+        $this->oc->subirVersion('archivo', $this->pdf);
 
         $this->reset('pdf');
         $this->oc->unsetRelation('media');
@@ -39,13 +40,14 @@ class Archivo extends Component
     }
 
     /**
-     * Quita el PDF. Cubierto por: quitar_el_pdf_lo_borra_y_queda_en_el_historial.
+     * Quita la versión actual del PDF (la anterior vuelve a ser la actual).
+     * Cubierto por: quitar_la_version_actual_deja_como_actual_la_anterior_y_queda_en_el_historial.
      */
     public function quitar(): void
     {
         $this->exigirEdicion();
 
-        $this->oc->quitarArchivo();
+        $this->oc->quitarVersionActual('archivo');
 
         $this->oc->unsetRelation('media');
         $this->cerrarYAvisar();
