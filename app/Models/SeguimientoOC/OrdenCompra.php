@@ -525,11 +525,12 @@ class OrdenCompra extends Model implements HasMedia
 
     /**
      * Días desde hoy hasta el límite de ingreso a planta que avisó RRHH: positivo si faltan, 0 si es hoy, negativo si ya
-     * venció. Null sin fecha. Cubierto por: los_dias_al_limite_de_ingreso_y_a_la_devolucion_de_reparo_se_calculan_desde_hoy.
+     * venció. Null sin fecha o si la obra ya terminó (con fin real cargado, el ingreso deja de importar). El panel repite esta
+     * regla en SQL (Index\Search). Cubierto por: los_dias_al_limite_de_ingreso_y_a_la_devolucion_de_reparo_se_calculan_desde_hoy.
      */
     public function diasParaLimiteDeIngreso(?Carbon $hoy = null): ?int
     {
-        if ($this->fecha_limite_ingreso_planta === null) {
+        if ($this->fecha_limite_ingreso_planta === null || $this->fecha_fin_real_obra !== null) {
             return null;
         }
 

@@ -258,10 +258,12 @@ Pedido de Producción para cerrar el módulo. Decisión en `docs/DECISIONES.md` 
   `diasParaDevolucionReparo`). En rojo: el ingreso a 3 días o menos (`ALERTA_INGRESO_ROJO_DIAS`) y la devolución a 15 o menos
   (`ALERTA_REPARO_PANEL_ROJO_DIAS`), también si ya vencieron; es solo el color, no cambia el semáforo. La devolución muestra «Devuelta» si
   el proveedor ya la confirmó. La sede pasó debajo del proveedor y se sacó la cuenta de OK dados («2/5»).
-  - **Ordenar por** (`orden`): urgencia (por defecto), límite de ingreso o devolución de reparo; por fecha ascendente (las vencidas arriba) y
-    las que no tienen esa fecha al final. Fuera de «urgencia» no se separa por grupos de color.
-  - **Filtros** `ingreso` y `reparo`: Por vencer (incluye hoy) / Vencidas. La regla de la devolución se repite en SQL en `Index\Search`
-    (`DEVOLUCION_REPARO_SQL`); un test verifica que coincida con el modelo. «Limpiar filtros» no toca el orden.
+  - **Botones «Ingreso a planta» y «Devolución de reparo»** (`vencimiento`, en la URL; ajuste del mismo día, reemplazó a los filtros
+    por vencer / vencidas y al selector «Ordenar por»): borran los demás filtros, dejan solo las OC con esa fecha (vencidas y por vencer) y
+    las ordenan de la más vencida a la más lejana. Tocar el prendido lo apaga y vuelve el orden por urgencia. Con un botón prendido no se
+    separa por grupos de color. La regla se repite en SQL en `Index\Search` (`DEVOLUCION_REPARO_SQL`); un test verifica que coincida con
+    el modelo.
+  - **El ingreso a planta deja de mostrarse con el fin real de obra cargado** (la obra terminó): no sale en la tarjeta ni con el botón.
   - Las archivadas no se tratan aparte: en la práctica una OC no se archiva hasta devolver el fondo de reparo.
 
 ## Formulario de carga (requisitos)

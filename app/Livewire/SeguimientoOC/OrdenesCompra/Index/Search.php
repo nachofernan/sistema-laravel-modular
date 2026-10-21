@@ -38,17 +38,15 @@ class Search extends Component
     /** Solo materiales: clave de OrdenCompra::ESTADOS_SEGUIMIENTO. */
     public $estadoSeguimiento = '';
 
-    /** Solo servicios: 'por_vencer' o 'vencida', sobre el límite de ingreso a planta y sobre la devolución de la póliza de reparo. */
-    public $ingreso = '';
+    /**
+     * Solo servicios: 'ingreso' o 'reparo'. Deja solo las OC con esa fecha (el límite de ingreso a planta o la devolución de la
+     * póliza de reparo) y las ordena de la más vencida a la más lejana. Lo prenden los botones del panel.
+     */
+    public $vencimiento = '';
 
-    public $reparo = '';
+    private const FILTROS = ['desde', 'hasta', 'sede', 'estadoSeguimiento', 'vencimiento'];
 
-    /** Solo servicios: 'urgencia' (rojo, amarillo y el resto), 'ingreso' o 'reparo' (por esa fecha, de la más vieja a la más nueva). */
-    public $orden = 'urgencia';
-
-    private const FILTROS = ['desde', 'hasta', 'sede', 'estadoSeguimiento', 'ingreso', 'reparo'];
-
-    private const VENCIMIENTOS = ['por_vencer', 'vencida'];
+    private const VENCIMIENTOS = ['ingreso', 'reparo'];
 
     /**
      * La fecha en que se debe devolver la póliza de reparo, en SQL: fin real + 1 año, y NULL si no aplica (póliza no requerida,
@@ -63,9 +61,7 @@ class Search extends Component
         'hasta' => ['except' => ''],
         'sede' => ['except' => ''],
         'estadoSeguimiento' => ['except' => ''],
-        'ingreso' => ['except' => ''],
-        'reparo' => ['except' => ''],
-        'orden' => ['except' => 'urgencia'],
+        'vencimiento' => ['except' => ''],
     ];
 
     public function mount(string $tipo = 'servicio')
@@ -87,7 +83,7 @@ class Search extends Component
 
     public function updated(string $propiedad): void
     {
-        if (in_array($propiedad, [...self::FILTROS, 'orden'], true)) {
+        if (in_array($propiedad, self::FILTROS, true)) {
             $this->resetPage();
         }
     }
@@ -95,6 +91,22 @@ class Search extends Component
     public function limpiarFiltros(): void
     {
         $this->reset(self::FILTROS);
+        $this->resetPage();
+    }
+
+    /**
+     * Botón «Ingreso a planta» o «Devolución de reparo»: borra los demás filtros y deja solo las OC con esa fecha, de la más
+     * vencida a la más lejana. Tocar el que ya está prendido lo apaga.
+     * Cubierto por: los_botones_de_vencimiento_filtran_ordenan_y_borran_los_demas_filtros.
+     */
+    public function filtrarPorVencimiento(string $cual): void
+    {
+        abort_unless(in_array($cual, self::VENCIMIENTOS, true), 422);
+
+        $prendido = $this->vencimiento === $cual;
+
+        $this->reset(self::FILTROS);
+        $this->vencimiento = $prendido ? '' : $cual;
         $this->resetPage();
     }
 
@@ -136,7 +148,7 @@ class Search extends Component
             'duplicados' => OrdenCompra::numerosDuplicados(auth()->user(), $ordenes->pluck('numero_oc')),
             'esServicio' => $esServicio,
             // Los grupos de color solo tienen sentido si la lista viene ordenada por urgencia.
-            'porUrgencia' => ! $esServicio || $this->ordenElegido() === 'urgencia',
+            'porUrgencia' => ! $esServicio || $this->vencimientoElegido() === null,
             'sedesParaFiltrar' => Sede::orderBy('nombre')->get(),
             'hayFiltros' => collect(self::FILTROS)->contains(fn (string $filtro) => filled($this->$filtro)),
             'total' => $this->totalDelTipo($esServicio),
@@ -148,7 +160,7 @@ class Search extends Component
      * Aplica los filtros del panel. Los valores pueden llegar por la URL, así que lo que no es válido se ignora: una fecha
      * mal escrita, una sede que no es un número o un estado que no existe.
      * Cubierto por: el_rango_de_fechas_filtra_por_inicio_de_obra_en_servicios_y_por_fecha_de_entrega_en_materiales y
-     * los_filtros_ignoran_valores_invalidos_que_llegan_por_la_url y los_filtros_de_ingreso_y_de_reparo_separan_por_vencer_de_vencidas.
+     * los_filtros_ignoran_valores_invalidos_que_llegan_por_la_url y los_botones_de_vencimiento_filtran_ordenan_y_borran_los_demas_filtros.
      */
     private function aplicarFiltros(Builder $query, bool $esServicio): void
     {
@@ -175,22 +187,17 @@ class Search extends Component
             return;
         }
 
-        // «Por vencer» incluye hoy (0 días); «vencida», desde ayer para atrás. Las que no tienen esa fecha no salen.
-        $hoy = now()->toDateString();
-
-        if (in_array($this->ingreso, self::VENCIMIENTOS, true)) {
-            $query->whereDate('fecha_limite_ingreso_planta', $this->ingreso === 'vencida' ? '<' : '>=', $hoy);
-        }
-
-        if (in_array($this->reparo, self::VENCIMIENTOS, true)) {
-            $query->whereRaw('('.self::DEVOLUCION_REPARO_SQL.') '.($this->reparo === 'vencida' ? '<' : '>=').' ?', [$hoy]);
-        }
+        // Solo las que tienen esa fecha y les aplica (vencidas y por vencer). El orden lo pone ordenar().
+        match ($this->vencimientoElegido()) {
+            'ingreso' => $query->whereNotNull('fecha_limite_ingreso_planta')->whereNull('fecha_fin_real_obra'),
+            'reparo' => $query->whereRaw('('.self::DEVOLUCION_REPARO_SQL.') IS NOT NULL'),
+            default => null,
+        };
     }
 
     /**
-     * Materiales, por urgencia de entrega. Servicios, según el orden elegido: por urgencia, o por límite de ingreso o por
-     * devolución de reparo (de la fecha más vieja a la más nueva, así las vencidas quedan arriba; las que no tienen esa fecha,
-     * al final). Cubierto por: el_panel_ordena_por_limite_de_ingreso_y_por_devolucion_de_reparo.
+     * Materiales, por urgencia de entrega. Servicios, por urgencia; o, con un botón de vencimiento prendido, por esa fecha de la
+     * más vieja a la más nueva (las más vencidas arriba). Cubierto por: los_botones_de_vencimiento_filtran_ordenan_y_borran_los_demas_filtros.
      */
     private function ordenar(Builder $query, bool $esServicio): void
     {
@@ -200,17 +207,17 @@ class Search extends Component
             return;
         }
 
-        match ($this->ordenElegido()) {
-            'ingreso' => $query->orderByRaw('fecha_limite_ingreso_planta IS NULL')->orderBy('fecha_limite_ingreso_planta')->orderByDesc('id'),
-            'reparo' => $query->orderByRaw('('.self::DEVOLUCION_REPARO_SQL.') IS NULL')->orderByRaw(self::DEVOLUCION_REPARO_SQL)->orderByDesc('id'),
+        match ($this->vencimientoElegido()) {
+            'ingreso' => $query->orderBy('fecha_limite_ingreso_planta')->orderByDesc('id'),
+            'reparo' => $query->orderByRaw(self::DEVOLUCION_REPARO_SQL)->orderByDesc('id'),
             default => $query->ordenadasPorUrgencia(),
         };
     }
 
-    /** El orden pedido, o 'urgencia' si llega por la URL algo que no existe. */
-    private function ordenElegido(): string
+    /** El botón de vencimiento prendido, o null (también si llega por la URL algo que no existe). */
+    private function vencimientoElegido(): ?string
     {
-        return in_array($this->orden, ['ingreso', 'reparo'], true) ? $this->orden : 'urgencia';
+        return in_array($this->vencimiento, self::VENCIMIENTOS, true) ? $this->vencimiento : null;
     }
 
     /** La fecha si viene como aaaa-mm-dd y existe; si no, null. */
