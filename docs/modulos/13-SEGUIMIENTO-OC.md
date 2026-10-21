@@ -82,6 +82,7 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
 - [x] **Servicios y materiales como dos pantallas + filtros (2026-10-13)** (hecho; sección «Dos pantallas y filtros» de abajo): el sidebar
       tiene dos subsecciones, cada tipo su listado con URL propia, «Volver al Listado» respeta el tipo y el panel suma filtros.
 - [x] **Servicios: OK por área, pedido de documentación, Legales, inicio real y póliza de reparo (2026-10-13)** (hecho; sección de abajo).
+- [x] **Versiones de archivos, límite de ingreso a planta y panel de servicios (2026-10-21)** (hecho; sección de abajo).
 - [ ] El PR a `main` va recién cuando Producción apruebe el módulo.
 - [ ] Test del flujo principal, docs, PR a `main`.
 
@@ -196,7 +197,7 @@ Pedido de Producción. La decisión está en `docs/DECISIONES.md` (2026-10-13, c
 - **Póliza de fondo de reparo:**
   - La **fecha en que se debe devolver no se carga**: es el fin real de obra + 1 año (`OrdenCompra::fechaDevolucionReparo`). La columna
     `poliza_reparo_fecha_devolucion` ya no existe.
-  - **Aviso solo en el detalle** (`OrdenCompra::alertaDeReparo`): amarillo si faltan 15 días o menos, rojo si faltan 3 o menos o ya venció
+  - **Aviso en el detalle** (`OrdenCompra::alertaDeReparo`; desde el 2026-10-21 el panel también muestra los días, ver más abajo): amarillo si faltan 15 días o menos, rojo si faltan 3 o menos o ya venció
     (`ALERTA_REPARO_AMARILLO_DIAS` / `ALERTA_REPARO_ROJO_DIAS`). Aplica si la póliza es requerida y hay fin real de obra; se apaga al cargar
     la devolución confirmada por el proveedor. **Avisa aunque la OC esté archivada.** No sale en el panel ni cambia su orden.
   - La **devolución confirmada** puede llevar el PDF del correo.
@@ -229,6 +230,32 @@ Decisión en `docs/DECISIONES.md` (2026-10-14, última entrada); detalle en `doc
   `seguimientooc.materiales.exportar-traslados`): OC de cualquier tipo con entrega a cargo de BAESA y fecha de retiro. OC, proveedor, salida
   (retiro), llegada (entrega en Central), moneda USD, valor carga (importe), origen (lugar de retiro), destino (sedes), transporte, y total del período.
 - El modal de período es un parcial compartido (`_modal-exportar`).
+
+## Versiones de archivos, límite de ingreso a planta y panel de servicios (2026-10-21)
+
+Pedido de Producción para cerrar el módulo. Decisión en `docs/DECISIONES.md` (2026-10-21); detalle en `docs/updates/2026-10-21_versiones-ingreso-reparo-seguimiento-oc.md`.
+
+- **Versiones de archivos:** todos los PDF de la OC (el de la OC, el de cada OK, el pedido de documentación, los pasos de Legales y el correo de
+  devolución de la póliza de reparo) guardan versiones. Las colecciones de MediaLibrary ya no son `singleFile()`: subir un PDF nuevo **no borra**
+  el anterior. La **versión actual** es la última subida (`OrdenCompra::archivoActual`); las anteriores (`versionesAnteriores`) se ven en un
+  desplegable con fecha y quién la subió (`quienSubio`, custom property `user_id`; los PDF viejos no la tienen). **Quitar borra solo la versión
+  actual** (para corregir un archivo mal subido) y la anterior vuelve a ser la actual. Todo queda en el historial con la misma columna de
+  siempre. Los métodos son uno por colección: `subirVersion` / `quitarVersionActual` (`OrdenCompra::colecciones()` las lista a todas).
+  Sigue siendo solo PDF, hasta 10 MB.
+- **Ruta de una versión:** `seguimientooc.ordenes-compra.version` (`ordenes-compra/{id}/version/{media}`), mismo control de permiso y de área,
+  y además el archivo tiene que ser de esa OC (si no, 404). Las rutas `archivo`, `ok-archivo` y `adjunto` siguen dando la versión actual.
+- **Componente** `x-seguimientooc.versiones` (OC + colección): versión actual y desplegable de anteriores. Reemplazó al parcial `_ok-pdf`.
+- **Límite de ingreso a planta:** columna `fecha_limite_ingreso_planta`. Es la fecha que avisa RRHH como tope para que entre el personal
+  contratado por la OC; se carga en el modal de RRHH, junto a la del OK, y se ve en su caja («Ingreso hasta …»). No dispara alertas.
+- **Cajas de los OK:** muestran solo la fecha, sin el «OK» delante (el verde y el tilde alcanzan).
+- **Panel de servicios:** dos columnas nuevas, **Ingreso a planta** y **Devolución reparo**, con «Faltan N días» / «Vence hoy» / «Venció hace N
+  días» (`OrdenCompra::diasParaLimiteDeIngreso` / `diasParaDevolucionReparo`). La devolución se pinta con el color de `alertaDeReparo` y
+  muestra «Devuelta» si el proveedor ya la confirmó. La sede pasó debajo del proveedor para hacer lugar.
+  - **Ordenar por** (`orden`): urgencia (por defecto), límite de ingreso o devolución de reparo; por fecha ascendente (las vencidas arriba) y
+    las que no tienen esa fecha al final. Fuera de «urgencia» no se separa por grupos de color.
+  - **Filtros** `ingreso` y `reparo`: Por vencer (incluye hoy) / Vencidas. La regla de la devolución se repite en SQL en `Index\Search`
+    (`DEVOLUCION_REPARO_SQL`); un test verifica que coincida con el modelo. «Limpiar filtros» no toca el orden.
+  - Las archivadas no se tratan aparte: en la práctica una OC no se archiva hasta devolver el fondo de reparo.
 
 ## Formulario de carga (requisitos)
 

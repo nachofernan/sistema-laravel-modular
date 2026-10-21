@@ -571,3 +571,20 @@ nada automático.
 
 **Se descartó:** Contar las áreas pendientes («van N días») en el tiempo de gestión (se eligió solo las contestadas). Un rango libre de fechas
 en traslados (se reusó el modal de período). Referencias y leyenda de póliza del Excel de traslados (texto fijo no pedido).
+
+## 2026-10-21 — Seguimiento de OC: versiones de archivos, límite de ingreso a planta y vencimientos en el panel
+
+- **Archivos con versiones, no una lista suelta:** cada lugar donde hay un PDF tiene una versión actual (la última subida) y las anteriores
+  quedan guardadas y se pueden ver. Se implementa sacando `singleFile()` de las colecciones de MediaLibrary (sin tabla nueva: el orden de la
+  colección alcanza); los PDF ya cargados quedan como versión actual sin migrar datos.
+- **Quitar = borrar solo la versión actual** (para corregir un archivo mal subido); la anterior vuelve a ser la actual. Queda en el historial.
+- **Solo PDF**, como hasta ahora (no se suman .msg/.eml ni imágenes).
+- **Límite de ingreso a planta:** fecha propia de RRHH, al lado del OK. Es dato de referencia: no cambia el semáforo.
+- **Panel de servicios:** ordenar por límite de ingreso o por devolución de reparo y filtrar por vencer / vencidas. Las archivadas no se
+  incluyen aparte porque una OC no se archiva hasta devolver el fondo de reparo.
+
+**Motivo:** Pedido de Producción para cerrar el módulo: cargan varios correos por área y quieren ver hasta cuándo puede entrar el personal y
+cuánto falta para devolver el fondo de reparo.
+
+**Se descartó:** Una lista de archivos que se acumula sin noción de «actual» (se eligieron versiones). Aceptar correos .msg/.eml. Tabla propia
+de versiones como la de Documentos (MediaLibrary ya ordena la colección). Sumar las archivadas al panel cuando se filtra por reparo.

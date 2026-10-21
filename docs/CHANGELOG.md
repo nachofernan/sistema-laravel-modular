@@ -9,6 +9,13 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-10-21
+
+### Seguimiento de OC — versiones de archivos, límite de ingreso a planta y vencimientos en el panel
+Todos los PDF de la OC guardan versiones (subir uno nuevo no borra el anterior). RRHH suma el límite de ingreso a planta. El panel de servicios
+muestra los días al límite de ingreso y a la devolución de la póliza de reparo, con orden y filtro por vencer / vencidas. Las cajas de los OK
+ya no dicen «OK». Ver `docs/updates/2026-10-21_versiones-ingreso-reparo-seguimiento-oc.md`.
+
 ## 2026-10-14
 
 ### Seguimiento de OC — importe, duplicados y reportes de servicios y traslados
