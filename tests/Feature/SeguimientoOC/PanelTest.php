@@ -435,3 +435,23 @@ test('los filtros de ingreso y de reparo separan por vencer de vencidas', functi
             ->and(in_array($oc->numero_oc, $listado(['reparo' => 'por_vencer'])))->toBe($reparo !== null && $reparo >= 0);
     }
 });
+
+test('el ingreso a planta se pinta en rojo desde 3 dias y la devolucion de reparo desde 15', function () {
+    $area = Area::factory()->create();
+    servicioConVencimientos($area, 'ZZQ-INGRESO-3', 3, null);
+    servicioConVencimientos($area, 'ZZQ-INGRESO-4', 4, null);
+    servicioConVencimientos($area, 'ZZQ-REPARO-15', null, 15);
+    servicioConVencimientos($area, 'ZZQ-REPARO-16', null, 16);
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    Livewire::test(Search::class)
+        ->assertSee('Obra / servicio')
+        ->assertDontSee('Ingreso a planta</div>', false)
+        ->assertSeeHtml('text-red-600">Faltan 3 días')
+        ->assertSeeHtml('text-gray-900">Faltan 4 días')
+        ->assertSeeHtml('text-red-600">Faltan 15 días')
+        ->assertSeeHtml('text-gray-900">Faltan 16 días')
+        // Ya no se muestra la cuenta de OK dados (2/5).
+        ->assertDontSeeHtml('OK dados sobre los que se necesitan');
+});

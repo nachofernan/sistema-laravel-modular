@@ -13,6 +13,8 @@ use Livewire\WithFileUploads;
  * Ambiente, Tesorería y Legales): si se necesita, la fecha en que lo dio y, opcionalmente, el PDF de su respuesta.
  * Legales tiene además sus dos pasos previos, porque el proveedor nunca trata con Legales, y RRHH el límite de ingreso a planta. Fecha vacía = pendiente.
  * Un OK que no se necesita se muestra como «No aplica» y no genera alerta.
+ * Los PDF (con su historial de versiones) se ven dentro del modal, en dos columnas: fechas y documentación. Quien solo puede
+ * ver abre el mismo modal en modo lectura (abrir no cambia nada; guardar y quitar exigen el permiso de editar).
  */
 class OkAreas extends Component
 {

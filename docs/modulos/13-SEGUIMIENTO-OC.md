@@ -244,13 +244,20 @@ Pedido de Producción para cerrar el módulo. Decisión en `docs/DECISIONES.md` 
   Sigue siendo solo PDF, hasta 10 MB.
 - **Ruta de una versión:** `seguimientooc.ordenes-compra.version` (`ordenes-compra/{id}/version/{media}`), mismo control de permiso y de área,
   y además el archivo tiene que ser de esa OC (si no, 404). Las rutas `archivo`, `ok-archivo` y `adjunto` siguen dando la versión actual.
-- **Componente** `x-seguimientooc.versiones` (OC + colección): versión actual y desplegable de anteriores. Reemplazó al parcial `_ok-pdf`.
+- **Componente** `x-seguimientooc.versiones` (OC + colección): la versión actual y, debajo, el historial de las anteriores siempre a la vista
+  (más chico, con el ícono de PDF en gris). Reemplazó al parcial `_ok-pdf`.
+- **Dónde se ven** (ajuste del mismo día): los PDF del pedido de documentación, de cada OK y de los pasos de Legales viven **dentro de su
+  modal**, que es más ancho y tiene dos columnas, **Fechas** y **Documentación** (parcial `show/_documentacion`); las cajas de la tarjeta ya
+  no listan archivos. Quien solo puede ver abre el mismo modal en **modo lectura** (botón «Ver», sin campos ni Guardar). El PDF de la OC
+  (que no tiene modal) y el de la devolución de reparo muestran su historial en la tarjeta.
 - **Límite de ingreso a planta:** columna `fecha_limite_ingreso_planta`. Es la fecha que avisa RRHH como tope para que entre el personal
   contratado por la OC; se carga en el modal de RRHH, junto a la del OK, y se ve en su caja («Ingreso hasta …»). No dispara alertas.
 - **Cajas de los OK:** muestran solo la fecha, sin el «OK» delante (el verde y el tilde alcanzan).
-- **Panel de servicios:** dos columnas nuevas, **Ingreso a planta** y **Devolución reparo**, con «Faltan N días» / «Vence hoy» / «Venció hace N
-  días» (`OrdenCompra::diasParaLimiteDeIngreso` / `diasParaDevolucionReparo`). La devolución se pinta con el color de `alertaDeReparo` y
-  muestra «Devuelta» si el proveedor ya la confirmó. La sede pasó debajo del proveedor para hacer lugar.
+- **Panel de servicios:** la columna **Obra / servicio** (antes «Inicio de obra») suma debajo el **ingreso a planta**, y hay una columna nueva
+  **Devolución reparo**, con «Faltan N días» / «Vence hoy» / «Venció hace N días» (`OrdenCompra::diasParaLimiteDeIngreso` /
+  `diasParaDevolucionReparo`). En rojo: el ingreso a 3 días o menos (`ALERTA_INGRESO_ROJO_DIAS`) y la devolución a 15 o menos
+  (`ALERTA_REPARO_PANEL_ROJO_DIAS`), también si ya vencieron; es solo el color, no cambia el semáforo. La devolución muestra «Devuelta» si
+  el proveedor ya la confirmó. La sede pasó debajo del proveedor y se sacó la cuenta de OK dados («2/5»).
   - **Ordenar por** (`orden`): urgencia (por defecto), límite de ingreso o devolución de reparo; por fecha ascendente (las vencidas arriba) y
     las que no tienen esa fecha al final. Fuera de «urgencia» no se separa por grupos de color.
   - **Filtros** `ingreso` y `reparo`: Por vencer (incluye hoy) / Vencidas. La regla de la devolución se repite en SQL en `Index\Search`

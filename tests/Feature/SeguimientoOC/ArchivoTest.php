@@ -71,11 +71,11 @@ test('subir una segunda version conserva la anterior y la actual es la ultima', 
         ->assertHasNoErrors()
         ->assertDispatched('oc-actualizada')
         ->assertSee('ZZQ-oc-v1.pdf')
-        ->assertDontSee('1 versión anterior')
+        ->assertDontSee('Versiones anteriores')
         ->set('pdf', pdfFalso('ZZQ-oc-v2.pdf'))
         ->call('subir')
         ->assertSee('ZZQ-oc-v2.pdf')
-        ->assertSee('1 versión anterior')
+        ->assertSee('Versiones anteriores')
         ->assertSee('ZZQ-oc-v1.pdf');
 
     $oc = $oc->fresh();

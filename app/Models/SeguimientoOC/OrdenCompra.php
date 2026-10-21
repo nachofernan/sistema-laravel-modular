@@ -485,6 +485,14 @@ class OrdenCompra extends Model implements HasMedia
     public const ALERTA_REPARO_ROJO_DIAS = 3;
 
     /**
+     * En el panel de servicios: a cuántos días o menos el límite de ingreso a planta y la devolución de la póliza de reparo se
+     * pintan en rojo (también si ya vencieron). Es solo el color de esas columnas: no cambia el semáforo ni el orden.
+     */
+    public const ALERTA_INGRESO_ROJO_DIAS = 3;
+
+    public const ALERTA_REPARO_PANEL_ROJO_DIAS = 15;
+
+    /**
      * Cuándo se debe devolver la póliza de fondo de reparo: un año después del fin real de la obra. Sin fin real, no se sabe.
      */
     public function fechaDevolucionReparo(): ?Carbon

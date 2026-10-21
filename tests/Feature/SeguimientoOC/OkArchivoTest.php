@@ -58,12 +58,14 @@ test('subir el pdf de un ok guarda una version nueva conserva la anterior y qued
         ->set('pdf', pdfDeOk('ZZQ-rrhh-v1.pdf'))
         ->call('guardar')
         ->assertHasNoErrors()
-        ->assertSee('ZZQ-rrhh-v1.pdf')
+        // Los PDF se ven dentro del modal.
         ->call('editarArea', 'rrhh')
+        ->assertSee('ZZQ-rrhh-v1.pdf')
         ->set('pdf', pdfDeOk('ZZQ-rrhh-v2.pdf'))
         ->call('guardar')
+        ->call('editarArea', 'rrhh')
         ->assertSee('ZZQ-rrhh-v2.pdf')
-        ->assertSee('1 versión anterior')
+        ->assertSee('Versiones anteriores')
         ->assertSee('ZZQ-rrhh-v1.pdf');
 
     $oc = $oc->fresh();
@@ -152,6 +154,7 @@ test('sin permiso de editar no se puede subir ni quitar el pdf de un ok pero si 
     $this->actingAs(usuarioConOkArchivo($area, puedeEditar: false));
 
     Livewire::test(OkAreas::class, ['oc' => $oc->fresh()])
+        ->call('editarArea', 'legales')
         ->assertSee('ZZQ-intocable.pdf')
         ->assertDontSeeHtml('wire:model="pdf"')
         ->set('enEdicion', 'rrhh')
@@ -195,14 +198,17 @@ test('borrar una oc borra los pdf de sus ok', function () {
     expect(Media::where('model_type', OrdenCompra::class)->where('model_id', $oc->id)->count())->toBe(0);
 });
 
-test('el detalle muestra el link al pdf de cada ok', function () {
+test('el pdf de cada ok se ve en su modal y no en la caja', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id]);
     $oc->subirVersion('ok_tesoreria', pdfDeOk('ZZQ-ok-en-detalle.pdf'));
+    $this->actingAs(usuarioConOkArchivo($area));
 
-    $this->actingAs(usuarioConOkArchivo($area))
-        ->get(route('seguimientooc.ordenes-compra.show', $oc->id))
-        ->assertOk()
+    // Con el modal cerrado, la tarjeta no lista archivos (el historial de la OC sí los nombra, por eso se mira solo el componente).
+    Livewire::test(OkAreas::class, ['oc' => $oc])
+        ->assertDontSee('ZZQ-ok-en-detalle.pdf')
+        ->call('editarArea', 'tesoreria')
+        ->assertSee('Documentación')
         ->assertSee('ZZQ-ok-en-detalle.pdf')
         ->assertSee(route('seguimientooc.ordenes-compra.version', [$oc->id, $oc->okArchivo('tesoreria')->id]));
 });
@@ -225,6 +231,7 @@ test('el modal de legales guarda un pdf distinto para cada uno de sus tres pasos
         ->set('pdf', pdfDeOk('ZZQ-legales-paso3.pdf'))
         ->call('guardar')
         ->assertHasNoErrors()
+        ->call('editarArea', 'legales')
         ->assertSee('ZZQ-legales-paso1.pdf')
         ->assertSee('ZZQ-legales-paso2.pdf')
         ->assertSee('ZZQ-legales-paso3.pdf');
@@ -256,14 +263,17 @@ test('cada pdf de legales se quita por separado y queda en el historial', functi
         ->toBe(['antes' => 'ZZQ-legales-a-quitar.pdf', 'despues' => null]);
 });
 
-test('el recorrido de legales muestra el link al pdf de cada paso', function () {
+test('el modal de legales muestra el link al pdf de cada paso y el recorrido no', function () {
     $area = Area::factory()->create();
     $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'requiere_ok_legales' => true]);
     $oc->subirVersion('legales_proveedor_produccion', pdfDeOk('ZZQ-recorrido-paso1.pdf'));
 
-    $this->actingAs(usuarioConOkArchivo($area))
-        ->get(route('seguimientooc.ordenes-compra.show', $oc->id))
-        ->assertOk()
+    $this->actingAs(usuarioConOkArchivo($area));
+
+    Livewire::test(OkAreas::class, ['oc' => $oc])
+        ->assertSee('Recorrido de Legales')
+        ->assertDontSee('ZZQ-recorrido-paso1.pdf')
+        ->call('editarArea', 'legales')
         ->assertSee('ZZQ-recorrido-paso1.pdf')
         ->assertSee(route('seguimientooc.ordenes-compra.version', [$oc->id, $oc->adjunto('legales_proveedor_produccion')->id]));
 });
@@ -282,6 +292,7 @@ test('el modal del pedido de documentacion guarda la fecha y el pdf', function (
         ->set('pdf', pdfDeOk('ZZQ-pedido.pdf'))
         ->call('guardar')
         ->assertHasNoErrors()
+        ->call('editarPedido')
         ->assertSee('ZZQ-pedido.pdf')
         ->assertSee(route('seguimientooc.ordenes-compra.version', [$oc->id, $oc->fresh()->adjunto('pedido_documentacion')->id]))
         ->call('quitarPdf', 'pedido')

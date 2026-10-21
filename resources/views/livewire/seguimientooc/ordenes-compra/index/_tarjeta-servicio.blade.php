@@ -23,14 +23,11 @@
     };
     $diasIngreso = $oc->diasParaLimiteDeIngreso();
     $diasReparo = $oc->diasParaDevolucionReparo();
-    $colorReparo = ['rojo' => 'text-red-600', 'amarillo' => 'text-yellow-600'][$oc->alertaDeReparo()] ?? 'text-gray-900';
-    $requeridos = collect(array_keys($abreviaturas))->filter(fn ($clave) => $oc->{"requiere_ok_$clave"})->count();
-    $dados = $requeridos - count($oc->okPendientes());
 @endphp
 
-{{-- Cuándo: el inicio de obra es lo que dispara la alerta --}}
-<div class="lg:col-span-2">
-    <div class="text-xs text-gray-500 lg:hidden">Inicio de obra</div>
+{{-- La obra: el inicio (es lo que dispara la alerta) y, debajo, hasta cuándo puede entrar a planta el personal (lo avisa RRHH) --}}
+<div class="lg:col-span-3">
+    <div class="text-xs text-gray-500 lg:hidden">Obra / servicio</div>
     <div class="text-sm font-semibold {{ $colorCuando[$alerta] ?? ($dias === null ? 'text-gray-400' : 'text-gray-900') }}">{{ $cuando }}</div>
     <div class="text-xs text-gray-500">
         {{ $oc->fecha_inicio_obra?->format('d/m/Y') ?? '—' }}
@@ -38,10 +35,17 @@
             <span class="text-gray-300">→</span> {{ $oc->fecha_fin_obra->format('d/m/Y') }}
         @endif
     </div>
+    @if ($diasIngreso !== null)
+        <div class="mt-1.5 text-xs">
+            <span class="text-gray-500">Ingreso a planta:</span>
+            <span class="font-semibold {{ $diasIngreso <= \App\Models\SeguimientoOC\OrdenCompra::ALERTA_INGRESO_ROJO_DIAS ? 'text-red-600' : 'text-gray-900' }}">{{ $enDias($diasIngreso) }}</span>
+            <span class="text-gray-500">({{ $oc->fecha_limite_ingreso_planta->format('d/m/Y') }})</span>
+        </div>
+    @endif
 </div>
 
 {{-- Los cinco OK, siempre en la misma posición para poder leerlos en columna --}}
-<div class="lg:col-span-3">
+<div class="lg:col-span-4">
     <div class="text-xs text-gray-500 mb-1 lg:hidden">OK de las áreas</div>
     <div class="flex flex-wrap items-center gap-1">
         @foreach ($abreviaturas as $clave => $abreviatura)
@@ -58,19 +62,7 @@
                       title="{{ $fecha ? 'OK '.$abreviatura.': '.$fecha->format('d/m/Y') : 'Pendiente '.$abreviatura }}">{{ $fecha ? '✓ ' : '' }}{{ $abreviatura }}</span>
             @endif
         @endforeach
-        <span class="ml-1 text-xs text-gray-500" title="OK dados sobre los que se necesitan">{{ $dados }}/{{ $requeridos }}</span>
     </div>
-</div>
-
-{{-- Hasta cuándo puede entrar a planta el personal de la OC (lo avisa RRHH) --}}
-<div class="lg:col-span-2">
-    <div class="text-xs text-gray-500 lg:hidden">Ingreso a planta</div>
-    @if ($diasIngreso === null)
-        <div class="text-sm text-gray-300">—</div>
-    @else
-        <div class="text-sm font-semibold {{ $diasIngreso < 0 ? 'text-red-600' : 'text-gray-900' }}">{{ $enDias($diasIngreso) }}</div>
-        <div class="text-xs text-gray-500">{{ $oc->fecha_limite_ingreso_planta->format('d/m/Y') }}</div>
-    @endif
 </div>
 
 {{-- Devolución de la póliza de fondo de reparo: un año después del fin real de obra --}}
@@ -80,7 +72,7 @@
         <div class="text-sm font-semibold text-green-700">Devuelta</div>
         <div class="text-xs text-gray-500">{{ $oc->poliza_reparo_devolucion_ok_proveedor->format('d/m/Y') }}</div>
     @elseif ($diasReparo !== null)
-        <div class="text-sm font-semibold {{ $colorReparo }}">{{ $enDias($diasReparo) }}</div>
+        <div class="text-sm font-semibold {{ $diasReparo <= \App\Models\SeguimientoOC\OrdenCompra::ALERTA_REPARO_PANEL_ROJO_DIAS ? 'text-red-600' : 'text-gray-900' }}">{{ $enDias($diasReparo) }}</div>
         <div class="text-xs text-gray-500">{{ $oc->fechaDevolucionReparo()->format('d/m/Y') }}</div>
     @else
         <div class="text-sm text-gray-300" title="{{ $oc->poliza_reparo ? 'Falta el fin real de la obra' : 'Sin póliza de reparo' }}">—</div>

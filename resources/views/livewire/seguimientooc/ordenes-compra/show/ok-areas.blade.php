@@ -6,7 +6,6 @@
     $alerta = $oc->alerta();
     $pendientes = $oc->okPendientes();
     $requeridos = collect(array_keys($areas))->filter(fn ($clave) => $oc->{"requiere_ok_$clave"})->count();
-    $pdfPedido = $oc->adjunto('pedido_documentacion');
 
     // El aviso de arriba: solo cuando la OC está en rojo o en amarillo.
     $aviso = [
@@ -29,19 +28,20 @@
         };
     }
 
-    $botonEditar = 'px-2 py-0.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors';
+    $puedeEditar = auth()->user()->can('SeguimientoOC/OC/Editar');
+    // Quien no puede editar abre el mismo modal, pero solo para ver las fechas y los PDF.
+    $botonModal = 'px-2 py-0.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors';
+    $textoBoton = $puedeEditar ? 'Editar' : 'Ver';
     $esPedido = $enEdicion === 'pedido';
-    $pdfEnEdicion = match (true) {
-        $enEdicion === null => null,
-        $esPedido => $pdfPedido,
-        default => $oc->okArchivo($enEdicion),
-    };
+    $tituloColumna = 'block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2';
+    // Las fechas del modal vienen como aaaa-mm-dd (las del input); en modo lectura se muestran dd/mm/aaaa.
+    $fechaDelModal = fn (?string $valor) => $valor ? \Illuminate\Support\Carbon::parse($valor)->format('d/m/Y') : null;
 
-    // Los tres pasos de Legales en el modal: cada uno con su campo de fecha, su campo de archivo y el PDF ya cargado (si hay).
+    // Los tres pasos de Legales en el modal: cada uno con su fecha y su colección de PDF.
     $pasosDeLegales = [
-        ['fecha' => 'fecha_proveedor_produccion', 'label' => 'Proveedor → Producción', 'campo' => 'pdf_proveedor_produccion', 'bloque' => 'legales_proveedor_produccion', 'actual' => $oc->adjunto('legales_proveedor_produccion')],
-        ['fecha' => 'fecha_produccion_legales', 'label' => 'Producción → Legales', 'campo' => 'pdf_produccion_legales', 'bloque' => 'legales_produccion_legales', 'actual' => $oc->adjunto('legales_produccion_legales')],
-        ['fecha' => 'fecha', 'label' => 'Legales → Producción (es el OK de Legales)', 'campo' => 'pdf', 'bloque' => 'legales', 'actual' => $oc->okArchivo('legales')],
+        ['fecha' => 'fecha_proveedor_produccion', 'label' => 'Proveedor → Producción', 'campo' => 'pdf_proveedor_produccion', 'bloque' => 'legales_proveedor_produccion', 'coleccion' => 'legales_proveedor_produccion'],
+        ['fecha' => 'fecha_produccion_legales', 'label' => 'Producción → Legales', 'campo' => 'pdf_produccion_legales', 'bloque' => 'legales_produccion_legales', 'coleccion' => 'legales_produccion_legales'],
+        ['fecha' => 'fecha', 'label' => 'Legales → Producción (es el OK de Legales)', 'campo' => 'pdf', 'bloque' => 'legales', 'coleccion' => 'ok_legales'],
     ];
 @endphp
 <x-seguimientooc.tarjeta titulo="Documentación y OK de las áreas" :componente="$this->getId()">
@@ -75,12 +75,7 @@
                 <div class="text-xs text-gray-400">Sin esta fecha no se pueden contar los días de cada área.</div>
             @endunless
         </div>
-        <div class="flex items-center gap-3">
-            <x-seguimientooc.versiones :oc="$oc" coleccion="pedido_documentacion" class="max-w-[14rem]" />
-            @can('SeguimientoOC/OC/Editar')
-                <button type="button" wire:click="editarPedido" class="{{ $botonEditar }}">Editar</button>
-            @endcan
-        </div>
+        <button type="button" wire:click="editarPedido" class="{{ $botonModal }}">{{ $textoBoton }}</button>
     </div>
 
     <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -118,12 +113,9 @@
                 @if ($clave === 'rrhh' && $oc->fecha_limite_ingreso_planta)
                     <div class="mt-1 text-xs text-gray-700">Ingreso hasta <span class="font-semibold">{{ $fecha($oc->fecha_limite_ingreso_planta) }}</span></div>
                 @endif
-                <x-seguimientooc.versiones :oc="$oc" :coleccion="'ok_'.$clave" class="mt-2" />
-                @can('SeguimientoOC/OC/Editar')
-                    <div class="mt-auto pt-2">
-                        <button type="button" wire:click="editarArea('{{ $clave }}')" class="{{ $botonEditar }}">Editar</button>
-                    </div>
-                @endcan
+                <div class="mt-auto pt-2">
+                    <button type="button" wire:click="editarArea('{{ $clave }}')" class="{{ $botonModal }}">{{ $textoBoton }}</button>
+                </div>
             </div>
         @endforeach
     </div>
@@ -140,87 +132,107 @@
                         @if ($tramo['dias'] !== null)
                             <div class="text-xs text-gray-500">{{ $enDias($tramo['dias']) }}</div>
                         @endif
-                        <x-seguimientooc.versiones :oc="$oc" :coleccion="$tramo['coleccion']" class="mt-1" />
                     </li>
                 @endforeach
             </ol>
         </div>
     @endif
 
-    @can('SeguimientoOC/OC/Editar')
-        <x-dialog-modal wire:model="open" maxWidth="md">
-            <x-slot name="title">{{ $esPedido ? 'Pedido de documentación al proveedor' : 'OK de '.($areas[$enEdicion] ?? '') }}</x-slot>
+    <x-dialog-modal wire:model="open" maxWidth="2xl">
+        <x-slot name="title">{{ $esPedido ? 'Pedido de documentación al proveedor' : 'OK de '.($areas[$enEdicion] ?? '') }}</x-slot>
 
-            <x-slot name="content">
-                <div class="space-y-4">
-                    @if ($esPedido)
-                        <x-seguimientooc.campo-fecha modelo="fecha" label="Fecha en que se envió el pedido" />
+        <x-slot name="content">
+            @if ($esPedido)
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <span class="{{ $tituloColumna }}">Fechas</span>
+                        @if ($puedeEditar)
+                            <x-seguimientooc.campo-fecha modelo="fecha" label="Fecha en que se envió el pedido" />
+                        @else
+                            <x-seguimientooc.dato etiqueta="Fecha en que se envió el pedido" :valor="$fechaDelModal($this->fecha)" />
+                        @endif
                         <p class="text-xs text-gray-500">Desde esta fecha se cuentan los días que tarda cada área en dar su OK.</p>
-
-                        <div class="text-sm">
-                            <span class="block text-sm font-medium text-gray-700 mb-1">PDF del correo (opcional)</span>
-                            @if ($pdfEnEdicion)
-                                <span class="text-gray-700">Versión actual: {{ $pdfEnEdicion->file_name }}</span>
-                                <button type="button" wire:click="quitarPdf('{{ $enEdicion }}')" wire:confirm="¿Quitar la versión actual de este PDF? Si había una anterior, vuelve a ser la actual."
-                                        class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar esta versión</button>
-                            @endif
-                            <input type="file" wire:model="pdf" accept="application/pdf"
-                                   class="mt-1 block text-xs text-gray-700 file:mr-3 file:px-2 file:py-1 file:rounded-md file:border-0 file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
-                            @error('pdf') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                            <p class="mt-1 text-xs text-gray-500">Solo PDF, hasta 10 MB. Subir uno nuevo no borra el anterior: queda como versión anterior.</p>
-                        </div>
-                    @else
+                    </div>
+                    <div>
+                        <span class="{{ $tituloColumna }}">Documentación</span>
+                        @include('livewire.seguimientooc.ordenes-compra.show._documentacion', ['coleccion' => 'pedido_documentacion', 'campo' => 'pdf', 'bloque' => 'pedido', 'titulo' => 'PDF del correo'])
+                    </div>
+                </div>
+            @elseif ($enEdicion === 'legales')
+                <div class="space-y-4">
+                    @if ($puedeEditar)
                         <label class="inline-flex items-center text-sm text-gray-700">
                             <input type="checkbox" wire:model="requiere" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500 mr-2">
                             Se necesita este OK
                         </label>
+                    @else
+                        <x-seguimientooc.dato etiqueta="Se necesita este OK" :valor="$requiere ? 'Sí' : 'No'" />
+                    @endif
 
-                        @if ($enEdicion === 'legales')
-                            @foreach ($pasosDeLegales as $paso)
-                                <div class="rounded-md border border-gray-100 p-3">
+                    <div class="hidden md:grid md:grid-cols-2 gap-6">
+                        <span class="{{ $tituloColumna }}">Fechas</span>
+                        <span class="{{ $tituloColumna }}">Documentación</span>
+                    </div>
+                    @foreach ($pasosDeLegales as $paso)
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-gray-100 pt-3">
+                            <div>
+                                @if ($puedeEditar)
                                     <x-seguimientooc.campo-fecha :modelo="$paso['fecha']" :label="$paso['label']" />
-                                    <div class="text-sm mt-2">
-                                        <span class="block text-xs font-medium text-gray-700 mb-1">PDF del correo (opcional)</span>
-                                        @if ($paso['actual'])
-                                            <span class="text-gray-700">Versión actual: {{ $paso['actual']->file_name }}</span>
-                                            <button type="button" wire:click="quitarPdf('{{ $paso['bloque'] }}')" wire:confirm="¿Quitar la versión actual de este PDF? Si había una anterior, vuelve a ser la actual."
-                                                    class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar esta versión</button>
-                                        @endif
-                                        <input type="file" wire:model="{{ $paso['campo'] }}" accept="application/pdf"
-                                               class="mt-1 block text-xs text-gray-700 file:mr-3 file:px-2 file:py-1 file:rounded-md file:border-0 file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
-                                        @error($paso['campo']) <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                                    </div>
-                                </div>
-                            @endforeach
-                            <p class="text-xs text-gray-500">Dejá la fecha vacía si el OK todavía está pendiente. Desmarcá «Se necesita» si este OK no hace falta para esta OC. Cada PDF pesa hasta 10 MB; subir uno nuevo no borra el anterior.</p>
-                        @else
+                                @else
+                                    <x-seguimientooc.dato :etiqueta="$paso['label']" :valor="$fechaDelModal($this->{$paso['fecha']})" />
+                                @endif
+                            </div>
+                            @include('livewire.seguimientooc.ordenes-compra.show._documentacion', ['coleccion' => $paso['coleccion'], 'campo' => $paso['campo'], 'bloque' => $paso['bloque'], 'titulo' => 'PDF del correo'])
+                        </div>
+                    @endforeach
+                    @if ($puedeEditar)
+                        <p class="text-xs text-gray-500">Dejá la fecha vacía si el OK todavía está pendiente. Desmarcá «Se necesita» si este OK no hace falta para esta OC.</p>
+                    @endif
+                </div>
+            @elseif ($enEdicion)
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-3">
+                        <span class="{{ $tituloColumna }}">Fechas</span>
+                        @if ($puedeEditar)
+                            <label class="inline-flex items-center text-sm text-gray-700">
+                                <input type="checkbox" wire:model="requiere" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500 mr-2">
+                                Se necesita este OK
+                            </label>
                             <x-seguimientooc.campo-fecha modelo="fecha" label="Fecha del OK" />
                             @if ($enEdicion === 'rrhh')
                                 <x-seguimientooc.campo-fecha modelo="fecha_limite_ingreso" label="Límite de ingreso a planta" />
                                 <p class="text-xs text-gray-500">La fecha que avisa RRHH como tope para que el personal contratado por la OC entre a planta.</p>
                             @endif
                             <p class="text-xs text-gray-500">Dejá la fecha vacía si el OK todavía está pendiente. Desmarcá «Se necesita» si este OK no hace falta para esta OC.</p>
-
-                            <div class="text-sm">
-                                <span class="block text-sm font-medium text-gray-700 mb-1">PDF de la respuesta (opcional)</span>
-                                @if ($pdfEnEdicion)
-                                    <span class="text-gray-700">Versión actual: {{ $pdfEnEdicion->file_name }}</span>
-                                    <button type="button" wire:click="quitarPdf('{{ $enEdicion }}')" wire:confirm="¿Quitar la versión actual de este PDF? Si había una anterior, vuelve a ser la actual."
-                                            class="ml-2 text-red-600 hover:text-red-800 transition-colors">Quitar esta versión</button>
-                                @endif
-                                <input type="file" wire:model="pdf" accept="application/pdf"
-                                       class="mt-1 block text-xs text-gray-700 file:mr-3 file:px-2 file:py-1 file:rounded-md file:border-0 file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
-                                @error('pdf') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                                <p class="mt-1 text-xs text-gray-500">Solo PDF, hasta 10 MB. Subir uno nuevo no borra el anterior: queda como versión anterior.</p>
-                            </div>
+                        @else
+                            <x-seguimientooc.dato etiqueta="Se necesita este OK" :valor="$requiere ? 'Sí' : 'No'" />
+                            <x-seguimientooc.dato etiqueta="Fecha del OK" :valor="$fechaDelModal($this->fecha)" />
+                            @if ($enEdicion === 'rrhh')
+                                <x-seguimientooc.dato etiqueta="Límite de ingreso a planta" :valor="$fechaDelModal($this->fecha_limite_ingreso)" />
+                            @endif
                         @endif
-                    @endif
+                    </div>
+                    <div>
+                        <span class="{{ $tituloColumna }}">Documentación</span>
+                        @include('livewire.seguimientooc.ordenes-compra.show._documentacion', ['coleccion' => 'ok_'.$enEdicion, 'campo' => 'pdf', 'bloque' => $enEdicion, 'titulo' => 'PDF de la respuesta'])
+                    </div>
                 </div>
-            </x-slot>
+            @endif
 
-            <x-slot name="footer">
+            @if ($puedeEditar)
+                <p class="mt-4 text-xs text-gray-500">Solo PDF, hasta 10 MB. Subir uno nuevo no borra el anterior: queda en el historial de versiones.</p>
+            @endif
+        </x-slot>
+
+        <x-slot name="footer">
+            @if ($puedeEditar)
                 <x-seguimientooc.pie-modal />
-            </x-slot>
-        </x-dialog-modal>
-    @endcan
+            @else
+                <div class="flex justify-end w-full">
+                    <button type="button" wire:click="$set('open', false)"
+                            class="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 transition-colors">Cerrar</button>
+                </div>
+            @endif
+        </x-slot>
+    </x-dialog-modal>
 </x-seguimientooc.tarjeta>

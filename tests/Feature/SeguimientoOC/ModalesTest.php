@@ -276,9 +276,17 @@ test('un usuario sin permiso de editar no puede guardar los ok de areas', functi
 
     $this->actingAs(usuarioDeModales($area, puedeEditar: false));
 
+    // Abre el modal en modo lectura («Ver»): ve las fechas, pero sin campos para cambiarlas ni botón de guardar.
     Livewire::test(OkAreas::class, ['oc' => $oc])
-        ->assertDontSeeHtml('wire:click="editarArea')
-        ->assertDontSeeHtml('wire:click="editarPedido"')
+        ->assertSeeHtml('wire:click="editarArea')
+        ->assertDontSeeHtml('>Editar</button>')
+        ->call('editarArea', 'legales')
+        ->assertSet('open', true)
+        ->assertSee('Proveedor → Producción')
+        ->assertSee('Cerrar')
+        ->assertDontSeeHtml('wire:model="fecha"')
+        ->assertDontSeeHtml('wire:model="requiere"')
+        ->assertDontSeeHtml('wire:click="guardar"')
         ->set('enEdicion', 'legales')
         ->set('fecha', '2026-05-05')
         ->call('guardar')
