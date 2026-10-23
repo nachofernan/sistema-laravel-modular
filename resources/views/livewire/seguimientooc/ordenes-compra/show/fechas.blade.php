@@ -3,7 +3,7 @@
         ['Inicio de obra (según OC)', $oc->fecha_inicio_obra],
         ['Inicio real de obra', $oc->fecha_inicio_real_obra],
         ['Fin de obra (según OC)', $oc->fecha_fin_obra],
-        ['Fin real de obra', $oc->fecha_fin_real_obra],
+        ['Fin real de obra (act prov)', $oc->fecha_fin_real_obra],
     ];
 @endphp
 <x-seguimientooc.tarjeta titulo="Fechas de obra" :componente="$this->getId()" editable>
@@ -32,7 +32,7 @@
                     <x-seguimientooc.campo-fecha modelo="fecha_inicio_obra" label="Inicio de obra (según OC)" />
                     <x-seguimientooc.campo-fecha modelo="fecha_inicio_real_obra" label="Inicio real de obra" />
                     <x-seguimientooc.campo-fecha modelo="fecha_fin_obra" label="Fin de obra (según OC)" />
-                    <x-seguimientooc.campo-fecha modelo="fecha_fin_real_obra" label="Fin real de obra" />
+                    <x-seguimientooc.campo-fecha modelo="fecha_fin_real_obra" label="Fin real de obra (act prov)" />
                 </div>
             </x-slot>
 

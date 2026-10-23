@@ -588,3 +588,16 @@ cuánto falta para devolver el fondo de reparo.
 
 **Se descartó:** Una lista de archivos que se acumula sin noción de «actual» (se eligieron versiones). Aceptar correos .msg/.eml. Tabla propia
 de versiones como la de Documentos (MediaLibrary ya ordena la colección). Sumar las archivadas al panel cuando se filtra por reparo.
+
+## 2026-10-23 — Seguimiento de OC: la póliza de adjudicación se devuelve 30 días después del fin real de obra
+
+- **Igual que la de reparo:** número, fecha, fecha en que se debe devolver y devolución confirmada por el proveedor (con PDF del correo, con
+  versiones). La fecha en que se debe devolver **no se carga**: es el fin real de obra + 30 días.
+- **Se elimina `poliza_adjudicacion_vencimiento`** (se cargaba a mano), como pasó con la fecha de devolución de reparo el 2026-10-13.
+- **Mismos umbrales que reparo** (detalle amarillo ≤15 / rojo ≤3; panel rojo ≤15), en constantes propias para poder cambiarlos por separado.
+- **Panel:** las dos devoluciones comparten la última columna, sin rótulo, en dos renglones (adjudicación arriba, reparo abajo), y hay un botón
+  por cada una.
+
+**Motivo:** Pedido de Producción.
+
+**Se descartó:** Conservar el vencimiento manual al lado de la fecha calculada. Un solo botón «Devolución de pólizas» para las dos.

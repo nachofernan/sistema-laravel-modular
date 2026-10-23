@@ -9,6 +9,13 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-10-23
+
+### Seguimiento de OC — póliza de adjudicación como la de reparo
+La póliza de adjudicación se debe devolver 30 días después del fin real de obra (se calcula; se eliminó el vencimiento manual) y suma la
+devolución confirmada por el proveedor con PDF. En el panel de servicios, adjudicación y reparo comparten columna en dos renglones, con un
+botón por cada una. «Fin real de obra» pasa a «Fin real de obra (act prov)». Ver `docs/updates/2026-10-23_poliza-adjudicacion-seguimiento-oc.md`.
+
 ## 2026-10-21
 
 ### Seguimiento de OC — versiones de archivos, límite de ingreso a planta y vencimientos en el panel

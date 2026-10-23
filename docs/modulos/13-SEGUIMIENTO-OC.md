@@ -83,6 +83,7 @@ Módulos simples a usar de guía: Despacho, Automotores y Tickets (este último 
       tiene dos subsecciones, cada tipo su listado con URL propia, «Volver al Listado» respeta el tipo y el panel suma filtros.
 - [x] **Servicios: OK por área, pedido de documentación, Legales, inicio real y póliza de reparo (2026-10-13)** (hecho; sección de abajo).
 - [x] **Versiones de archivos, límite de ingreso a planta y panel de servicios (2026-10-21)** (hecho; sección de abajo).
+- [x] **Póliza de adjudicación como la de reparo (2026-10-23)** (hecho; sección de abajo).
 - [ ] El PR a `main` va recién cuando Producción apruebe el módulo.
 - [ ] Test del flujo principal, docs, PR a `main`.
 
@@ -193,7 +194,8 @@ Pedido de Producción. La decisión está en `docs/DECISIONES.md` (2026-10-13, c
   (el OK de Legales que se ve en la grilla de áreas, no se duplica). El modal de Legales muestra los tres pares fecha+PDF, uno
   por paso, y el «Recorrido de Legales» del detalle enlaza el PDF de cada uno.
 - **Fechas de obra:** cuatro. «Inicio de obra (según OC)» (la de la alerta), **«Inicio real de obra»** (dato de registro, no dispara
-  nada), «Fin de obra (según OC)» y «Fin real de obra».
+  nada), «Fin de obra (según OC)» y «Fin real de obra» (desde el 2026-10-23 se rotula «Fin real de obra (act prov)»: el acta de
+  recepción provisoria).
 - **Póliza de fondo de reparo:**
   - La **fecha en que se debe devolver no se carga**: es el fin real de obra + 1 año (`OrdenCompra::fechaDevolucionReparo`). La columna
     `poliza_reparo_fecha_devolucion` ya no existe.
@@ -265,6 +267,20 @@ Pedido de Producción para cerrar el módulo. Decisión en `docs/DECISIONES.md` 
     el modelo.
   - **El ingreso a planta deja de mostrarse con el fin real de obra cargado** (la obra terminó): no sale en la tarjeta ni con el botón.
   - Las archivadas no se tratan aparte: en la práctica una OC no se archiva hasta devolver el fondo de reparo.
+
+## Póliza de adjudicación como la de reparo (2026-10-23)
+
+Pedido de Producción. Decisión en `docs/DECISIONES.md` (2026-10-23); detalle en `docs/updates/2026-10-23_poliza-adjudicacion-seguimiento-oc.md`.
+
+- **Campos:** número, fecha, **fecha en que se debe devolver** (no se carga: fin real de obra + 30 días, `OrdenCompra::fechaDevolucionAdjudicacion`)
+  y **devolución confirmada por el proveedor** (`poliza_adjudicacion_devolucion_ok_proveedor`), que puede llevar el PDF del correo (adjunto
+  `poliza_adjudicacion_devolucion`, con versiones). La columna `poliza_adjudicacion_vencimiento` **ya no existe**.
+- **Aviso en el detalle** (`alertaDeAdjudicacion`): mismos umbrales que reparo, en constantes propias (`ALERTA_ADJUDICACION_AMARILLO_DIAS` 15,
+  `ALERTA_ADJUDICACION_ROJO_DIAS` 3). Se apaga al cargar la devolución confirmada.
+- **Panel de servicios:** la columna «Devolución reparo» perdió el rótulo y muestra dos renglones: **Garantía de adjudicación** arriba y
+  **Fondo de reparo** abajo, cada uno con «Devuelta» o los días (`diasParaDevolucionAdjudicacion` / `diasParaDevolucionReparo`), en rojo a
+  15 días o menos (`ALERTA_ADJUDICACION_PANEL_ROJO_DIAS`). Botón nuevo **«Devolución de adjudicación»** (`vencimiento=adjudicacion`), con la
+  regla repetida en SQL (`DEVOLUCION_ADJUDICACION_SQL`).
 
 ## Formulario de carga (requisitos)
 
