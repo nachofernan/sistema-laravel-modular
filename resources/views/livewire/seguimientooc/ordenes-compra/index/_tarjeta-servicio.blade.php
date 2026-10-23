@@ -13,7 +13,7 @@
         $dias === -1 => 'Empezó ayer',
         default => 'Empezó hace '.abs($dias).' días',
     };
-    // Días que faltan (o hace cuánto venció) el límite de ingreso a planta y la devolución de la póliza de reparo.
+    // Días que faltan (o hace cuánto venció) el límite de ingreso a planta y la devolución de cada póliza.
     $enDias = fn (int $d) => match (true) {
         $d === 0 => 'Vence hoy',
         $d === 1 => 'Falta 1 día',
@@ -22,7 +22,24 @@
         default => 'Venció hace '.abs($d).' días',
     };
     $diasIngreso = $oc->diasParaLimiteDeIngreso();
-    $diasReparo = $oc->diasParaDevolucionReparo();
+    $polizas = [
+        [
+            'rotulo' => 'Garantía de adjudicación',
+            'requerida' => $oc->poliza_adjudicacion,
+            'devuelta' => $oc->poliza_adjudicacion_devolucion_ok_proveedor,
+            'dias' => $oc->diasParaDevolucionAdjudicacion(),
+            'fecha' => $oc->fechaDevolucionAdjudicacion(),
+            'rojo' => \App\Models\SeguimientoOC\OrdenCompra::ALERTA_ADJUDICACION_PANEL_ROJO_DIAS,
+        ],
+        [
+            'rotulo' => 'Fondo de reparo',
+            'requerida' => $oc->poliza_reparo,
+            'devuelta' => $oc->poliza_reparo_devolucion_ok_proveedor,
+            'dias' => $oc->diasParaDevolucionReparo(),
+            'fecha' => $oc->fechaDevolucionReparo(),
+            'rojo' => \App\Models\SeguimientoOC\OrdenCompra::ALERTA_REPARO_PANEL_ROJO_DIAS,
+        ],
+    ];
 @endphp
 
 {{-- La obra: el inicio (es lo que dispara la alerta) y, debajo, hasta cuándo puede entrar a planta el personal (lo avisa RRHH) --}}
@@ -65,16 +82,18 @@
     </div>
 </div>
 
-{{-- Devolución de la póliza de fondo de reparo: un año después del fin real de obra --}}
-<div class="lg:col-span-2">
-    <div class="text-xs text-gray-500 lg:hidden">Devolución reparo</div>
-    @if ($oc->poliza_reparo && $oc->poliza_reparo_devolucion_ok_proveedor)
-        <div class="text-sm font-semibold text-green-700">Devuelta</div>
-        <div class="text-xs text-gray-500">{{ $oc->poliza_reparo_devolucion_ok_proveedor->format('d/m/Y') }}</div>
-    @elseif ($diasReparo !== null)
-        <div class="text-sm font-semibold {{ $diasReparo <= \App\Models\SeguimientoOC\OrdenCompra::ALERTA_REPARO_PANEL_ROJO_DIAS ? 'text-red-600' : 'text-gray-900' }}">{{ $enDias($diasReparo) }}</div>
-        <div class="text-xs text-gray-500">{{ $oc->fechaDevolucionReparo()->format('d/m/Y') }}</div>
-    @else
-        <div class="text-sm text-gray-300" title="{{ $oc->poliza_reparo ? 'Falta el fin real de la obra' : 'Sin póliza de reparo' }}">—</div>
-    @endif
+{{-- Devolución de las pólizas: adjudicación (30 días después del fin real de obra) arriba, fondo de reparo (un año después) abajo --}}
+<div class="lg:col-span-2 space-y-1.5">
+    @foreach ($polizas as $poliza)
+        <div>
+            <div class="text-xs text-gray-500">{{ $poliza['rotulo'] }}</div>
+            @if ($poliza['requerida'] && $poliza['devuelta'])
+                <div class="text-sm font-semibold text-green-700">Devuelta <span class="text-xs font-normal text-gray-500">{{ $poliza['devuelta']->format('d/m/Y') }}</span></div>
+            @elseif ($poliza['dias'] !== null)
+                <div class="text-sm font-semibold {{ $poliza['dias'] <= $poliza['rojo'] ? 'text-red-600' : 'text-gray-900' }}">{{ $enDias($poliza['dias']) }} <span class="text-xs font-normal text-gray-500">{{ $poliza['fecha']->format('d/m/Y') }}</span></div>
+            @else
+                <div class="text-sm text-gray-300" title="{{ $poliza['requerida'] ? 'Falta el fin real de la obra' : 'Sin esta póliza' }}">—</div>
+            @endif
+        </div>
+    @endforeach
 </div>

@@ -40,7 +40,7 @@
     @if ($esServicio)
         {{-- Botones de vencimiento: borran los demás filtros, dejan solo las OC con esa fecha y las ordenan de la más vencida a la más lejana. --}}
         <div class="flex items-center gap-2 lg:ml-auto">
-            @foreach (['ingreso' => 'Ingreso a planta', 'reparo' => 'Devolución de reparo'] as $clave => $texto)
+            @foreach (['ingreso' => 'Ingreso a planta', 'adjudicacion' => 'Devolución de adjudicación', 'reparo' => 'Devolución de reparo'] as $clave => $texto)
                 <button type="button" wire:click="filtrarPorVencimiento('{{ $clave }}')"
                         class="px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors {{ $vencimiento === $clave ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50' }}"
                         title="Solo las OC con esta fecha, de la más vencida a la más lejana">{{ $texto }}</button>

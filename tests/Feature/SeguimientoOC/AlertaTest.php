@@ -224,6 +224,30 @@ test('los tramos de legales cuentan los dias entre cada paso', function () use (
     expect(collect($oc->tramosDeLegales())->pluck('dias')->all())->toBe([4, null, null]);
 });
 
+test('el aviso de la poliza de adjudicacion depende de los dias que faltan para devolverla', function () use ($hoy) {
+    // Se devuelve 30 días después del fin real de la obra.
+    $adjudicacion = fn (int $diasParaDevolver, array $extra = []) => ocEnCurso($hoy()->copy()->subYear(), array_merge([
+        'poliza_adjudicacion' => true,
+        'poliza_adjudicacion_devolucion_ok_proveedor' => null,
+        'fecha_fin_real_obra' => $hoy()->copy()->subDays(30)->addDays($diasParaDevolver),
+    ], $extra));
+
+    expect($adjudicacion(20)->fechaDevolucionAdjudicacion()->format('Y-m-d'))->toBe($hoy()->copy()->addDays(20)->format('Y-m-d'));
+
+    expect($adjudicacion(16)->alertaDeAdjudicacion($hoy()))->toBeNull()
+        ->and($adjudicacion(15)->alertaDeAdjudicacion($hoy()))->toBe('amarillo')
+        ->and($adjudicacion(4)->alertaDeAdjudicacion($hoy()))->toBe('amarillo')
+        ->and($adjudicacion(3)->alertaDeAdjudicacion($hoy()))->toBe('rojo')
+        ->and($adjudicacion(-10)->alertaDeAdjudicacion($hoy()))->toBe('rojo')                       // ya venció
+        ->and($adjudicacion(2, ['estado' => 'archivada'])->alertaDeAdjudicacion($hoy()))->toBe('rojo')
+        // No avisa si la póliza no es requerida (o no se definió), si ya se confirmó la devolución o sin fin real de obra.
+        ->and($adjudicacion(2, ['poliza_adjudicacion' => false])->alertaDeAdjudicacion($hoy()))->toBeNull()
+        ->and($adjudicacion(2, ['poliza_adjudicacion' => null])->alertaDeAdjudicacion($hoy()))->toBeNull()
+        ->and($adjudicacion(2, ['poliza_adjudicacion_devolucion_ok_proveedor' => '2026-10-01'])->alertaDeAdjudicacion($hoy()))->toBeNull()
+        ->and($adjudicacion(2, ['fecha_fin_real_obra' => null])->alertaDeAdjudicacion($hoy()))->toBeNull()
+        ->and($adjudicacion(2, ['fecha_fin_real_obra' => null])->fechaDevolucionAdjudicacion())->toBeNull();
+});
+
 test('el aviso de la poliza de reparo depende de los dias que faltan para devolverla', function () use ($hoy) {
     // Se devuelve un año después del fin real de la obra.
     $reparo = fn (int $diasParaDevolver, array $extra = []) => ocEnCurso($hoy()->copy()->subYears(2), array_merge([

@@ -260,7 +260,6 @@ class SeguimientoOCEjemploSeeder extends Seeder
 
         return $orden->fill([
             'poliza_adjudicacion_fecha' => $fecha,
-            'poliza_adjudicacion_vencimiento' => $fecha->copy()->addMonths(fake()->numberBetween(3, 12)),
             'poliza_adjudicacion_observaciones' => fake()->boolean(40) ? fake()->randomElement(self::OBSERVACIONES_POLIZA) : null,
         ]);
     }

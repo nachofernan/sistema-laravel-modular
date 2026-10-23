@@ -39,20 +39,26 @@ class Search extends Component
     public $estadoSeguimiento = '';
 
     /**
-     * Solo servicios: 'ingreso' o 'reparo'. Deja solo las OC con esa fecha (el límite de ingreso a planta o la devolución de la
-     * póliza de reparo) y las ordena de la más vencida a la más lejana. Lo prenden los botones del panel.
+     * Solo servicios: 'ingreso', 'adjudicacion' o 'reparo'. Deja solo las OC con esa fecha (el límite de ingreso a planta o la
+     * devolución de una de las pólizas) y las ordena de la más vencida a la más lejana. Lo prenden los botones del panel.
      */
     public $vencimiento = '';
 
     private const FILTROS = ['desde', 'hasta', 'sede', 'estadoSeguimiento', 'vencimiento'];
 
-    private const VENCIMIENTOS = ['ingreso', 'reparo'];
+    private const VENCIMIENTOS = ['ingreso', 'adjudicacion', 'reparo'];
 
     /**
      * La fecha en que se debe devolver la póliza de reparo, en SQL: fin real + 1 año, y NULL si no aplica (póliza no requerida,
      * sin fin real o con la devolución confirmada). Repite OrdenCompra::diasParaDevolucionReparo().
      */
     private const DEVOLUCION_REPARO_SQL = 'CASE WHEN poliza_reparo = 1 AND poliza_reparo_devolucion_ok_proveedor IS NULL THEN DATE_ADD(fecha_fin_real_obra, INTERVAL 1 YEAR) END';
+
+    /**
+     * La fecha en que se debe devolver la póliza de adjudicación, en SQL: fin real + 30 días, y NULL si no aplica. Repite
+     * OrdenCompra::diasParaDevolucionAdjudicacion() (los 30 días son OrdenCompra::DIAS_DEVOLUCION_ADJUDICACION).
+     */
+    private const DEVOLUCION_ADJUDICACION_SQL = 'CASE WHEN poliza_adjudicacion = 1 AND poliza_adjudicacion_devolucion_ok_proveedor IS NULL THEN DATE_ADD(fecha_fin_real_obra, INTERVAL '.OrdenCompra::DIAS_DEVOLUCION_ADJUDICACION.' DAY) END';
 
     protected $queryString = [
         'search' => ['except' => ''],
@@ -95,7 +101,7 @@ class Search extends Component
     }
 
     /**
-     * Botón «Ingreso a planta» o «Devolución de reparo»: borra los demás filtros y deja solo las OC con esa fecha, de la más
+     * Botón «Ingreso a planta», «Devolución de adjudicación» o «Devolución de reparo»: borra los demás filtros y deja solo las OC con esa fecha, de la más
      * vencida a la más lejana. Tocar el que ya está prendido lo apaga.
      * Cubierto por: los_botones_de_vencimiento_filtran_ordenan_y_borran_los_demas_filtros.
      */
@@ -190,6 +196,7 @@ class Search extends Component
         // Solo las que tienen esa fecha y les aplica (vencidas y por vencer). El orden lo pone ordenar().
         match ($this->vencimientoElegido()) {
             'ingreso' => $query->whereNotNull('fecha_limite_ingreso_planta')->whereNull('fecha_fin_real_obra'),
+            'adjudicacion' => $query->whereRaw('('.self::DEVOLUCION_ADJUDICACION_SQL.') IS NOT NULL'),
             'reparo' => $query->whereRaw('('.self::DEVOLUCION_REPARO_SQL.') IS NOT NULL'),
             default => null,
         };
@@ -209,6 +216,7 @@ class Search extends Component
 
         match ($this->vencimientoElegido()) {
             'ingreso' => $query->orderBy('fecha_limite_ingreso_planta')->orderByDesc('id'),
+            'adjudicacion' => $query->orderByRaw(self::DEVOLUCION_ADJUDICACION_SQL)->orderByDesc('id'),
             'reparo' => $query->orderByRaw(self::DEVOLUCION_REPARO_SQL)->orderByDesc('id'),
             default => $query->ordenadasPorUrgencia(),
         };

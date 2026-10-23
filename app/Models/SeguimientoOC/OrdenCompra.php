@@ -70,7 +70,7 @@ class OrdenCompra extends Model implements HasMedia
         'poliza_adjudicacion',
         'poliza_adjudicacion_numero',
         'poliza_adjudicacion_fecha',
-        'poliza_adjudicacion_vencimiento',
+        'poliza_adjudicacion_devolucion_ok_proveedor',
         'poliza_adjudicacion_observaciones',
         'poliza_reparo',
         'poliza_reparo_numero',
@@ -114,7 +114,7 @@ class OrdenCompra extends Model implements HasMedia
         'fecha_legales_produccion_legales' => 'date',
         'poliza_adjudicacion' => 'boolean',
         'poliza_adjudicacion_fecha' => 'date',
-        'poliza_adjudicacion_vencimiento' => 'date',
+        'poliza_adjudicacion_devolucion_ok_proveedor' => 'date',
         'poliza_reparo' => 'boolean',
         'poliza_reparo_fecha' => 'date',
         'poliza_reparo_devolucion_ok_proveedor' => 'date',
@@ -194,6 +194,7 @@ class OrdenCompra extends Model implements HasMedia
     /** Adjuntos además del PDF de la OC y los de cada OK: colección de MediaLibrary => nombre para mostrar. */
     public const ADJUNTOS = [
         'pedido_documentacion' => 'Pedido de documentación',
+        'poliza_adjudicacion_devolucion' => 'Correo de devolución de la póliza de adjudicación',
         'poliza_reparo_devolucion' => 'Correo de devolución de la póliza de reparo',
         // Los dos primeros pasos de Legales (el tercero, el OK en sí, es la colección ok_legales de AREAS_OK).
         'legales_proveedor_produccion' => 'Correo de Proveedor a Producción',
@@ -521,6 +522,61 @@ class OrdenCompra extends Model implements HasMedia
             $devolucion->lte($hoy->copy()->addDays(self::ALERTA_REPARO_AMARILLO_DIAS)) => 'amarillo',
             default => null,
         };
+    }
+
+    /**
+     * Póliza de garantía de adjudicación: desde cuántos días antes de la fecha en que se debe devolver se marca en amarillo y
+     * en rojo en el detalle, y a cuántos días o menos se pinta en rojo en el panel. Por ahora, los mismos que la de reparo.
+     */
+    public const ALERTA_ADJUDICACION_AMARILLO_DIAS = 15;
+
+    public const ALERTA_ADJUDICACION_ROJO_DIAS = 3;
+
+    public const ALERTA_ADJUDICACION_PANEL_ROJO_DIAS = 15;
+
+    /** Días después del fin real de obra en que se debe devolver la póliza de adjudicación. */
+    public const DIAS_DEVOLUCION_ADJUDICACION = 30;
+
+    /**
+     * Cuándo se debe devolver la póliza de adjudicación: 30 días después del fin real de la obra. Sin fin real, no se sabe.
+     */
+    public function fechaDevolucionAdjudicacion(): ?Carbon
+    {
+        return $this->fecha_fin_real_obra?->copy()->addDays(self::DIAS_DEVOLUCION_ADJUDICACION);
+    }
+
+    /**
+     * El aviso de la póliza de adjudicación: 'amarillo' si faltan 15 días o menos para devolverla, 'rojo' si faltan 3 o menos
+     * (o ya venció). Solo si la póliza es requerida y todavía no se confirmó la devolución. Igual que alertaDeReparo().
+     * Cubierto por: el_aviso_de_la_poliza_de_adjudicacion_depende_de_los_dias_que_faltan_para_devolverla.
+     */
+    public function alertaDeAdjudicacion(?Carbon $hoy = null): ?string
+    {
+        $dias = $this->diasParaDevolucionAdjudicacion($hoy);
+
+        return match (true) {
+            $dias === null => null,
+            $dias <= self::ALERTA_ADJUDICACION_ROJO_DIAS => 'rojo',
+            $dias <= self::ALERTA_ADJUDICACION_AMARILLO_DIAS => 'amarillo',
+            default => null,
+        };
+    }
+
+    /**
+     * Días desde hoy hasta que se debe devolver la póliza de adjudicación (fin real + 30 días): positivo si faltan, negativo si
+     * ya venció. Null si no aplica: póliza no requerida, sin fin real de obra o con la devolución ya confirmada. El panel repite
+     * esta regla en SQL (Index\Search) para ordenar y filtrar.
+     * Cubierto por: los_dias_a_la_devolucion_de_adjudicacion_se_calculan_desde_el_fin_real_mas_30.
+     */
+    public function diasParaDevolucionAdjudicacion(?Carbon $hoy = null): ?int
+    {
+        $devolucion = $this->fechaDevolucionAdjudicacion();
+
+        if (! $this->poliza_adjudicacion || $this->poliza_adjudicacion_devolucion_ok_proveedor !== null || $devolucion === null) {
+            return null;
+        }
+
+        return (int) ($hoy ?? now())->copy()->startOfDay()->diffInDays($devolucion->copy()->startOfDay(), false);
     }
 
     /**

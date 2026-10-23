@@ -362,7 +362,7 @@ test('el modal de poliza de adjudicacion guarda y convierte el si no', function 
         ->set('poliza_adjudicacion', '1')
         ->set('poliza_adjudicacion_numero', '123456')
         ->set('poliza_adjudicacion_fecha', '2026-06-01')
-        ->set('poliza_adjudicacion_vencimiento', '2026-12-01')
+        ->set('poliza_adjudicacion_devolucion_ok_proveedor', '2026-12-01')
         ->set('poliza_adjudicacion_observaciones', 'Falta el endoso')
         ->call('guardar')
         ->assertSet('open', false);
@@ -371,7 +371,7 @@ test('el modal de poliza de adjudicacion guarda y convierte el si no', function 
 
     expect($oc->poliza_adjudicacion)->toBeTrue()
         ->and($oc->poliza_adjudicacion_numero)->toBe('123456')
-        ->and($oc->poliza_adjudicacion_vencimiento->format('Y-m-d'))->toBe('2026-12-01')
+        ->and($oc->poliza_adjudicacion_devolucion_ok_proveedor->format('Y-m-d'))->toBe('2026-12-01')
         ->and($oc->poliza_adjudicacion_observaciones)->toBe('Falta el endoso');
 
     // "No" se guarda como falso y "Sin definir" como null (no son lo mismo).

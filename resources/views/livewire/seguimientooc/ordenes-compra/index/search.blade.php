@@ -22,8 +22,9 @@
     $grupoAnterior = null;
 
     // Las columnas de la tarjeta (span en la grilla de 12). Los rótulos van una sola vez arriba de la lista.
+    // La última de servicios no lleva rótulo: tiene las dos pólizas, cada una con el suyo.
     $columnas = $esServicio
-        ? ['OC / Proveedor' => 3, 'Obra / servicio' => 3, 'OK de las áreas' => 4, 'Devolución reparo' => 2]
+        ? ['OC / Proveedor' => 3, 'Obra / servicio' => 3, 'OK de las áreas' => 4, '' => 2]
         : ['OC / Proveedor' => 3, 'Entrega' => 2, 'Estado' => 3, 'Logística' => 3, 'Anticipo' => 1];
     $span = [1 => 'lg:col-span-1', 2 => 'lg:col-span-2', 3 => 'lg:col-span-3', 4 => 'lg:col-span-4', 5 => 'lg:col-span-5'];
 

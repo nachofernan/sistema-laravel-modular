@@ -347,6 +347,8 @@ function servicioConVencimientos(Area $area, string $numero, ?int $diasIngreso, 
         'fecha_limite_ingreso_planta' => $diasIngreso === null ? null : now()->addDays($diasIngreso),
         // La devolución vence un año después del fin real: para que venza en $diasReparo, el fin real fue hace un año.
         'poliza_reparo' => $diasReparo !== null,
+        // La de adjudicación se apaga para que no se cuele en lo que se mide de reparo (se prende con $extra).
+        'poliza_adjudicacion' => false,
         'fecha_fin_real_obra' => $diasReparo === null ? null : now()->addDays($diasReparo)->subYear(),
         'poliza_reparo_devolucion_ok_proveedor' => null,
     ], $extra));
@@ -369,6 +371,49 @@ test('los dias al limite de ingreso y a la devolucion de reparo se calculan desd
         ->and((new OrdenCompra(['poliza_reparo' => false, 'fecha_fin_real_obra' => $hoy]))->diasParaDevolucionReparo($hoy))->toBeNull()
         ->and((new OrdenCompra(['poliza_reparo' => true]))->diasParaDevolucionReparo($hoy))->toBeNull()
         ->and((new OrdenCompra(['poliza_reparo' => true, 'fecha_fin_real_obra' => $hoy, 'poliza_reparo_devolucion_ok_proveedor' => $hoy]))->diasParaDevolucionReparo($hoy))->toBeNull();
+});
+
+/** Un servicio terminado cuya póliza de adjudicación (fin real + 30 días) vence en $dias días; sin póliza de reparo. */
+function servicioConAdjudicacion(Area $area, string $numero, int $dias, array $extra = []): OrdenCompra
+{
+    return servicioConVencimientos($area, $numero, null, null, array_merge([
+        'poliza_adjudicacion' => true,
+        'poliza_adjudicacion_devolucion_ok_proveedor' => null,
+        'fecha_fin_real_obra' => now()->addDays($dias)->subDays(30),
+    ], $extra));
+}
+
+test('los dias a la devolucion de adjudicacion se calculan desde el fin real mas 30', function () {
+    $hoy = now()->startOfDay();
+    $terminada = new OrdenCompra(['poliza_adjudicacion' => true, 'fecha_fin_real_obra' => $hoy->copy()->subDays(33)]);
+
+    expect($terminada->diasParaDevolucionAdjudicacion($hoy))->toBe(-3)
+        ->and($terminada->diasParaDevolucionAdjudicacion($hoy->copy()->subDays(10)))->toBe(7)
+        ->and((new OrdenCompra(['poliza_adjudicacion' => false, 'fecha_fin_real_obra' => $hoy]))->diasParaDevolucionAdjudicacion($hoy))->toBeNull()
+        ->and((new OrdenCompra(['poliza_adjudicacion' => true]))->diasParaDevolucionAdjudicacion($hoy))->toBeNull()
+        ->and((new OrdenCompra(['poliza_adjudicacion' => true, 'fecha_fin_real_obra' => $hoy, 'poliza_adjudicacion_devolucion_ok_proveedor' => $hoy]))->diasParaDevolucionAdjudicacion($hoy))->toBeNull();
+});
+
+test('el boton de devolucion de adjudicacion filtra y ordena por esa fecha', function () {
+    $area = Area::factory()->create();
+    servicioConAdjudicacion($area, 'ZZQ-ADJ-20', 20);
+    servicioConAdjudicacion($area, 'ZZQ-ADJ-MENOS-5', -5);
+    servicioConAdjudicacion($area, 'ZZQ-ADJ-0', 0);
+    servicioConAdjudicacion($area, 'ZZQ-ADJ-DEVUELTA', -10, ['poliza_adjudicacion_devolucion_ok_proveedor' => now()->subDay()]);
+    servicioConVencimientos($area, 'ZZQ-SOLO-REPARO', null, 10);
+
+    $this->actingAs(usuarioDelPanel($area));
+
+    $componente = Livewire::test(Search::class)
+        ->call('filtrarPorVencimiento', 'adjudicacion')
+        ->assertSet('vencimiento', 'adjudicacion')
+        ->assertSee('Garantía de adjudicación')
+        ->assertSee('Fondo de reparo')
+        ->assertSee('Venció hace 5 días')
+        ->assertSee('Faltan 20 días');
+
+    expect(collect($componente->viewData('ordenes')->items())->pluck('numero_oc')->all())
+        ->toBe(['ZZQ-ADJ-MENOS-5', 'ZZQ-ADJ-0', 'ZZQ-ADJ-20']);
 });
 
 test('los botones de vencimiento filtran ordenan y borran los demas filtros', function () {
@@ -430,6 +475,10 @@ test('los botones de vencimiento coinciden con la regla del modelo', function ()
         servicioConVencimientos($area, 'ZZQ-REPARO-VENCIDO', null, -1),
         servicioConVencimientos($area, 'ZZQ-REPARO-HOY', null, 0),
         servicioConVencimientos($area, 'ZZQ-REPARO-DEVUELTO', null, -30, ['poliza_reparo_devolucion_ok_proveedor' => now()]),
+        servicioConAdjudicacion($area, 'ZZQ-ADJ-VENCIDA', -1),
+        servicioConAdjudicacion($area, 'ZZQ-ADJ-HOY', 0),
+        servicioConAdjudicacion($area, 'ZZQ-ADJ-DEVUELTA', -5, ['poliza_adjudicacion_devolucion_ok_proveedor' => now()]),
+        servicioConAdjudicacion($area, 'ZZQ-ADJ-NO-REQUERIDA', 3, ['poliza_adjudicacion' => false]),
     ];
 
     $this->actingAs(usuarioDelPanel($area));
@@ -440,13 +489,15 @@ test('los botones de vencimiento coinciden con la regla del modelo', function ()
 
     $conIngreso = $listado('ingreso');
     $conReparo = $listado('reparo');
+    $conAdjudicacion = $listado('adjudicacion');
 
     // Una OC sale con el botón si y solo si el modelo le calcula días para esa fecha.
     foreach ($ocs as $oc) {
         $oc = $oc->fresh();
 
         expect(in_array($oc->numero_oc, $conIngreso))->toBe($oc->diasParaLimiteDeIngreso() !== null)
-            ->and(in_array($oc->numero_oc, $conReparo))->toBe($oc->diasParaDevolucionReparo() !== null);
+            ->and(in_array($oc->numero_oc, $conReparo))->toBe($oc->diasParaDevolucionReparo() !== null)
+            ->and(in_array($oc->numero_oc, $conAdjudicacion))->toBe($oc->diasParaDevolucionAdjudicacion() !== null);
     }
 });
 

@@ -55,6 +55,7 @@ class OrdenCompraHistorial extends Model
         'fecha_legales_proveedor_produccion' => 'Legales: proveedor → Producción',
         'fecha_legales_produccion_legales' => 'Legales: Producción → Legales',
         'pedido_documentacion_archivo' => 'PDF del pedido de documentación',
+        'poliza_adjudicacion_devolucion_archivo' => 'Póliza de adjudicación: correo de devolución',
         'poliza_reparo_devolucion_archivo' => 'Póliza de fondo de reparo: correo de devolución',
         'ok_rrhh_archivo' => 'PDF del OK RRHH',
         'ok_seh_archivo' => 'PDF del OK Seguridad e Higiene',
@@ -71,7 +72,9 @@ class OrdenCompraHistorial extends Model
         'poliza_adjudicacion' => 'Póliza de adjudicación (requerida)',
         'poliza_adjudicacion_numero' => 'Póliza de adjudicación: número',
         'poliza_adjudicacion_fecha' => 'Póliza de adjudicación: fecha',
+        // Columna eliminada el 2026-10-23 (ahora se calcula); la etiqueta queda para leer los cambios viejos.
         'poliza_adjudicacion_vencimiento' => 'Póliza de adjudicación: vencimiento',
+        'poliza_adjudicacion_devolucion_ok_proveedor' => 'Póliza de adjudicación: devolución confirmada',
         'poliza_adjudicacion_observaciones' => 'Póliza de adjudicación: observaciones',
         'poliza_reparo' => 'Póliza de fondo de reparo (requerida)',
         'poliza_reparo_numero' => 'Póliza de fondo de reparo: número',

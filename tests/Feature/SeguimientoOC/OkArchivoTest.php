@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\SeguimientoOC\OrdenesCompra\Show\OkAreas;
+use App\Livewire\SeguimientoOC\OrdenesCompra\Show\PolizaAdjudicacion;
 use App\Livewire\SeguimientoOC\OrdenesCompra\Show\PolizaReparo;
 use App\Models\Media;
 use App\Models\SeguimientoOC\OrdenCompra;
@@ -377,6 +378,45 @@ test('el correo de devolucion de la poliza de reparo se sube y se quita desde el
         ->assertDontSee('ZZQ-devolucion.pdf');
 
     expect($oc->fresh()->adjunto('poliza_reparo_devolucion'))->toBeNull();
+});
+
+test('el correo de devolucion de la poliza de adjudicacion se sube y se quita desde el modal', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->servicio()->create(['area_id' => $area->id, 'poliza_adjudicacion' => true, 'poliza_adjudicacion_devolucion_ok_proveedor' => null]);
+
+    $this->actingAs(usuarioConOkArchivo($area));
+
+    Livewire::test(PolizaAdjudicacion::class, ['oc' => $oc])
+        ->call('editar')
+        ->set('poliza_adjudicacion_devolucion_ok_proveedor', '2026-10-01')
+        ->set('pdf', pdfDeOk('ZZQ-devolucion-adjudicacion.pdf'))
+        ->call('guardar')
+        ->assertHasNoErrors()
+        ->assertSee('ZZQ-devolucion-adjudicacion.pdf')
+        ->assertSee(route('seguimientooc.ordenes-compra.version', [$oc->id, $oc->fresh()->adjunto('poliza_adjudicacion_devolucion')->id]));
+
+    expect($oc->fresh()->adjunto('poliza_adjudicacion_devolucion')->file_name)->toBe('ZZQ-devolucion-adjudicacion.pdf')
+        ->and($oc->fresh()->poliza_adjudicacion_devolucion_ok_proveedor->format('Y-m-d'))->toBe('2026-10-01');
+
+    // Solo PDF.
+    Livewire::test(PolizaAdjudicacion::class, ['oc' => $oc->fresh()])
+        ->call('editar')
+        ->set('pdf', UploadedFile::fake()->create('correo.msg', 50))
+        ->call('guardar')
+        ->assertHasErrors(['pdf' => 'mimes']);
+
+    Livewire::test(PolizaAdjudicacion::class, ['oc' => $oc->fresh()])
+        ->call('quitarPdf')
+        ->assertDispatched('oc-actualizada')
+        ->assertDontSee('ZZQ-devolucion-adjudicacion.pdf');
+
+    expect($oc->fresh()->adjunto('poliza_adjudicacion_devolucion'))->toBeNull();
+
+    // Sin permiso de editar, no se quita.
+    $oc->subirVersion('poliza_adjudicacion_devolucion', pdfDeOk('ZZQ-adjudicacion-intocable.pdf'));
+    $this->actingAs(usuarioConOkArchivo($area, puedeEditar: false));
+    Livewire::test(PolizaAdjudicacion::class, ['oc' => $oc->fresh()])->call('quitarPdf')->assertForbidden();
+    expect($oc->fresh()->adjunto('poliza_adjudicacion_devolucion')->file_name)->toBe('ZZQ-adjudicacion-intocable.pdf');
 });
 
 test('sin permiso de editar no se puede subir ni quitar el correo de devolucion', function () {

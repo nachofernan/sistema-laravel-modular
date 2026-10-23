@@ -83,7 +83,7 @@ class OrdenCompraFactory extends Factory
                 'poliza_adjudicacion' => $adjudicacion,
                 'poliza_adjudicacion_numero' => $adjudicacion ? $this->faker->numerify('######') : null,
                 'poliza_adjudicacion_fecha' => $adjudicacion ? $fechaAdjudicacion : null,
-                'poliza_adjudicacion_vencimiento' => $adjudicacion ? $fechaAdjudicacion->copy()->addMonths(6) : null,
+                'poliza_adjudicacion_devolucion_ok_proveedor' => null,
                 'poliza_adjudicacion_observaciones' => $adjudicacion && $this->faker->boolean(30) ? 'Se consulta si la documentación está OK' : null,
                 'poliza_reparo' => $reparo,
                 'poliza_reparo_numero' => $reparo ? $this->faker->numerify('#######') : null,
