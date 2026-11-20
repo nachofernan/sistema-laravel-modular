@@ -9,6 +9,13 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-11-20
+
+### Seguimiento de OC — transportista, línea de tiempo del traslado BAESA y «Acta Inicio»
+Nombre del transportista a mano cuando el traslado de BAESA es por transportista. Línea de tiempo del traslado (retiro → eventos libres
+con fecha opcional → entrega en Central), editable en el detalle con historial y visible en chico en el panel de materiales. «Inicio real de
+obra» pasa a decir «Acta Inicio». Ver `docs/updates/2026-11-20_linea-de-tiempo-traslado-seguimiento-oc.md`.
+
 ## 2026-10-23
 
 ### Seguimiento de OC — póliza de adjudicación como la de reparo

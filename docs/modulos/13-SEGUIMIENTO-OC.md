@@ -282,6 +282,24 @@ Pedido de Producción. Decisión en `docs/DECISIONES.md` (2026-10-23); detalle e
   15 días o menos (`ALERTA_ADJUDICACION_PANEL_ROJO_DIAS`). Botón nuevo **«Devolución de adjudicación»** (`vencimiento=adjudicacion`), con la
   regla repetida en SQL (`DEVOLUCION_ADJUDICACION_SQL`).
 
+## Transportista, línea de tiempo del traslado y «Acta Inicio» (2026-11-20)
+
+Pedido de Producción. Decisión en `docs/DECISIONES.md` (2026-11-20); detalle en `docs/updates/2026-11-20_linea-de-tiempo-traslado-seguimiento-oc.md`.
+
+- **Nombre del transportista** (`transportista_nombre`, texto libre): aparece en el modal de Entrega solo si la entrega es de BAESA y el
+  traslado es «Transportista». Si el traslado pasa a otro tipo, se borra al guardar. Se ve como «Transportista · nombre» en la tarjeta y en el
+  panel.
+- **Línea de tiempo del traslado BAESA** (cualquier tipo de traslado): del **retiro** a la **entrega en Central**, con **eventos intermedios**
+  (tabla `orden_compra_eventos_traslado`, modelo `OrdenCompraEventoTraslado`): texto libre y fecha opcional, que si está va entre el retiro y la
+  entrega en Central. Se agregan, editan y borran desde `Show\LineaDeTiempo` (anidado en la tarjeta Entrega, permiso `SeguimientoOC/OC/Editar`);
+  cada alta, cambio y baja queda en el historial como «Evento del traslado». Del otro lado, el modal de Entrega no deja mover el retiro después
+  del primer evento con fecha ni la entrega en Central antes del último.
+- **Orden** (`OrdenCompra::lineaDeTiempo`): por fecha; un evento sin fecha queda justo después del que se cargó antes que él (o al principio
+  si es el primero). A igual fecha, por orden de carga.
+- **Panel de materiales:** la fila «Retiro → Central · N días» pasó a ser una mini línea con puntos (retiro, eventos, Central; hueco = sin
+  fecha), con el texto del evento al pasar el mouse. Solo lectura.
+- **«Inicio real de obra» pasa a decir «Acta Inicio»** (tarjeta, modal, historial). La columna sigue siendo `fecha_inicio_real_obra`.
+
 ## Formulario de carga (requisitos)
 
 - **Alta con lo básico**, igual para servicios y materiales: el formulario **no** cambia según el tipo.

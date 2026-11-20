@@ -601,3 +601,19 @@ de versiones como la de Documentos (MediaLibrary ya ordena la colección). Sumar
 **Motivo:** Pedido de Producción.
 
 **Se descartó:** Conservar el vencimiento manual al lado de la fecha calculada. Un solo botón «Devolución de pólizas» para las dos.
+
+## 2026-11-20 — Seguimiento de OC: nombre del transportista, línea de tiempo del traslado BAESA y «Acta Inicio»
+
+- **Transportista:** columna de texto libre en la OC; solo vale con entrega de BAESA y traslado «Transportista», y se borra si el traslado
+  cambia de tipo.
+- **Línea de tiempo:** retiro y entrega en Central son los extremos (las fechas que ya existían); los eventos del medio van en una tabla
+  propia, con texto libre y fecha opcional acotada entre los dos extremos. Se editan y se borran (con permiso de editar la OC) y cada
+  cambio queda en el historial de la OC. Un evento sin fecha se ordena justo después del que se cargó antes que él.
+- **Coherencia:** el retiro y la entrega en Central no se pueden mover dejando afuera a un evento con fecha.
+- **«Acta Inicio»:** cambia solo la etiqueta; la columna `fecha_inicio_real_obra` se conserva.
+
+**Motivo:** Pedido de Producción.
+
+**Se descartó:** Eventos fijos como los mensajes (sin editar ni borrar). Eventos sin fecha al final de la línea. Mostrar en el panel solo el
+último evento o un desplegable por fila (se eligió la mini línea con puntos). Renombrar la columna a `fecha_acta_inicio`. Una lista de
+transportistas: se escribe a mano.
