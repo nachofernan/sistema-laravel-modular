@@ -42,7 +42,7 @@ class OrdenCompraHistorial extends Model
         'entrega_a_cargo_de' => 'Entrega a cargo de',
         'fecha_oc_suscripta' => 'OC suscripta',
         'fecha_inicio_obra' => 'Inicio de obra (según OC)',
-        'fecha_inicio_real_obra' => 'Inicio real de obra',
+        'fecha_inicio_real_obra' => 'Acta Inicio',
         'fecha_fin_obra' => 'Fin de obra (según OC)',
         'fecha_fin_real_obra' => 'Fin real de obra (act prov)',
         'fecha_pedido_documentacion' => 'Pedido de documentación',

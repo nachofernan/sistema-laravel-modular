@@ -60,7 +60,7 @@ test('el modal de fechas guarda y deja el cambio en el historial', function () {
         ->assertSet('open', false)
         ->assertDispatched('oc-actualizada')
         ->assertDispatched('tarjeta-guardada')
-        ->assertSee('Inicio real de obra')
+        ->assertSee('Acta Inicio')
         ->assertSee('18/02/2026');
 
     $oc = $oc->fresh();

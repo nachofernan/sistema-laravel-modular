@@ -1,7 +1,7 @@
 @php
     $hitos = [
         ['Inicio de obra (según OC)', $oc->fecha_inicio_obra],
-        ['Inicio real de obra', $oc->fecha_inicio_real_obra],
+        ['Acta Inicio', $oc->fecha_inicio_real_obra],
         ['Fin de obra (según OC)', $oc->fecha_fin_obra],
         ['Fin real de obra (act prov)', $oc->fecha_fin_real_obra],
     ];
@@ -30,7 +30,7 @@
             <x-slot name="content">
                 <div class="space-y-4">
                     <x-seguimientooc.campo-fecha modelo="fecha_inicio_obra" label="Inicio de obra (según OC)" />
-                    <x-seguimientooc.campo-fecha modelo="fecha_inicio_real_obra" label="Inicio real de obra" />
+                    <x-seguimientooc.campo-fecha modelo="fecha_inicio_real_obra" label="Acta Inicio" />
                     <x-seguimientooc.campo-fecha modelo="fecha_fin_obra" label="Fin de obra (según OC)" />
                     <x-seguimientooc.campo-fecha modelo="fecha_fin_real_obra" label="Fin real de obra (act prov)" />
                 </div>
