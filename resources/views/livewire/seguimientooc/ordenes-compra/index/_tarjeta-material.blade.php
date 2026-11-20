@@ -21,7 +21,6 @@
         $traslado .= ' ('.$oc->transportista_nombre.')';
     }
     $retiro = filled($oc->lugar_retiro) ? $oc->lugar_retiro : null;
-    $diasDeTraslado = $oc->diasDeTraslado();
 @endphp
 
 {{-- Entrega: la fecha es lo que dispara la alerta --}}
@@ -53,15 +52,8 @@
             {{ $retiro }}@if ($nombresSedes->isNotEmpty())<span class="text-gray-400">{{ $retiro ? ' → ' : '→ ' }}</span>{{ $nombresSedes->join(', ') }}@endif
         </div>
     @endif
-    @if ($esBaesa && ($oc->fecha_retiro || $oc->fecha_entrega_central))
-        <div class="text-xs text-gray-500">
-            Retiro {{ $oc->fecha_retiro?->format('d/m') ?? '—' }}
-            <span class="text-gray-400">→</span>
-            Central {{ $oc->fecha_entrega_central?->format('d/m') ?? '—' }}
-            @if ($diasDeTraslado !== null)
-                · {{ $diasDeTraslado }} {{ abs($diasDeTraslado) === 1 ? 'día' : 'días' }}
-            @endif
-        </div>
+    @if ($esBaesa && ($oc->fecha_retiro || $oc->fecha_entrega_central || $oc->eventosTraslado->isNotEmpty()))
+        @include('livewire.seguimientooc.ordenes-compra.index._linea-de-tiempo')
     @endif
 </div>
 

@@ -139,7 +139,7 @@ class Search extends Component
             ->where('tipo', $esServicio ? 'servicio' : 'material')
             ->where('estado', $this->estado === 'archivada' ? 'archivada' : 'activa')
             ->tap(fn ($query) => $this->aplicarFiltros($query, $esServicio))
-            ->with('ordenCompraSedes')
+            ->with(['ordenCompraSedes', 'eventosTraslado'])
             ->tap(fn ($query) => $this->ordenar($query, $esServicio))
             ->paginate(15);
 

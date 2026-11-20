@@ -47,6 +47,8 @@
                 <x-seguimientooc.dato etiqueta="Entrega en Central" :valor="$fecha($oc->fecha_entrega_central)" />
                 <x-seguimientooc.dato etiqueta="Días de traslado" :valor="$diasDeTraslado === null ? null : $diasDeTraslado.($diasDeTraslado === 1 ? ' día' : ' días')" />
             </dl>
+
+            @livewire(\App\Livewire\SeguimientoOC\OrdenesCompra\Show\LineaDeTiempo::class, ['oc' => $oc], key('linea-de-tiempo-'.$oc->id))
         </div>
     @endif
 

@@ -167,6 +167,11 @@ class OrdenCompra extends Model implements HasMedia
         return $this->hasMany(OrdenCompraMensaje::class);
     }
 
+    public function eventosTraslado(): HasMany
+    {
+        return $this->hasMany(OrdenCompraEventoTraslado::class)->orderBy('id');
+    }
+
     /**
      * Los PDF de la OC, en el disco del módulo (MediaLibrary). Cada colección guarda versiones: subir un archivo nuevo no borra
      * el anterior, y la versión actual es la última subida (ver archivoActual).
@@ -403,6 +408,29 @@ class OrdenCompra extends Model implements HasMedia
         }
 
         return (int) $this->fecha_retiro->diffInDays($this->fecha_entrega_central, false);
+    }
+
+    /**
+     * Los eventos del traslado en el orden de la línea de tiempo: por fecha, y uno sin fecha queda justo después del que
+     * se cargó antes que él (para ordenar, toma la fecha de ese, o la del retiro si es el primero). A igual fecha, por
+     * orden de carga. Usa la relación cargada, así el panel la trae con eager loading.
+     * Cubierto por: la_linea_de_tiempo_ordena_por_fecha_y_los_sin_fecha_por_orden_de_carga.
+     *
+     * @return \Illuminate\Support\Collection<int, OrdenCompraEventoTraslado>
+     */
+    public function lineaDeTiempo(): \Illuminate\Support\Collection
+    {
+        $referencia = $this->fecha_retiro;
+
+        return $this->eventosTraslado->sortBy('id')->values()
+            ->map(function (OrdenCompraEventoTraslado $evento, int $orden) use (&$referencia) {
+                $referencia = $evento->fecha ?? $referencia;
+
+                return ['evento' => $evento, 'fecha' => $referencia?->format('Y-m-d') ?? '', 'orden' => $orden];
+            })
+            ->sort(fn ($a, $b) => [$a['fecha'], $a['orden']] <=> [$b['fecha'], $b['orden']])
+            ->pluck('evento')
+            ->values();
     }
 
     /**

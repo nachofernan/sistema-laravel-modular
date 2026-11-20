@@ -89,6 +89,7 @@ class OrdenCompraHistorial extends Model
         'peso_dimensiones' => 'Peso y dimensiones',
         'traslado_baesa' => 'Traslado de BAESA',
         'transportista_nombre' => 'Transportista',
+        'evento_traslado' => 'Evento del traslado',
         'fecha_retiro' => 'Fecha de retiro',
         'fecha_entrega_central' => 'Fecha de entrega en Central',
         'horario_entrega' => 'Horario de entrega',

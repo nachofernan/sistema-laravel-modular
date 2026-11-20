@@ -57,6 +57,8 @@ class Entrega extends Component
         'fecha_entrega.date' => 'La fecha de entrega no es válida.',
         'fecha_retiro.date' => 'La fecha de retiro no es válida.',
         'fecha_entrega_central.date' => 'La fecha de entrega en Central no es válida.',
+        'fecha_retiro.before_or_equal' => 'Hay eventos del traslado con fecha anterior a este retiro.',
+        'fecha_entrega_central.after_or_equal' => 'Hay eventos del traslado con fecha posterior a esta entrega en Central.',
         'estado_seguimiento.in' => 'El estado elegido no es válido.',
         'traslado_baesa.in' => 'El traslado elegido no es válido.',
         'transportista_nombre.max' => 'El nombre del transportista no puede superar los 255 caracteres.',
@@ -102,8 +104,8 @@ class Entrega extends Component
             'contacto_envio_email' => ['nullable', 'string', 'max:255'],
             'traslado_baesa' => ['nullable', Rule::in(array_keys(OrdenCompra::TRASLADOS_BAESA))],
             'transportista_nombre' => ['nullable', 'string', 'max:255'],
-            'fecha_retiro' => ['nullable', 'date'],
-            'fecha_entrega_central' => ['nullable', 'date'],
+            'fecha_retiro' => ['nullable', 'date', ...$this->limiteDeEventos('before_or_equal', 'min')],
+            'fecha_entrega_central' => ['nullable', 'date', ...$this->limiteDeEventos('after_or_equal', 'max')],
         ]);
 
         // El nombre del transportista no queda colgado si el traslado pasa a ser de otro tipo.
@@ -116,6 +118,22 @@ class Entrega extends Component
         $this->oc->update(collect($campos)->mapWithKeys(fn ($campo) => [$campo => $this->$campo ?: null])->all());
 
         $this->cerrarYAvisar();
+    }
+
+    /**
+     * Regla para que el retiro (min) o la entrega en Central (max) no dejen afuera a un evento de la línea de tiempo
+     * que ya tiene fecha. Sin eventos con fecha, o si la entrega no queda a cargo de BAESA, no hay regla.
+     * Cubierto por: no_se_puede_mover_el_retiro_despues_de_un_evento_cargado.
+     */
+    private function limiteDeEventos(string $regla, string $extremo): array
+    {
+        if ($this->entrega_a_cargo_de !== 'baesa') {
+            return [];
+        }
+
+        $fecha = $this->oc->eventosTraslado()->whereNotNull('fecha')->$extremo('fecha');
+
+        return $fecha ? [$regla.':'.substr($fecha, 0, 10)] : [];
     }
 
     public function render()
