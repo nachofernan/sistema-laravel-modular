@@ -22,7 +22,7 @@ class Entrega extends Component
     ];
 
     /** Solo se muestran y se guardan cuando la entrega está a cargo de BAESA. */
-    private const CAMPOS_BAESA = ['traslado_baesa', 'fecha_retiro', 'fecha_entrega_central'];
+    private const CAMPOS_BAESA = ['traslado_baesa', 'transportista_nombre', 'fecha_retiro', 'fecha_entrega_central'];
 
     private const FECHAS = ['fecha_entrega', 'fecha_retiro', 'fecha_entrega_central'];
 
@@ -45,6 +45,9 @@ class Entrega extends Component
 
     public ?string $traslado_baesa = null;
 
+    /** A mano; solo se guarda si el traslado es por transportista. */
+    public ?string $transportista_nombre = null;
+
     public ?string $fecha_retiro = null;
 
     public ?string $fecha_entrega_central = null;
@@ -56,6 +59,7 @@ class Entrega extends Component
         'fecha_entrega_central.date' => 'La fecha de entrega en Central no es válida.',
         'estado_seguimiento.in' => 'El estado elegido no es válido.',
         'traslado_baesa.in' => 'El traslado elegido no es válido.',
+        'transportista_nombre.max' => 'El nombre del transportista no puede superar los 255 caracteres.',
         'lugar_retiro.max' => 'El lugar de retiro no puede superar los 255 caracteres.',
         'peso_dimensiones.max' => 'El peso y dimensiones no puede superar los 255 caracteres.',
         'horario_entrega.max' => 'El horario no puede superar los 255 caracteres.',
@@ -78,9 +82,10 @@ class Entrega extends Component
 
     /**
      * Guarda los datos de la entrega, incluido quién entrega. Los de BAESA solo se tocan si la entrega queda a su cargo:
-     * si no, quedan como estaban.
-     * Cubierto por: el_modal_de_entrega_guarda_y_deja_el_cambio_en_el_historial y
-     * el_modal_de_entrega_no_toca_los_datos_de_baesa_si_entrega_el_proveedor.
+     * si no, quedan como estaban. El nombre del transportista solo vale con traslado por transportista.
+     * Cubierto por: el_modal_de_entrega_guarda_y_deja_el_cambio_en_el_historial,
+     * el_modal_de_entrega_no_toca_los_datos_de_baesa_si_entrega_el_proveedor y
+     * el_nombre_del_transportista_se_borra_si_el_traslado_deja_de_ser_por_transportista.
      */
     public function guardar(): void
     {
@@ -96,9 +101,15 @@ class Entrega extends Component
             'contacto_envio_telefono' => ['nullable', 'string', 'max:255'],
             'contacto_envio_email' => ['nullable', 'string', 'max:255'],
             'traslado_baesa' => ['nullable', Rule::in(array_keys(OrdenCompra::TRASLADOS_BAESA))],
+            'transportista_nombre' => ['nullable', 'string', 'max:255'],
             'fecha_retiro' => ['nullable', 'date'],
             'fecha_entrega_central' => ['nullable', 'date'],
         ]);
+
+        // El nombre del transportista no queda colgado si el traslado pasa a ser de otro tipo.
+        if ($this->traslado_baesa !== 'transportista') {
+            $this->transportista_nombre = null;
+        }
 
         $campos = $this->entrega_a_cargo_de === 'baesa' ? [...self::CAMPOS, ...self::CAMPOS_BAESA] : self::CAMPOS;
 

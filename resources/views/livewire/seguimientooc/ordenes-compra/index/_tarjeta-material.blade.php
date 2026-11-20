@@ -17,6 +17,9 @@
     $traslado = $esBaesa && $oc->traslado_baesa
         ? (\App\Models\SeguimientoOC\OrdenCompra::TRASLADOS_BAESA[$oc->traslado_baesa] ?? $oc->traslado_baesa)
         : null;
+    if ($traslado && $oc->traslado_baesa === 'transportista' && filled($oc->transportista_nombre)) {
+        $traslado .= ' ('.$oc->transportista_nombre.')';
+    }
     $retiro = filled($oc->lugar_retiro) ? $oc->lugar_retiro : null;
     $diasDeTraslado = $oc->diasDeTraslado();
 @endphp

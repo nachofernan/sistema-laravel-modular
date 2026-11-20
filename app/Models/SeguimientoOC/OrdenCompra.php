@@ -43,6 +43,7 @@ class OrdenCompra extends Model implements HasMedia
         'lugar_retiro',
         'peso_dimensiones',
         'traslado_baesa',
+        'transportista_nombre',
         'fecha_retiro',
         'fecha_entrega_central',
         'horario_entrega',

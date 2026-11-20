@@ -2,6 +2,10 @@
     $fecha = fn ($f) => $f?->format('d/m/Y');
     $aCargoDeBaesa = $oc->entrega_a_cargo_de === 'baesa';
     $diasDeTraslado = $oc->diasDeTraslado();
+    $traslado = \App\Models\SeguimientoOC\OrdenCompra::TRASLADOS_BAESA[$oc->traslado_baesa] ?? null;
+    if ($oc->traslado_baesa === 'transportista' && filled($oc->transportista_nombre)) {
+        $traslado .= ' · '.$oc->transportista_nombre;
+    }
     $campo = 'w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500';
     $etiqueta = 'block text-sm font-medium text-gray-700 mb-1';
 @endphp
@@ -38,7 +42,7 @@
         <div class="mt-4 pt-4 border-t border-gray-100">
             <div class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-3">Traslado a cargo de BAESA</div>
             <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3">
-                <x-seguimientooc.dato etiqueta="Traslado" :valor="\App\Models\SeguimientoOC\OrdenCompra::TRASLADOS_BAESA[$oc->traslado_baesa] ?? null" />
+                <x-seguimientooc.dato etiqueta="Traslado" :valor="$traslado" />
                 <x-seguimientooc.dato etiqueta="Fecha de retiro" :valor="$fecha($oc->fecha_retiro)" />
                 <x-seguimientooc.dato etiqueta="Entrega en Central" :valor="$fecha($oc->fecha_entrega_central)" />
                 <x-seguimientooc.dato etiqueta="Días de traslado" :valor="$diasDeTraslado === null ? null : $diasDeTraslado.($diasDeTraslado === 1 ? ' día' : ' días')" />
@@ -114,7 +118,7 @@
 
                         <div class="sm:col-span-2">
                             <label for="traslado_baesa" class="{{ $etiqueta }}">Traslado</label>
-                            <select id="traslado_baesa" wire:model="traslado_baesa" class="{{ $campo }}">
+                            <select id="traslado_baesa" wire:model.live="traslado_baesa" class="{{ $campo }}">
                                 <option value="">Sin definir</option>
                                 @foreach (\App\Models\SeguimientoOC\OrdenCompra::TRASLADOS_BAESA as $clave => $nombre)
                                     <option value="{{ $clave }}">{{ $nombre }}</option>
@@ -122,6 +126,14 @@
                             </select>
                             @error('traslado_baesa') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
+
+                        @if ($traslado_baesa === 'transportista')
+                            <div class="sm:col-span-2">
+                                <label for="transportista_nombre" class="{{ $etiqueta }}">Transportista</label>
+                                <input type="text" id="transportista_nombre" wire:model="transportista_nombre" maxlength="255" class="{{ $campo }}">
+                                @error('transportista_nombre') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                            </div>
+                        @endif
 
                         <x-seguimientooc.campo-fecha modelo="fecha_retiro" label="Fecha de retiro" />
                         <x-seguimientooc.campo-fecha modelo="fecha_entrega_central" label="Fecha de entrega en Central" />

@@ -755,3 +755,45 @@ test('la tarjeta de historial muestra los cambios y se actualiza con el evento',
         ->assertSee('Número de OC:')
         ->assertSee('ZZQ-H2');
 });
+
+test('el modal de entrega guarda el nombre del transportista y queda en el historial', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->material()->create([
+        'area_id' => $area->id, 'entrega_a_cargo_de' => 'baesa', 'traslado_baesa' => 'propio', 'transportista_nombre' => null,
+    ]);
+
+    $this->actingAs(usuarioDeModales($area));
+
+    Livewire::test(Entrega::class, ['oc' => $oc])
+        ->call('editar')
+        ->assertDontSeeHtml('id="transportista_nombre"')
+        ->set('traslado_baesa', 'transportista')
+        ->assertSeeHtml('id="transportista_nombre"')
+        ->set('transportista_nombre', 'Transportes Andreani')
+        ->call('guardar')
+        ->assertHasNoErrors()
+        ->assertSee('Transportista · Transportes Andreani');
+
+    expect($oc->fresh()->transportista_nombre)->toBe('Transportes Andreani')
+        ->and(OrdenCompraHistorial::where('orden_compra_id', $oc->id)->where('columna', 'transportista_nombre')->first()->despues)
+        ->toBe('Transportes Andreani');
+});
+
+test('el nombre del transportista se borra si el traslado deja de ser por transportista', function () {
+    $area = Area::factory()->create();
+    $oc = OrdenCompra::factory()->material()->create([
+        'area_id' => $area->id, 'entrega_a_cargo_de' => 'baesa', 'traslado_baesa' => 'transportista', 'transportista_nombre' => 'Cruz del Sur',
+    ]);
+
+    $this->actingAs(usuarioDeModales($area));
+
+    Livewire::test(Entrega::class, ['oc' => $oc])
+        ->call('editar')
+        ->assertSet('transportista_nombre', 'Cruz del Sur')
+        ->set('traslado_baesa', 'propio')
+        ->call('guardar')
+        ->assertHasNoErrors();
+
+    expect($oc->fresh()->traslado_baesa)->toBe('propio')
+        ->and($oc->fresh()->transportista_nombre)->toBeNull();
+});
