@@ -681,3 +681,41 @@ pelado. Tampoco se borran por ahora las tablas huérfanas que ya existen en las 
 **Se descartó:** Eventos fijos como los mensajes (sin editar ni borrar). Eventos sin fecha al final de la línea. Mostrar en el panel solo el
 último evento o un desplegable por fila (se eligió la mini línea con puntos). Renombrar la columna a `fecha_acta_inicio`. Una lista de
 transportistas: se escribe a mano.
+
+## 2026-12-01 — Integración del módulo Auditoría
+
+El módulo de riesgos, construido como proyecto aparte con su propio usuario, áreas y roles, pasa a
+ser el módulo 14 de plataforma (ver `docs/modulos/14-AUDITORIA.md`).
+
+- **Base propia `auditoria`** con el esquema consolidado del standalone (arranca de cero, sin datos
+  que migrar) y **sin FKs** hacia `users`/`areas`.
+- **Áreas y usuarios reales**: el área es la de `usuarios.areas` (`Auditoria\Area` extiende la de
+  plataforma). El "tope" de Auditoría es una marca propia del módulo (tabla `gerencias`), no el
+  tipo de área: el organigrama refleja la realidad (Prensa es Coordinación) y Auditoría decide quién
+  valida sus riesgos.
+- **Tipos de área**: se cargan y asignan los de `tipos_area` (Gerencia, Coordinación, Área, Central,
+  Unidad, Sector). La coordinación de Auditoría (id 3) toma su nombre real y sus dos unidades.
+- **Vocabulario**: empleado → Colaborador, gerente → Responsable Primario.
+- **Permisos granulares** `Auditoria/<Recurso>/<Ver|Editar|Validar|Aprobar>` + Testear, Auditar,
+  Revisar, Firmar; `Auditoria/Acceso` es solo lectura, como en el resto de plataforma. Las policies
+  combinan permiso (qué) con jerarquía y estado (dónde/cuándo).
+- **"Sin área" deja de ser superusuario** (246 de 460 usuarios no tienen área): rol `Auditoria/Admin`.
+- **El `Gate::before` del superadmin no aplica a Auditoría**: un `true` ciego salteaba el ciclo de
+  estados (validar lo aprobado). El superadmin entra como `Auditoria/Admin` por la policy. Test:
+  `el superadmin no saltea el ciclo de estados de auditoria`.
+- **Comité con panorama global** (`veTodasLasAreas()`): en el standalone estaba en la raíz del árbol;
+  acá está en su área real, así que se explicita para la lectura (panel, vencimientos, reportes). No
+  le abre borradores ajenos y crear sigue atado a la jerarquía (D-052).
+- **Instalación** con `php artisan auditoria:instalar` (patrón 2026-10-07), que también ajusta el
+  organigrama y hace la carga inicial con los ids reales.
+- `SidebarService`: el `permission` de un ítem de submenú acepta un array (alcanza con alguno).
+  `Controller` base suma `AuthorizesRequests`.
+
+**Motivo:** Fase 6 del cronograma de Auditoría: que viva en el sistema de la empresa con los usuarios,
+el organigrama y los permisos reales, "que ande y no rompa el resto".
+
+**Se descartó:** Portar las ~60 migraciones una por una (no hay datos productivos). Un flag
+`es_unidad_de_gestion` en `usuarios.areas` (mete en el core una regla de un solo módulo) o
+clasificar a Prensa como Gerencia (el organigrama deja de ser fiel). Derivar el responsable primario
+de `areas.responsable_id` en vez de un rol (reescribía el núcleo de autorización; queda para después).
+Permisos por acción sin recurso (no permitían, por ejemplo, validar solo controles).

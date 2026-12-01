@@ -46,6 +46,8 @@ Las conexiones están configuradas en `config/database.php` y sus credenciales e
 | `concursos` | `DB_DATABASE_CONCURSOS` | Concursos de precios |
 | `automotores` | `DB_DATABASE_AUTOMOTORES` | Flota vehicular |
 | `despacho` | `DB_DATABASE_DESPACHO` | Lecturas de máquinas |
+| `seguimientooc` | `DB_DATABASE_SEGUIMIENTOOC` | Seguimiento de órdenes de compra |
+| `auditoria` | `DB_DATABASE_AUDITORIA` | Gestión de riesgos (Auditoría) |
 | (externos) | `DB_DATABASE_PROVEEDORES_EXTERNOS` | Portal externo de proveedores |
 
 **Implicación importante**: las relaciones entre modelos de distintas bases de datos NO pueden usar JOINs SQL nativos. Se resuelven en PHP cargando los modelos por separado o usando `belongsTo` con la clave foránea manual.
@@ -155,6 +157,8 @@ Existe un portal externo donde los proveedores pueden ver sus concursos, declara
 | 10 | Despacho | Media | [ver](modulos/10-DESPACHO.md) |
 | 11 | Proveedores | Alta | [ver](modulos/11-PROVEEDORES.md) |
 | 12 | Concursos | Alta | [ver](modulos/12-CONCURSOS.md) |
+| 13 | Seguimiento de OC | Media | [ver](modulos/13-SEGUIMIENTO-OC.md) |
+| 14 | Auditoría (riesgos) | Alta | [ver](modulos/14-AUDITORIA.md) |
 
 ---
 

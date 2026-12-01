@@ -9,6 +9,16 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-12-01
+
+### Auditoría — integración del módulo de riesgos (módulo 14)
+El proyecto standalone de auditoría pasa a plataforma: base `auditoria` con esquema consolidado, áreas y usuarios reales
+(`Auditoria\Area` sobre `usuarios.areas`, tope de Auditoría en la tabla `gerencias`), roles `Auditoria/Acceso|Colaborador|ResponsablePrimario|Comite|Auditor|Admin`
+con permisos granulares por recurso, layout y menú de plataforma, y `php artisan auditoria:instalar` (migraciones, módulo, permisos,
+organigrama, roles iniciales y carga inicial del Excel con ids reales). Toca el core: trait `UsuarioAuditoria` en `User`,
+`Gate::before` sin efecto sobre Auditoría, `SidebarService` con permisos múltiples por ítem, `AuthorizesRequests` en el `Controller`
+base. Ver `docs/DECISIONES.md` (2026-12-01), `docs/modulos/14-AUDITORIA.md` y `docs/updates/2026-12-01_integracion-auditoria.md`.
+
 ## 2026-11-20
 
 ### Seguimiento de OC — transportista, línea de tiempo del traslado BAESA y «Acta Inicio»
