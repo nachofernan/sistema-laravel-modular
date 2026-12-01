@@ -602,6 +602,70 @@ de versiones como la de Documentos (MediaLibrary ya ordena la colección). Sumar
 
 **Se descartó:** Conservar el vencimiento manual al lado de la fecha calculada. Un solo botón «Devolución de pólizas» para las dos.
 
+## 2026-11-10 — Historial de cambios (auditoría) con spatie/laravel-activitylog
+
+**Decisión:** Los cambios sobre usuarios (alta, edición campo por campo con valor anterior → nuevo,
+baja, restauración y roles agregados/quitados) se registran con `spatie/laravel-activitylog` v4, con la
+tabla `activity_log` en la base central `usuarios` (conexión fija en `config/activitylog.php`, no por
+`.env`). El causante es el usuario autenticado. Los roles se registran a mano en
+`User::sincronizarRoles()` porque `syncRoles()` no dispara eventos de Eloquent. La tabla `logs` sigue
+existiendo, pero solo como log de **accesos y seguridad** (logins, logout, cambios de contraseña).
+Alcance inicial: solo usuarios; el mecanismo queda listo para sumar otros módulos con el trait
+`LogsActivity`.
+
+**Motivo:** Hacía falta saber quién creó o editó un usuario y qué cambió. Activitylog es del mismo
+ecosistema Spatie que ya usamos (permission, medialibrary) y resuelve old/new, causante y sujeto sin
+código propio. Se usa v4 (no v5) porque v5 exige PHP 8.4 y el entorno corre 8.3.
+
+**Se descartó:** Una tabla de historial propia con trait/observer escrito a mano (más código a
+mantener para lo mismo). También unificar los logins dentro de `activity_log`: son eventos de acceso,
+no cambios sobre una entidad, y la tabla `logs` ya los muestra en la ficha.
+
+---
+
+## 2026-11-10 — `activity_log` se muda a la base general `plataforma` (reemplaza la conexión de la entrada anterior)
+
+**Decisión:** La tabla `activity_log` vive en la base general `plataforma` (conexión por defecto
+`mysql`) y no en `usuarios`. Su migración pasa a `database/migrations/` (raíz). El resto de la
+entrada "Historial de cambios (auditoría) con spatie/laravel-activitylog" sigue vigente. De paso, la
+conexión `mysql` se suma a `$connectionsToTransact` del `TestCase`, para que los tests no dejen datos
+en `plataforma_dev`.
+
+**Motivo:** `activity_log` es infraestructura transversal polimórfica (el sujeto puede ser un modelo de
+cualquier módulo), igual que `media` y `email_logs`, que ya viven en `plataforma`. Dejarla en
+`usuarios` habría guardado, por ejemplo, el historial de un concurso en la base de Usuarios cuando se
+sume otro módulo. El causante siempre es un usuario, pero esa relación se resuelve en Eloquent igual
+desde cualquier base. Se movió antes de llegar a producción, sin datos que migrar.
+
+**Se descartó:** Mantenerla en `usuarios` porque hoy solo registra usuarios: describe el alcance
+inicial, no la naturaleza de la tabla.
+
+---
+
+## 2026-11-10 — Limpieza de migraciones legacy duplicadas
+
+**Decisión:** Se borran cinco migraciones que crean tablas en la base equivocada:
+- en la raíz (`plataforma`): `0001_01_01_000000_create_users_table` (users, password_reset_tokens,
+  sessions), `2024_05_31_085906_create_permission_tables`,
+  `2024_05_31_103051_add_two_factor_columns_to_users_table` y
+  `2024_05_31_103127_create_personal_access_tokens_table`;
+- en `Usuarios/`: `2019_08_19_000000_create_failed_jobs_table`.
+
+Regla que queda: en la raíz (`plataforma`) solo va la infraestructura transversal (cache, jobs y
+failed_jobs, email_logs, managed_jobs, media, activity_log). Auth, usuarios, roles, permisos,
+sesiones, tokens de reset y tokens de API viven en `usuarios`.
+
+**Motivo:** Vienen del "Respaldo inicial" (2025-07) y duplicaban tablas que viven en `usuarios`
+(sesiones por `SESSION_CONNECTION=usuarios`, tokens de reset por `passwords.users.connection`).
+En producción las cuatro de la raíz figuraban `Pending`: un `php artisan migrate` sin `--path` las
+habría creado como basura en `plataforma`. A la inversa, `failed_jobs` se escribe en `plataforma`
+(`queue.failed.database` = conexión por defecto) y la copia de `usuarios` estaba muerta. Test que
+fija dónde van los tokens de reset: `el_token_de_reset_por_mail_se_guarda_en_la_base_usuarios`.
+
+**Se descartó:** Dejarlas como "historia". No documentan nada real y son una trampa para un migrate
+pelado. Tampoco se borran por ahora las tablas huérfanas que ya existen en las bases (por ejemplo
+`users`/`roles` en `plataforma_dev`, `failed_jobs` en `usuarios`): es un paso aparte, sobre datos.
+
 ## 2026-11-20 — Seguimiento de OC: nombre del transportista, línea de tiempo del traslado BAESA y «Acta Inicio»
 
 - **Transportista:** columna de texto libre en la OC; solo vale con entrega de BAESA y traslado «Transportista», y se borra si el traslado

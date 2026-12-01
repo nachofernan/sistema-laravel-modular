@@ -16,6 +16,35 @@ Nombre del transportista a mano cuando el traslado de BAESA es por transportista
 con fecha opcional → entrega en Central), editable en el detalle con historial y visible en chico en el panel de materiales. «Inicio real de
 obra» pasa a decir «Acta Inicio». Ver `docs/updates/2026-11-20_linea-de-tiempo-traslado-seguimiento-oc.md`.
 
+## 2026-11-10
+
+### Usuarios — Historial de cambios y log de accesos completo
+Se instala `spatie/laravel-activitylog` v4 (v5 exige PHP 8.4) con la tabla `activity_log` en la base
+general `plataforma` (infraestructura transversal, como `media` y `email_logs`). Se registran alta, edición (valor anterior → nuevo), baja, restauración y roles
+agregados/quitados (`User::sincronizarRoles()`), visibles en la ficha del usuario. El middleware
+`LogUserActivity` se reemplaza por el listener `RegistrarAccesoUsuario` (suma logout, login fallido,
+login con 2FA y resets por mail/perfil). `ResetPasswordModal` ahora exige `Usuarios/Usuarios/Editar`
+(antes no chequeaba permiso). Ver `docs/DECISIONES.md` (2026-11-10) y
+`docs/updates/2026-11-10_historial-usuarios.md`.
+
+### Usuarios — `app:split-user-names` reescrito
+El comando no funcionaba: el modelo `llama-3.1-8b-instant` ya no existe en Groq, `chunk()` salteaba
+usuarios (modificaba las columnas del filtro), no reintentaba ante el límite de uso (429) y guardaba
+texto generado por el modelo. Ahora usa `openai/gpt-oss-120b` (configurable con `GROQ_MODELO`,
+`config/services.php`), el modelo solo indica cuántas palabras son apellido y el corte se hace sobre
+el `realname` original. Por defecto es vista previa; `--aplicar` guarda vía `$user->update()` (queda
+en el historial). Probado contra Groq real sin guardar: 50/50 casos difíciles correctos.
+
+### Limpieza — migraciones legacy duplicadas
+Se borran cuatro migraciones de la raíz que creaban `users`, `sessions`, `password_reset_tokens`,
+roles/permisos, 2FA y `personal_access_tokens` en `plataforma` (todo eso vive en `usuarios`; en prod
+figuraban `Pending`), y `Usuarios/…create_failed_jobs_table` (los jobs fallidos van a `plataforma`).
+Ver `docs/DECISIONES.md` (2026-11-10, limpieza de migraciones legacy).
+
+Se actualiza la versión del stack en `CLAUDE.md`, `ARQUITECTURA.md` y agentes (Laravel 13 / Livewire 4),
+y `composer.json` pasa de `php ^8.2` a `^8.3` (mínimo real de Laravel 13; producción corre 8.3.36).
+El `TestCase` suma la conexión `mysql` a las transacciones de los tests.
+
 ## 2026-10-23
 
 ### Seguimiento de OC — póliza de adjudicación como la de reparo
