@@ -268,6 +268,35 @@ return [
             ],
         ],
 
+        // Servicios y materiales son dos listados. Fuera de ellos (detalle, edición, alta) la subsección se marca según el
+        // tipo de la OC, que el controlador deja anotado en el request (OrdenCompraController::marcarTipoEnElSidebar).
+        'seguimientooc' => [
+            'name' => 'Seguimiento OC',
+            'type' => 'dropdown',
+            'permission_check' => ['SeguimientoOC/OC/Ver'],
+            'order' => 57,
+            'submenu' => [
+                [
+                    'name' => 'Servicios',
+                    'route' => 'seguimientooc.servicios.index',
+                    'permission' => 'SeguimientoOC/OC/Ver',
+                    'active_when' => function () {
+                        return request()->routeIs('seguimientooc.servicios.*') ||
+                               request()->attributes->get('seguimientooc_tipo') === 'servicio';
+                    },
+                ],
+                [
+                    'name' => 'Materiales',
+                    'route' => 'seguimientooc.materiales.index',
+                    'permission' => 'SeguimientoOC/OC/Ver',
+                    'active_when' => function () {
+                        return request()->routeIs('seguimientooc.materiales.*') ||
+                               request()->attributes->get('seguimientooc_tipo') === 'material';
+                    },
+                ],
+            ],
+        ],
+
         // Módulos de enlace directo
         'tickets' => [
             'name' => 'Tickets',

@@ -23,5 +23,6 @@ abstract class TestCase extends BaseTestCase
         'concursos',
         'automotores',
         'despacho',
+        'seguimientooc',
     ];
 }

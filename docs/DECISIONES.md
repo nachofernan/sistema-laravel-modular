@@ -317,6 +317,291 @@ frágil en producción y dos entornos dependiendo de valores que se compensan en
 
 ---
 
+## 2026-10-07 — Módulo Seguimiento de OC: módulo beta dentro de la plataforma, una sola tabla, sedes sin join entre bases
+
+**Decisión:** Seguimiento de OC (pedido de la Gerencia de Producción) se construye como un módulo más de la
+plataforma, con base propia (`seguimientooc`), sin validaciones fuertes ni campos obligatorios, y se
+complejiza a medida que haga falta. Detalle en `docs/modulos/13-SEGUIMIENTO-OC.md`.
+- **Una sola tabla** `ordenes_compra` para materiales y servicios (columna `tipo`); lo que no aplica se oculta en la vista.
+- **`numero_oc` no es único** (el Excel de origen repite números).
+- **Visibilidad por `area_id`** del creador y sus subáreas. Gerencia queda para más adelante.
+- **Sedes (multi-selección):** tabla pivote `orden_compra_sede` con modelo mínimo `OrdenCompraSede`; las `Sede` se
+  buscan en `usuarios` con una consulta aparte, sin join entre bases.
+- **Alta del módulo con un comando artisan propio** (a hacer al final, para producción, con confirmaciones por
+  paso) en lugar de un `*ModuleSeeder`. Es un comando específico del módulo, no un `module:up` genérico.
+
+**Motivo:** El pedido es chico y urgente, y se prefiere complejizar después antes que descomplejizar algo no
+pedido. El comando evita hacer a mano, en producción, el alta del módulo, los permisos y el usuario inicial.
+
+**Se descartó:** Un Laravel independiente sin integración (se pierden usuarios, áreas y proveedores); dos tablas
+separadas para materiales y servicios (duplica modelo, controlador y vistas sin necesidad); `belongsToMany` con el
+nombre de la base en la pivote, como hizo Concursos (join entre bases, contra el axioma 1); un `module:up`
+genérico (YAGNI: todavía no hay un segundo módulo que lo use). Alta por seeder: se aparta del axioma 3, que lo
+nombra, por decisión explícita del responsable del proyecto.
+
+---
+
+## 2026-10-07 — Seguimiento de OC: historial y mensajes separados, y observaciones como descripción de la OC
+
+**Decisión:** La OC tiene dos registros distintos y a propósito separados.
+- **Historial** (`orden_compra_historial`): una fila por columna modificada (OC, usuario, columna, antes, después). Se escribe
+  desde el modelo (`OrdenCompra::booted()` y `asignarSedes()`), así que captura todo cambio sin importar desde dónde se haga.
+  No registra la creación. Las sedes (pivote) se registran como una sola fila `sedes` con la lista de nombres.
+- **Mensajes** (`orden_compra_mensajes`): la charla entre usuarios sobre la OC. Escribe cualquiera con acceso al módulo y un
+  mensaje enviado no se edita ni se borra. Es una conversación, no una auditoría.
+- **`observaciones`** se conserva como descripción libre de la OC (qué se trata), en Datos generales; no se reemplaza por los mensajes.
+- La edición de la ficha va en `/edit` y cada tarjeta del detalle (fechas, OK de áreas, pólizas) edita con su propio modal
+  Livewire; un trait (`EditaOrdenCompra`) concentra el chequeo de permiso y de visibilidad de todos esos modales.
+
+**Motivo:** Mezclar auditoría y conversación hace que ninguna de las dos sirva: el historial tiene que ser confiable y automático,
+y los mensajes tienen que poder ser charla. Un componente por tarjeta evita un modal que se "metamorfosea" según el caso.
+
+**Se descartó:** Un solo modal genérico para todas las tarjetas (concentra reglas de todas las secciones en un lugar); registrar
+la creación en el historial (ya está en la fecha de carga y en quién la cargó); permitir editar o borrar mensajes (se puede
+revisar más adelante).
+
+---
+
+## 2026-10-07 — Seguimiento de OC: un solo PDF por OC, en un disco público como el resto de los módulos
+
+**Decisión:** Cada OC tiene como máximo un PDF (Spatie MediaLibrary, colección `archivo`, disco `seguimientooc`), solo PDF y hasta
+10 MB. Subir uno nuevo reemplaza al anterior y subir o quitar queda en el historial. Sube, reemplaza y quita quien tiene
+`SeguimientoOC/OC/Editar`; lo ve quien puede ver la OC (su área o subáreas). La descarga pasa por el controlador, que chequea permiso y
+área. El disco es **público** (`storage/app/public/seguimientooc`), el mismo patrón que los demás módulos.
+
+**Motivo:** El módulo es una referencia para ordenar otras cosas, el original de cada OC vive en el legajo, y el sistema corre en una
+red interna. No se justifica un disco privado distinto al resto.
+
+**Límite conocido:** con un disco público, quien conozca la URL exacta del archivo en `/storage/seguimientooc/...` lo puede abrir sin
+pasar por el chequeo de área. El chequeo solo rige cuando se baja desde la pantalla. Se acepta por lo anterior.
+
+**Se descartó:** un disco privado fuera de la carpeta pública (más seguro, pero se aparta del patrón del proyecto); varios archivos por
+OC (los archivos "de verdad" están en el legajo).
+
+**Observaciones de testing (no son del módulo):**
+- `App\Models\Media::getConnectionName()` hace `DB::purge('mysql')` en cada uso. Eso descarta la transacción de `DatabaseTransactions`, así
+  que **los tests que suben archivos dejan filas sueltas en la tabla `media`** (los de Documentos dejan unas 30 por corrida). Agregar `mysql`
+  a `$connectionsToTransact` no lo arregla. El módulo lo resuelve borrando a mano sus filas en `ArchivoTest` (`afterEach`). Queda pendiente
+  decidir qué hacer con el `purge` y con los tests de Documentos.
+- `UserFactory` genera `legajo` y `email` únicos al azar; con muchos usuarios en la base de desarrollo, una colisión ocasional hace fallar un test
+  de forma intermitente.
+
+---
+
+## 2026-10-07 — Seguimiento de OC: sin mails de aviso; el listado es el panel; una sola alerta (inicio de obra vs. OK de las áreas)
+
+**Decisión:** Después de consultar a Producción:
+- **No habrá mails de aviso** de ningún tipo en este módulo (se descarta el envío por cola y el registro en `email_logs` para esto).
+- **El listado (`index`) es el panel**, con un toggle Servicios / Materiales: no se ven juntos.
+- **Una sola alerta por ahora:** el inicio de obra contra los OK de las áreas externas (RRHH, Seguridad e Higiene, Medio Ambiente, Tesorería,
+  Legales). Amarillo a 15 días del inicio, rojo a 3 días, mostrando qué área no contestó. Alertas de pólizas y de fin de obra quedan afuera.
+- **Cada OK es «se necesita» / «no se necesita»** (un OK que no se necesita no alerta), y puede llevar un **PDF adjunto** (uno por OK, opcional).
+- La ficha suma el **mail de contacto del proveedor** (a mano) y el **número de legajo electrónico**.
+
+**Motivo:** Un panel con muchas alertas, y peor con mails, termina ignorado. Producción pidió lo mínimo que les cambia el día: saber quién
+no contestó cuando se acerca el inicio de obra.
+
+**Se descartó:** Avisos por mail (resumen diario o semanal); una pantalla de panel separada del listado; las alertas de pólizas y de fin de
+obra (se pueden retomar si hacen falta); avisar por datos vacíos (generaría cientos de alertas con las OC viejas del Excel).
+
+## 2026-10-08 — Seguimiento de OC: solicitar el OK de un área por correo
+
+**Decisión:** Cada OK pendiente tiene un botón «Solicitar OK» (quien puede editar). Se escribe el mail de destino a mano y se envía un aviso fijo
+«se solicita el OK» por la infraestructura de mails que ya existe (`EmailHelper::enviarPrioritario`: cola, filtro de dominios y `email_logs`).
+Cada solicitud queda en el historial de la OC.
+
+**Motivo:** Es una acción manual de una persona, no un aviso automático (no contradice el «sin mails de aviso» del 2026-10-07). Reusar el
+despachador evita infraestructura nueva y cumple el axioma 5.
+
+**Quedó abierto:** texto definitivo del mail y copia (CC) al usuario logueado; el job actual no soporta CC y se agregaría después, si se confirma.
+
+## 2026-10-08 — Seguimiento de OC: rediseño visual del panel, el detalle y el formulario
+
+**Decisión:** Se rediseñan las vistas del módulo sin tocar reglas de negocio, rutas ni permisos.
+
+- **El panel deja de ser una tabla:** una tarjeta por OC, agrupadas en «Urgentes», «Próximas» y «Sin alerta» (el orden ya venía así de
+  `scopeOrdenadasPorUrgencia`), con contadores arriba y las pestañas con su cantidad.
+- **Los chips de OK van en cinco posiciones fijas.** El OK que no se necesita (y no se dio) deja un hueco punteado en vez de no mostrarse,
+  para poder leer los chips en columna. Sigue sin color y sin alertar.
+- **Vuelve una señal de alerta además de los chips**, pero distinta de la que se sacó: una franja fina a la izquierda de la tarjeta en el panel
+  (la tarjeta no se tiñe) y, en el detalle, un aviso dentro de la tarjeta de OK que dice cuándo empieza la obra y qué áreas faltan.
+- **El detalle va en dos columnas:** ficha, PDF e historial (plegado) a la izquierda; OK, fechas, pólizas y mensajes a la derecha.
+- **El proveedor se elige con un buscador** (componente Livewire `Formulario\BuscadorProveedor`) en lugar de un select con todos. No ofrece los
+  proveedores en estado «Eliminado» (`estado_id` 4), igual que Anexo Solped; el que una OC ya tenía se conserva y se puede recuperar.
+- **Los mensajes muestran el nombre real** (`realname`) de quien escribe; el historial sigue con el nombre de usuario.
+
+**Motivo:** El módulo se le va a mostrar a Producción y la información estaba toda con el mismo peso visual. El buscador evita cargar la lista
+completa de proveedores en cada formulario.
+
+**Se descartó:** Filtrar el panel por nivel de alerta (obligaría a repetir la regla de alerta en SQL por tercera vez); teñir la tarjeta entera.
+
+
+## 2026-10-13 — Seguimiento de OC: seguimiento de la entrega en las OC de materiales
+
+**Decisión:** Las OC de materiales pasan a tener su propio seguimiento, centrado en la entrega.
+
+- **El semáforo de materiales es la fecha de entrega contra hoy:** rojo a 3 días o menos (o vencida), amarillo a 10 o menos, el resto sin
+  alerta. Los umbrales viven en `OrdenCompra::ALERTA_ENTREGA_ROJO_DIAS` y `ALERTA_ENTREGA_AMARILLO_DIAS`. Sin fecha de entrega no alerta.
+- **La alerta dura hasta que la OC se archive**, sin mirar el estado evolutivo: una OC «Cumplida (total)» o «Finalizada» sigue alertando.
+  La única excepción es «Se dio de baja», que queda en el panel de activas pero sin alerta. **Provisorio:** Producción lo va a revisar.
+- **El estado evolutivo es manual y de referencia** (un select); no se calcula a partir de las fechas ni dispara nada, salvo la excepción de
+  «Se dio de baja». Valores, en orden: Pendiente fecha, Pendiente retiro proveedor, Pendiente entrega proveedor, Pendiente entrega Central,
+  Cumplida (parcial), Cumplida (total), Se dio de baja, Finalizada.
+- **Archivar sigue siendo un estado aparte** (`estado` activa/archivada), que manda sobre todo lo demás. El pedido original traía «Archivada»
+  dentro del evolutivo: se reemplazó por «Finalizada» para no tener dos fuentes de verdad.
+- **Estado evolutivo y traslado de BAESA son `string`**, con la lista en constantes del modelo (`ESTADOS_EVOLUTIVOS`, `TRASLADOS_BAESA`) y
+  validación con `Rule::in`.
+- **La póliza de anticipo pasa a ser «anticipo financiero»:** sí/no sin «sin definir» (por defecto No) y una fecha de pago opcional; con
+  anticipo y sin fecha, está pendiente de pago. La tarjeta se muestra solo en materiales.
+- **Traslado, fecha de retiro y fecha de entrega en Central solo aplican si la entrega está a cargo de BAESA.** Si la OC pasa a Proveedor,
+  esos datos se ocultan pero no se borran. Los días de traslado se calculan al mostrar (`diasDeTraslado()`), no se guardan.
+- **Se editó la migración consolidada de `ordenes_compra`** (y se recreó solo la base del módulo en desarrollo) en lugar de agregar una
+  `add_*`: el módulo todavía no está en producción.
+
+**Motivo:** Producción necesita ver qué entregas están por vencer y en qué tramo está cada una; cuando la entrega es de BAESA, la última
+parte depende de la propia empresa y tiene que seguir a la vista hasta que alguien la archive.
+
+**Se descartó:** `ENUM` de MySQL (las listas las define Producción y van a cambiar: cada cambio sería una migración) y `enum` de PHP (no hay
+ninguno en el proyecto); calcular el estado evolutivo por fechas; que «Se dio de baja» archive sola la OC; apagar la alerta al cargar la
+entrega en Central.
+
+## 2026-10-13 — Seguimiento de OC: una sola tabla, dos pantallas (servicios y materiales) y filtros en el panel
+
+**Decisión:**
+
+- **La tabla `ordenes_compra` no se divide.** Servicios y materiales siguen en una sola tabla, con las columnas del otro tipo vacías.
+- **Lo que se separa es la navegación:** cada tipo tiene su listado con URL propia (`seguimientooc/servicios`, `seguimientooc/materiales`)
+  y el sidebar pasa de enlace directo a un desplegable con las dos subsecciones. Reemplaza al toggle interno del panel (2026-10-07).
+  El tipo sale de la ruta; en el componente Livewire es una propiedad bloqueada.
+- **«Volver al Listado» y el redirect del alta van al listado del tipo de la OC** (`OrdenCompra::rutaDelListado()`).
+- **Fuera de los listados, el sidebar marca la subsección por el tipo de la OC**, que el controlador anota en el request. Así no hubo que
+  tocar `SidebarService` ni el Blade del sidebar: solo cambió la entrada `seguimientooc` de `config/sidebar.php`.
+- **Filtros del panel:** rango desde/hasta sobre la fecha del semáforo de cada tipo, sede, estado evolutivo (materiales) y «OK pendiente
+  de…» (servicios). Quedan en la URL. Los contadores de alerta y las cantidades de las pestañas no cambian con los filtros.
+- **La vista del panel se partió** en un parcial por tipo y uno de filtros.
+
+**Motivo:** Volviendo del detalle de un material se caía siempre en servicios. Y lo compartido entre los dos tipos (historial, mensajes,
+sedes, PDF, visibilidad por área, archivar) es lo más caro de duplicar; como ningún dato es obligatorio, una tabla por tipo no permitiría
+exigir nada que hoy no se pueda. El costo real estaba en la vista, llena de condicionales por tipo.
+
+**Se descartó:** Una tabla base más una de detalle por tipo, y dos tablas totalmente separadas. Filtrar por nivel de alerta (sigue
+descartado desde el 2026-10-08). Atajos de «próximos N días» (alcanza con el rango). Que los filtros recalculen los contadores.
+
+**Para revisar:** si materiales suma algo 1:N (entregas parciales, ítems), eso es una tabla nueva colgando de la OC. Y dividir la tabla
+es barato solo hasta el PR a `main`: después implica migrar datos reales.
+
+## 2026-10-13 — Seguimiento de OC: ajustes al panel y a la tarjeta Entrega después de verlo andando
+
+**Decisión:** Corrige dos puntos de la entrada anterior del mismo día.
+
+- **Se quitan las pestañas Servicios / Materiales de la barra del panel.** Con las dos subsecciones en el sidebar eran redundantes.
+- **Se quita el filtro «OK pendiente de…» de servicios.** Había sido una interpretación propia del pedido y no hacía falta. Servicios
+  queda con rango de fechas y sede.
+- **En materiales, la tarjeta del panel muestra el recorrido «lugar de retiro → sede»** cuando hay lugar de retiro cargado.
+- **Quién entrega (proveedor o BAESA) se puede cambiar desde el modal de la tarjeta Entrega**, además de la ficha. Al pasar a BAESA
+  aparecen ahí mismo el traslado y sus fechas. En el detalle de un material ese dato ya no se repite en Datos generales.
+
+**Motivo:** Uso real del panel con los datos de ejemplo.
+
+## 2026-10-13 — Seguimiento de OC (servicios): OK por área, pedido de documentación, Legales en tres pasos y póliza de reparo
+
+**Decisión:**
+
+- **El semáforo de servicios no cambia:** sigue siendo el inicio de obra según OC contra los OK pendientes (decisión del 2026-10-07).
+  Lo que se cuenta desde el pedido de documentación son los **días de cada área**, que es un dato informativo y no una alerta.
+- **Cada bloque de OK se edita en su propio modal** (pedido de documentación y cada una de las cinco áreas). Se resolvió con un solo
+  componente y un modal que se arma según el bloque elegido, no con seis componentes.
+- **El pedido de documentación lleva fecha y un PDF opcional.**
+- **Legales pasa a tener tres fechas.** La tercera (Legales → Producción) es la `fecha_ok_legales` que ya existía, así la alerta, el
+  contador y el orden del panel no se tocan.
+- **Se agrega el inicio real de obra**, solo como registro.
+- **La fecha de devolución de la póliza de reparo se calcula** (fin real de obra + 1 año) y deja de ser un campo. Avisa en amarillo a 15
+  días y en rojo a 3, **solo en el detalle** y **aunque la OC esté archivada**.
+- **La devolución confirmada por el proveedor puede llevar el PDF del correo.**
+- **Se elimina «Solicitar OK por mail»** (paso 7 del plan del 2026-10-07). El módulo no manda correos.
+- Se volvió a editar la migración consolidada y a recrear solo la base del módulo en desarrollo.
+
+**Motivo:** Pedido de Producción después de usar el detalle de servicios: el modal único era incómodo, el dato que les importa es cuánto
+tarda cada área desde que se pide la documentación, y la devolución de la póliza de reparo se les pasaba.
+
+**Se descartó:** Que el semáforo pase a contar días desde el pedido de documentación. Que el inicio real reemplace al de OC en la alerta.
+Llevar el aviso de la póliza de reparo al panel (mezcla dos alertas en un mismo orden; queda para más adelante). Aceptar `.msg` / `.eml`
+como correo: se adjunta en PDF, igual que los OK.
+
+**Quedó abierto:** cómo avisar de la póliza de reparo sin entrar a la OC, ya que vence cuando la OC suele estar archivada.
+
+## 2026-10-14 — Seguimiento de OC (materiales): estado seguimiento, color por estado, fechas de traslado en el panel y contacto de envío
+
+**Decisión:**
+
+- **«Estado evolutivo» se renombra a «estado seguimiento»** (columna, constante `ESTADOS_SEGUIMIENTO`, filtro, historial). Se hizo con una
+  migración nueva (`renameColumn`), no editando la migración de creación: ya estaba aplicada en la base de desarrollo.
+- **El estado ambiguo «Pendiente entrega proveedor» se divide en dos:** «Pendiente entrega al proveedor» (nosotros le entregamos algo) y
+  «Pendiente entrega del proveedor» (esperamos que él entregue). No hizo falta migrar datos: todavía no hay OC reales, solo el seeder de
+  ejemplo.
+- **Cada estado tiene un color** (`OrdenCompra::COLORES_ESTADO_SEGUIMIENTO`), usado como chip en el panel y en la insignia del detalle.
+- **El panel de materiales suma la fecha de retiro, la fecha de entrega en Central y los días de traslado entre ambas**, cuando la entrega
+  está a cargo de BAESA. Ya existían en el modelo (`fecha_retiro`, `fecha_entrega_central`, `diasDeTraslado()`) y solo se veían en el
+  detalle.
+- **La tarjeta Entrega suma horario de entrega y contacto de envío/distribución** (teléfono y mail), todo texto libre a mano, sin validar
+  formato. Es el contacto de quien efectivamente entrega o traslada, que puede no ser el proveedor registrado en la OC — por eso no se
+  saca de ningún otro dato ya cargado, y se edita sin depender de quién entrega formalmente.
+
+**Motivo:** Pedido de Producción. «Estado evolutivo» generaba confusión con la fecha de entrega, y el estado único no distinguía quién
+tenía que entregar qué a quién. Las fechas de traslado y el contacto de envío son datos que ya hacían falta ver sin entrar al detalle.
+
+**Se descartó:** Migrar datos existentes (no hay). Validar el mail de contacto como email: es un dato informal a mano, no se usa para
+nada automático.
+
+## 2026-10-14 — Seguimiento de OC: importe, duplicados y reportes de servicios y traslados
+
+- **`importe` en la OC:** entero, nullable, siempre en USD (sin moneda configurable ni decimales). Es un dato de la ficha, para los dos tipos.
+- **«Compra externa» pasa a «Comercio exterior»:** solo cambió la etiqueta; la clave `compra_externa` en la base se conserva (no hay migración
+  de datos). Los renglones viejos del historial conservan el texto anterior.
+- **Aviso «Duplicado»:** badge sin link cuando otra OC **visible para el usuario** (activa o archivada) repite el número. No cruza áreas: lo que el
+  usuario no ve no cuenta (aislamiento por área). Una sola consulta por pantalla (`OrdenCompra::numerosDuplicados`).
+- **Reporte de servicios:** columnas de la planilla de gestión de ingreso a planta. **Tiempo de gestión** = el mayor de los días de las áreas
+  que **ya dieron el OK**, contados desde el pedido de documentación; las pendientes no suman, y crece cuando otra contesta. Los días por
+  área también quedan vacíos mientras el OK está pendiente.
+- **Reporte de traslados:** OC de **cualquier tipo** con entrega a cargo de BAESA y fecha de retiro; el período filtra por la fecha de retiro
+  («Salida»). Origen = lugar de retiro, Destino = sedes de la OC, Moneda fija USD, Valor carga = `importe`, y fila «Total del período».
+  Sin pesos ni tipo de cambio.
+
+**Motivo:** Pedido de Producción, a partir de sus planillas reales (servicios y «Traslados»).
+
+**Se descartó:** Contar las áreas pendientes («van N días») en el tiempo de gestión (se eligió solo las contestadas). Un rango libre de fechas
+en traslados (se reusó el modal de período). Referencias y leyenda de póliza del Excel de traslados (texto fijo no pedido).
+
+## 2026-10-21 — Seguimiento de OC: versiones de archivos, límite de ingreso a planta y vencimientos en el panel
+
+- **Archivos con versiones, no una lista suelta:** cada lugar donde hay un PDF tiene una versión actual (la última subida) y las anteriores
+  quedan guardadas y se pueden ver. Se implementa sacando `singleFile()` de las colecciones de MediaLibrary (sin tabla nueva: el orden de la
+  colección alcanza); los PDF ya cargados quedan como versión actual sin migrar datos.
+- **Quitar = borrar solo la versión actual** (para corregir un archivo mal subido); la anterior vuelve a ser la actual. Queda en el historial.
+- **Solo PDF**, como hasta ahora (no se suman .msg/.eml ni imágenes).
+- **Límite de ingreso a planta:** fecha propia de RRHH, al lado del OK. Es dato de referencia: no cambia el semáforo.
+- **Panel de servicios:** ordenar por límite de ingreso o por devolución de reparo y filtrar por vencer / vencidas. Las archivadas no se
+  incluyen aparte porque una OC no se archiva hasta devolver el fondo de reparo.
+
+**Motivo:** Pedido de Producción para cerrar el módulo: cargan varios correos por área y quieren ver hasta cuándo puede entrar el personal y
+cuánto falta para devolver el fondo de reparo.
+
+**Se descartó:** Una lista de archivos que se acumula sin noción de «actual» (se eligieron versiones). Aceptar correos .msg/.eml. Tabla propia
+de versiones como la de Documentos (MediaLibrary ya ordena la colección). Sumar las archivadas al panel cuando se filtra por reparo.
+
+## 2026-10-23 — Seguimiento de OC: la póliza de adjudicación se devuelve 30 días después del fin real de obra
+
+- **Igual que la de reparo:** número, fecha, fecha en que se debe devolver y devolución confirmada por el proveedor (con PDF del correo, con
+  versiones). La fecha en que se debe devolver **no se carga**: es el fin real de obra + 30 días.
+- **Se elimina `poliza_adjudicacion_vencimiento`** (se cargaba a mano), como pasó con la fecha de devolución de reparo el 2026-10-13.
+- **Mismos umbrales que reparo** (detalle amarillo ≤15 / rojo ≤3; panel rojo ≤15), en constantes propias para poder cambiarlos por separado.
+- **Panel:** las dos devoluciones comparten la última columna, sin rótulo, en dos renglones (adjudicación arriba, reparo abajo), y hay un botón
+  por cada una.
+
+**Motivo:** Pedido de Producción.
+
+**Se descartó:** Conservar el vencimiento manual al lado de la fecha calculada. Un solo botón «Devolución de pólizas» para las dos.
+
 ## 2026-11-10 — Historial de cambios (auditoría) con spatie/laravel-activitylog
 
 **Decisión:** Los cambios sobre usuarios (alta, edición campo por campo con valor anterior → nuevo,
@@ -380,3 +665,19 @@ fija dónde van los tokens de reset: `el_token_de_reset_por_mail_se_guarda_en_la
 **Se descartó:** Dejarlas como "historia". No documentan nada real y son una trampa para un migrate
 pelado. Tampoco se borran por ahora las tablas huérfanas que ya existen en las bases (por ejemplo
 `users`/`roles` en `plataforma_dev`, `failed_jobs` en `usuarios`): es un paso aparte, sobre datos.
+
+## 2026-11-20 — Seguimiento de OC: nombre del transportista, línea de tiempo del traslado BAESA y «Acta Inicio»
+
+- **Transportista:** columna de texto libre en la OC; solo vale con entrega de BAESA y traslado «Transportista», y se borra si el traslado
+  cambia de tipo.
+- **Línea de tiempo:** retiro y entrega en Central son los extremos (las fechas que ya existían); los eventos del medio van en una tabla
+  propia, con texto libre y fecha opcional acotada entre los dos extremos. Se editan y se borran (con permiso de editar la OC) y cada
+  cambio queda en el historial de la OC. Un evento sin fecha se ordena justo después del que se cargó antes que él.
+- **Coherencia:** el retiro y la entrega en Central no se pueden mover dejando afuera a un evento con fecha.
+- **«Acta Inicio»:** cambia solo la etiqueta; la columna `fecha_inicio_real_obra` se conserva.
+
+**Motivo:** Pedido de Producción.
+
+**Se descartó:** Eventos fijos como los mensajes (sin editar ni borrar). Eventos sin fecha al final de la línea. Mostrar en el panel solo el
+último evento o un desplegable por fila (se eligió la mini línea con puntos). Renombrar la columna a `fecha_acta_inicio`. Una lista de
+transportistas: se escribe a mano.

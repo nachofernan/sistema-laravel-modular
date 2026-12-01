@@ -9,6 +9,13 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-11-20
+
+### Seguimiento de OC — transportista, línea de tiempo del traslado BAESA y «Acta Inicio»
+Nombre del transportista a mano cuando el traslado de BAESA es por transportista. Línea de tiempo del traslado (retiro → eventos libres
+con fecha opcional → entrega en Central), editable en el detalle con historial y visible en chico en el panel de materiales. «Inicio real de
+obra» pasa a decir «Acta Inicio». Ver `docs/updates/2026-11-20_linea-de-tiempo-traslado-seguimiento-oc.md`.
+
 ## 2026-11-10
 
 ### Usuarios — Historial de cambios y log de accesos completo
@@ -37,6 +44,57 @@ Ver `docs/DECISIONES.md` (2026-11-10, limpieza de migraciones legacy).
 Se actualiza la versión del stack en `CLAUDE.md`, `ARQUITECTURA.md` y agentes (Laravel 13 / Livewire 4),
 y `composer.json` pasa de `php ^8.2` a `^8.3` (mínimo real de Laravel 13; producción corre 8.3.36).
 El `TestCase` suma la conexión `mysql` a las transacciones de los tests.
+
+## 2026-10-23
+
+### Seguimiento de OC — póliza de adjudicación como la de reparo
+La póliza de adjudicación se debe devolver 30 días después del fin real de obra (se calcula; se eliminó el vencimiento manual) y suma la
+devolución confirmada por el proveedor con PDF. En el panel de servicios, adjudicación y reparo comparten columna en dos renglones, con un
+botón por cada una. «Fin real de obra» pasa a «Fin real de obra (act prov)». Ver `docs/updates/2026-10-23_poliza-adjudicacion-seguimiento-oc.md`.
+
+## 2026-10-21
+
+### Seguimiento de OC — versiones de archivos, límite de ingreso a planta y vencimientos en el panel
+Todos los PDF de la OC guardan versiones (subir uno nuevo no borra el anterior). RRHH suma el límite de ingreso a planta. El panel de servicios
+muestra los días al límite de ingreso y a la devolución de la póliza de reparo, con orden y filtro por vencer / vencidas. Las cajas de los OK
+ya no dicen «OK». Ver `docs/updates/2026-10-21_versiones-ingreso-reparo-seguimiento-oc.md`.
+
+## 2026-10-14
+
+### Seguimiento de OC — importe, duplicados y reportes de servicios y traslados
+Campo `importe` (USD), aviso «Duplicado», «Compra externa» → «Comercio exterior», reporte Excel de servicios (tiempo de gestión por área) y
+reporte de traslados. Ver `docs/updates/2026-10-14_reportes-servicios-traslados-seguimiento-oc.md`.
+
+### Seguimiento de OC — exportador Excel de materiales
+Botón «Exportar reporte» en el listado de materiales: un modal elige el período (3 meses, 6 meses, último año, un año o todo; sobre la fecha de
+suscripción) y descarga un .xlsx con las OC de materiales visibles, activas y archivadas. Ver `docs/updates/2026-10-14_exportador-materiales-seguimiento-oc.md`.
+
+## 2026-10-13
+
+### Seguimiento de OC — seguimiento de la entrega en materiales
+Las OC de materiales suman fecha de entrega con semáforo (rojo a 3 días, amarillo a 10), estado evolutivo, lugar de retiro,
+peso y dimensiones y, si entrega BAESA, traslado y fechas de retiro y de entrega en Central (con los días de traslado).
+La póliza de anticipo pasa a ser «anticipo financiero» (sí/no + fecha de pago). El panel de materiales se ordena por urgencia.
+Ver `docs/updates/2026-10-13_materiales-seguimiento-oc.md` y `docs/DECISIONES.md` (2026-10-13).
+
+### Seguimiento de OC — servicios y materiales como dos pantallas, y filtros en el panel
+El sidebar pasa de enlace directo a dos subsecciones (`config/sidebar.php`); cada tipo tiene su listado con URL propia
+(`seguimientooc.servicios.index` / `seguimientooc.materiales.index`, desaparece `seguimientooc.ordenes-compra.index`) y «Volver al
+Listado» respeta el tipo. El panel suma filtros: rango de fechas, sede, estado evolutivo (materiales) y OK pendiente (servicios).
+La vista del panel se partió en un parcial por tipo. La tabla sigue siendo una sola.
+
+### Seguimiento de OC — servicios: OK por área, pedido de documentación, Legales en tres pasos y póliza de reparo
+Cada bloque de OK se edita en su propio modal; el pedido de documentación lleva fecha y PDF y es la base del conteo de días de cada área;
+Legales tiene tres fechas; se suma el inicio real de obra; la fecha de devolución de la póliza de reparo se calcula (fin real + 1 año) y
+avisa en el detalle a 15 y 3 días, con PDF del correo de devolución. Se elimina «solicitar OK por mail». El semáforo de servicios no cambia.
+
+## 2026-10-08
+
+### Seguimiento de OC — rediseño visual del panel, el detalle y el formulario
+El listado pasa de tabla a panel de tarjetas agrupadas por urgencia; el detalle va en dos columnas con tarjetas
+compartidas y un aviso de alerta en los OK; el formulario se ordena por secciones y elige el proveedor con un
+buscador Livewire (sin los proveedores eliminados). Sin cambios de reglas, rutas ni permisos.
+Ver `docs/updates/2026-10-08_rediseno-visual-seguimiento-oc.md` y `docs/DECISIONES.md` (2026-10-08).
 
 ## 2026-10-07
 

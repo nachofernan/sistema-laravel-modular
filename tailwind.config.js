@@ -9,6 +9,8 @@ export default {
         './vendor/laravel/jetstream/**/*.blade.php',
         './storage/framework/views/*.php',
         './resources/views/**/*.blade.php',
+        // Los colores de los estados de seguimiento viven en el modelo (COLORES_ESTADO_SEGUIMIENTO).
+        './app/Models/SeguimientoOC/*.php',
     ],
 
     theme: {
