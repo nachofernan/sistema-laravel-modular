@@ -74,7 +74,7 @@ class FichaControl extends Component
 
         $this->validate([
             'mensaje' => 'required|string|min:3',
-            'form.nombre' => 'required|string|max:255',
+            'form.nombre' => 'required|string|max:2000',
             'form.descripcion' => 'nullable|string',
             'form.eje' => 'required|in:'.implode(',', array_keys(Control::EJES)),
         ], [

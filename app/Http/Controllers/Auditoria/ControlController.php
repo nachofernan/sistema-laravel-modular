@@ -55,7 +55,7 @@ class ControlController extends Controller
         $this->authorize('create', [Control::class, $request->input('area_id')]);
 
         $data = $request->validate([
-            'nombre' => 'required|string|max:255',
+            'nombre' => 'required|string|max:2000',
             'descripcion' => 'nullable|string',
             'eje' => self::REGLA_EJE,
         ] + $this->reglasAreaResponsable($request), self::MENSAJES_AREA_RESPONSABLE + self::MENSAJES_EJE);
@@ -117,7 +117,7 @@ class ControlController extends Controller
         }
 
         $data = $request->validate([
-            'nombre' => 'required|string|max:255',
+            'nombre' => 'required|string|max:2000',
             'descripcion' => 'nullable|string',
             'eje' => self::REGLA_EJE,
         ] + $this->reglasAreaResponsable($request, $control->area_id, $control->user_id), self::MENSAJES_AREA_RESPONSABLE + self::MENSAJES_EJE);

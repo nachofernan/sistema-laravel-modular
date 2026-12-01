@@ -183,7 +183,7 @@ class GestionTareas extends Component
         $this->authorize('crearTarea', $plan);
 
         $this->validate([
-            'nueva.nombre' => 'required|string|max:255',
+            'nueva.nombre' => 'required|string|max:2000',
             'nueva.descripcion' => 'nullable|string',
             'nueva.fecha' => 'nullable|date',
             'nueva.porcentaje_avance' => 'required|integer|min:0|max:100',

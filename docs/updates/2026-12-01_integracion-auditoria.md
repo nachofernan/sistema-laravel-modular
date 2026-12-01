@@ -27,6 +27,9 @@ módulo 14. Referencia estable: `docs/modulos/14-AUDITORIA.md`; decisión: `docs
 - El **comité** ya no está en la raíz del árbol: crea en cualquier área y ve el panorama completo
   por regla explícita (`veTodasLasAreas()`), igual que antes por jerarquía.
 - `CoherenciaSeedersTest` se eliminó: probaba los seeders de demo, que no se trajeron.
+- `controles.nombre` y `tareas.nombre` pasan a `text` (validación `max:2000`): la carga trae 5
+  controles y 1 tarea con nombres de hasta 1049 caracteres. El standalone corría en SQLite, que no
+  controla el largo, y en MySQL la carga fallaba.
 
 ## Datos de la carga (revisados con el usuario)
 
@@ -37,3 +40,11 @@ módulo 14. Referencia estable: `docs/modulos/14-AUDITORIA.md`; decisión: `docs
   (Mercapidez) con Unidad de Auditoría Interna (Castiglioni, Bayón, Barbarulo) y Unidad de
   Integridad, Transparencia y Gestión de Riesgos (Munafó, Cufré).
 - Roles: ver `RolesInicialesSeeder::ROLES`.
+
+## Verificación
+
+- Suite de Auditoría: 741 tests en verde. Suite completa de plataforma: sólo fallan los 3 de
+  `ConcursoControllerTest` (`oferta_documentos`), que ya fallaban en `main`.
+- `auditoria:instalar` sobre dev (backup previo de `usuarios_dev`): conteos idénticos a la carga del
+  standalone (165 riesgos, 173 controles, 92 objetivos, 63 planes, 191 tareas y sus relaciones). Una
+  segunda corrida no duplica nada y no recarga.

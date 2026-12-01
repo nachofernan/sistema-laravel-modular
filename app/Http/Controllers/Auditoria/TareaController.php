@@ -48,7 +48,7 @@ class TareaController extends Controller
         $this->authorize('create', [Tarea::class, $request->input('area_id')]);
 
         $data = $request->validate([
-            'nombre' => 'required|string|max:255',
+            'nombre' => 'required|string|max:2000',
             'descripcion' => 'nullable|string',
             'porcentaje_avance' => 'required|integer|min:0|max:100',
             'fecha' => 'nullable|date',
@@ -116,7 +116,7 @@ class TareaController extends Controller
         }
 
         $data = $request->validate([
-            'nombre' => 'required|string|max:255',
+            'nombre' => 'required|string|max:2000',
             'descripcion' => 'nullable|string',
             'porcentaje_avance' => 'required|integer|min:0|max:100',
             'fecha' => 'nullable|date',

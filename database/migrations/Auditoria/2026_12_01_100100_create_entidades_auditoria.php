@@ -44,7 +44,7 @@ return new class extends Migration
 
         Schema::create('controles', function (Blueprint $table) {
             $table->id();
-            $table->string('nombre');
+            $table->text('nombre'); // hay nombres de más de 255 en la carga inicial
             $table->text('descripcion')->nullable();
             $table->string('eje', 20)->nullable();
             $table->json('evaluacion')->nullable();
@@ -73,7 +73,7 @@ return new class extends Migration
 
         Schema::create('tareas', function (Blueprint $table) {
             $table->id();
-            $table->string('nombre');
+            $table->text('nombre'); // hay nombres de más de 255 en la carga inicial
             $table->text('descripcion')->nullable();
             $table->date('fecha')->nullable();
             $table->unsignedTinyInteger('porcentaje_avance')->default(0);

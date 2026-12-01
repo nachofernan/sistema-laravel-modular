@@ -76,7 +76,7 @@ class FichaTarea extends Component
 
         $this->validate([
             'mensaje' => 'required|string|min:3',
-            'form.nombre' => 'required|string|max:255',
+            'form.nombre' => 'required|string|max:2000',
             'form.descripcion' => 'nullable|string',
             'form.fecha' => 'nullable|date',
             'form.porcentaje_avance' => 'required|integer|min:0|max:100',
