@@ -149,6 +149,12 @@ return [
             'password' => env('DB_PASSWORD_SEGUIMIENTOOC', ''),
         ]),
 
+        'auditoria' => array_merge(require __DIR__.'/database_default.php', [
+            'database' => env('DB_DATABASE_AUDITORIA', 'forge'),
+            'username' => env('DB_USERNAME_AUDITORIA', 'forge'),
+            'password' => env('DB_PASSWORD_AUDITORIA', ''),
+        ]),
+
         'despacho' => array_merge(require __DIR__.'/database_default.php', [
             'database' => env('DB_DATABASE_DESPACHO', 'forge'),
             'username' => env('DB_USERNAME_DESPACHO', 'forge'),

@@ -60,6 +60,14 @@ return [
             'throw' => false,
         ],
 
+        'auditoria' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/auditoria'),
+            'url' => env('APP_URL').'/storage/auditoria',
+            'visibility' => 'public',
+            'throw' => false,
+        ],
+
         'tickets' => [
             'driver' => 'local',
             'root' => storage_path('app/public/tickets'),
