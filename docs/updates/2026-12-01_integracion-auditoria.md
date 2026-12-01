@@ -24,8 +24,12 @@ módulo 14. Referencia estable: `docs/modulos/14-AUDITORIA.md`; decisión: `docs
 - **Editar exige el permiso** `Editar` (rol Colaborador). Antes cualquier usuario con área editaba
   en su subárbol y sólo el auditor quedaba afuera; ahora el auditor solo no edita y, con
   Colaborador, sí (test `el auditor solo no edita ni elimina y con colaborador edita su area`).
-- El **comité** ya no está en la raíz del árbol: crea en cualquier área y ve el panorama completo
-  por regla explícita (`veTodasLasAreas()`), igual que antes por jerarquía.
+- El **comité** ya no está en la raíz del árbol: ve el panorama completo (panel, vencimientos,
+  reportes) por regla explícita (`veTodasLasAreas()`), igual que antes por jerarquía. Crear sigue
+  atado a su subárbol (D-052); el viejo «comité sin área crea en cualquier área» era el superusuario
+  y hoy es `Auditoria/Admin`.
+- Los tests del standalone suponen tablas vacías: `Tests\Concerns\BaseAuditoriaVacia` las vacía con
+  DELETE dentro de la transacción de cada test de `tests/Feature/Auditoria` (se revierte).
 - `CoherenciaSeedersTest` se eliminó: probaba los seeders de demo, que no se trajeron.
 - `controles.nombre` y `tareas.nombre` pasan a `text` (validación `max:2000`): la carga trae 5
   controles y 1 tarea con nombres de hasta 1049 caracteres. El standalone corría en SQLite, que no

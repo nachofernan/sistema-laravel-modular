@@ -4,9 +4,11 @@ namespace Tests;
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Tests\Concerns\BaseAuditoriaVacia;
 
 abstract class TestCase extends BaseTestCase
 {
+    use BaseAuditoriaVacia;
     use DatabaseTransactions;
 
     // Envuelve cada test en transacciones por conexión y las revierte al terminar.
