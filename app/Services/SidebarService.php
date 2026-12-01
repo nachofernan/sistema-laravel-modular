@@ -128,7 +128,8 @@ class SidebarService
     public function getVisibleSubmenuItems(array $submenu): Collection
     {
         return collect($submenu)->filter(function ($item) {
-            return $this->hasPermission([$item['permission']]);
+            // 'permission' admite uno o varios (alcanza con tener alguno).
+            return $this->hasPermission((array) $item['permission']);
         });
     }
 
@@ -164,6 +165,7 @@ class SidebarService
             'automotores.' => 'automotores',
             'despacho.' => 'despacho',
             'seguimientooc.' => 'seguimientooc',
+            'auditoria.' => 'auditoria',
             'home.' => 'plataforma',
             'home' => 'plataforma',
             'titobot' => 'plataforma',

@@ -51,6 +51,48 @@ class UserFactory extends Factory
     /**
      * Indicate that the model's email address should be unverified.
      */
+    public function sinArea(): static
+    {
+        // legajo null: el faker de legajo puede chocar con los legajos reales de la base de dev.
+        return $this->state(['area_id' => null, 'legajo' => null]);
+    }
+
+    /**
+     * Usuario de Auditoría: Auditoria/Acceso (solo lectura) más el rol dado. Sin área salvo que
+     * se pase una en create(). Los roles los crea `php artisan auditoria:instalar`.
+     */
+    public function conRolAuditoria(string $rol): static
+    {
+        return $this->sinArea()->afterCreating(
+            fn (User $user) => $user->assignRole([User::ROL_AUDITORIA_ACCESO, $rol])
+        );
+    }
+
+    public function colaborador(): static
+    {
+        return $this->conRolAuditoria(User::ROL_AUDITORIA_COLABORADOR);
+    }
+
+    public function responsablePrimario(): static
+    {
+        return $this->conRolAuditoria(User::ROL_AUDITORIA_RESPONSABLE_PRIMARIO);
+    }
+
+    public function comite(): static
+    {
+        return $this->conRolAuditoria(User::ROL_AUDITORIA_COMITE);
+    }
+
+    public function auditor(): static
+    {
+        return $this->conRolAuditoria(User::ROL_AUDITORIA_AUDITOR);
+    }
+
+    public function adminAuditoria(): static
+    {
+        return $this->conRolAuditoria(User::ROL_AUDITORIA_ADMIN);
+    }
+
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [
@@ -61,7 +103,7 @@ class UserFactory extends Factory
     /**
      * Indicate that the user should have a personal team.
      */
-    public function withPersonalTeam(callable $callback = null): static
+    public function withPersonalTeam(?callable $callback = null): static
     {
         if (! Features::hasTeamFeatures()) {
             return $this->state([]);

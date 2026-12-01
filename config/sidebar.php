@@ -297,6 +297,26 @@ return [
             ],
         ],
 
+        'auditoria' => [
+            'name' => 'Auditoría',
+            'type' => 'dropdown',
+            'permission_check' => ['Auditoria/Riesgos/Ver'],
+            'order' => 58,
+            'submenu' => [
+                ['name' => 'Panel', 'route' => 'auditoria.panel.index', 'permission' => 'Auditoria/Riesgos/Ver', 'active_when' => 'auditoria.panel.*'],
+                ['name' => 'Objetivos', 'route' => 'auditoria.objetivos.index', 'permission' => 'Auditoria/Objetivos/Ver', 'active_when' => 'auditoria.objetivos.*'],
+                ['name' => 'Riesgos', 'route' => 'auditoria.riesgos.index', 'permission' => 'Auditoria/Riesgos/Ver', 'active_when' => 'auditoria.riesgos.*'],
+                ['name' => 'Controles', 'route' => 'auditoria.controles.index', 'permission' => 'Auditoria/Controles/Ver', 'active_when' => 'auditoria.controles.*'],
+                ['name' => 'Planes de Acción', 'route' => 'auditoria.planes.index', 'permission' => 'Auditoria/Planes/Ver', 'active_when' => 'auditoria.planes.*'],
+                ['name' => 'Tareas', 'route' => 'auditoria.tareas.index', 'permission' => 'Auditoria/Tareas/Ver', 'active_when' => 'auditoria.tareas.*'],
+                ['name' => 'Vencimientos', 'route' => 'auditoria.vencimientos.index', 'permission' => 'Auditoria/Tareas/Ver', 'active_when' => 'auditoria.vencimientos.*'],
+                ['name' => 'Interno', 'route' => 'auditoria.interno.index', 'permission' => 'Auditoria/Riesgos/Editar', 'active_when' => 'auditoria.interno.*'],
+                ['name' => 'Pendientes', 'route' => 'auditoria.pendientes.index', 'permission' => ['Auditoria/Riesgos/Validar', 'Auditoria/Riesgos/Aprobar'], 'active_when' => 'auditoria.pendientes.*'],
+                // La ruta existe sólo con config('auditoria.revision_inicial.activa').
+                ['name' => 'Revisión inicial', 'route' => 'auditoria.revision-inicial.index', 'permission' => 'Auditoria/Riesgos/Ver', 'active_when' => 'auditoria.revision-inicial.*'],
+            ],
+        ],
+
         // Módulos de enlace directo
         'tickets' => [
             'name' => 'Tickets',
