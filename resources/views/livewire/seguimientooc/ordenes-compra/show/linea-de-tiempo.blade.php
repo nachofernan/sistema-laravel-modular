@@ -1,5 +1,10 @@
 @php
-    $fecha = fn ($f) => $f?->format('d/m/Y');
+    // Mismo dibujo que la línea de «Fechas de obra» de servicios: punto lleno si la fecha está cargada.
+    $hitos = [
+        ['Retiro', $oc->fecha_retiro, null],
+        ...$eventos->map(fn ($evento) => [$evento->descripcion, $evento->fecha, $evento])->all(),
+        ['Entrega en Central', $oc->fecha_entrega_central, null],
+    ];
 @endphp
 {{-- Del retiro a la entrega en Central, con los eventos del medio. Va dentro de la tarjeta Entrega. --}}
 <div class="mt-4">
@@ -11,37 +16,31 @@
         @endcan
     </div>
 
-    <ol class="relative border-l-2 border-gray-200 ml-1.5 space-y-4">
-        <li class="ml-5">
-            <span class="absolute -left-[7px] mt-1 w-3 h-3 rounded-full {{ $oc->fecha_retiro ? 'bg-blue-600' : 'bg-white border-2 border-blue-600' }}"></span>
-            <div class="text-sm font-medium text-gray-900">Retiro</div>
-            <div class="text-xs {{ $oc->fecha_retiro ? 'text-gray-500' : 'text-gray-400' }}">{{ $fecha($oc->fecha_retiro) ?? 'Sin fecha' }}</div>
-        </li>
-
-        @foreach ($eventos as $evento)
-            <li class="ml-5 group" wire:key="evento-traslado-{{ $evento->id }}">
-                <span class="absolute -left-[6px] mt-1.5 w-2.5 h-2.5 rounded-full {{ $evento->fecha ? 'bg-gray-500' : 'bg-white border-2 border-gray-400' }}"></span>
-                <div class="flex items-start justify-between gap-3">
-                    <div class="min-w-0">
-                        <div class="text-sm text-gray-800 break-words">{{ $evento->descripcion }}</div>
-                        <div class="text-xs {{ $evento->fecha ? 'text-gray-500' : 'text-gray-400' }}">{{ $fecha($evento->fecha) ?? 'Sin fecha' }}</div>
+    {{-- La cantidad de hitos varía: en vez de una grilla fija, cada uno ocupa lo mismo y con muchos eventos se desplaza en horizontal. --}}
+    <div class="overflow-x-auto">
+        <ol class="flex flex-col sm:flex-row gap-y-4 sm:min-w-max">
+            @foreach ($hitos as [$etiqueta, $valor, $evento])
+                <li class="sm:flex-1 sm:min-w-[9rem]" @if ($evento) wire:key="evento-traslado-{{ $evento->id }}" @endif>
+                    <div class="flex items-center">
+                        <span class="h-3 w-3 shrink-0 rounded-full {{ $valor ? 'bg-blue-600' : 'bg-white border-2 border-gray-300' }}"></span>
+                        @unless ($loop->last)
+                            <span class="hidden sm:block flex-1 h-0.5 mx-2 bg-gray-200"></span>
+                        @endunless
                     </div>
-                    @can('SeguimientoOC/OC/Editar')
-                        <div class="flex items-center gap-2 shrink-0 text-xs">
-                            <button type="button" wire:click="editar({{ $evento->id }})" class="text-blue-600 hover:text-blue-800">Editar</button>
-                            <button type="button" wire:click="borrar({{ $evento->id }})" wire:confirm="¿Borrar el evento «{{ $evento->descripcion }}»?" class="text-red-600 hover:text-red-800">Borrar</button>
-                        </div>
-                    @endcan
-                </div>
-            </li>
-        @endforeach
-
-        <li class="ml-5">
-            <span class="absolute -left-[7px] mt-1 w-3 h-3 rounded-full {{ $oc->fecha_entrega_central ? 'bg-green-600' : 'bg-white border-2 border-green-600' }}"></span>
-            <div class="text-sm font-medium text-gray-900">Entrega en Central</div>
-            <div class="text-xs {{ $oc->fecha_entrega_central ? 'text-gray-500' : 'text-gray-400' }}">{{ $fecha($oc->fecha_entrega_central) ?? 'Sin fecha' }}</div>
-        </li>
-    </ol>
+                    <div class="mt-2 pr-3 text-xs text-gray-500 break-words">{{ $etiqueta }}</div>
+                    <div class="text-sm {{ $valor ? 'font-semibold text-gray-900' : 'text-gray-300' }}">{{ $valor?->format('d/m/Y') ?? ($evento ? 'Sin fecha' : 'Sin cargar') }}</div>
+                    @if ($evento)
+                        @can('SeguimientoOC/OC/Editar')
+                            <div class="mt-1 flex items-center gap-2 text-xs">
+                                <button type="button" wire:click="editar({{ $evento->id }})" class="text-blue-600 hover:text-blue-800">Editar</button>
+                                <button type="button" wire:click="borrar({{ $evento->id }})" wire:confirm="¿Borrar el evento «{{ $evento->descripcion }}»?" class="text-red-600 hover:text-red-800">Borrar</button>
+                            </div>
+                        @endcan
+                    @endif
+                </li>
+            @endforeach
+        </ol>
+    </div>
 
     @can('SeguimientoOC/OC/Editar')
         <x-dialog-modal wire:model="open" maxWidth="md">
