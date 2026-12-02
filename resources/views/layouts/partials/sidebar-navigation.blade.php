@@ -78,8 +78,8 @@ elseif (str_starts_with($routeName, 'home.') || $routeName === 'home' || $routeN
         
         {{-- Mi Portal --}}
         @auth
-        <a href="{{ route('home.dashboard') }}" 
-           class="block px-3 py-1 text-sm transition-colors {{ (request()->routeIs('home.dashboard') || request()->routeIs('home.capacitacions.*') || request()->routeIs('home.tickets.*') || request()->routeIs('home.encuestas.*')) ? 'text-blue-600 font-medium border-l-2 border-blue-600 pb-1' : 'text-gray-600 hover:text-gray-900' }}">
+        <a href="{{ route('home.sistemas') }}" 
+           class="block px-3 py-1 text-sm transition-colors {{ (request()->routeIs('home.sistemas') || request()->routeIs('home.capacitacions.*') || request()->routeIs('home.tickets.*') || request()->routeIs('home.encuestas.*')) ? 'text-blue-600 font-medium border-l-2 border-blue-600 pb-1' : 'text-gray-600 hover:text-gray-900' }}">
             Mi Portal
         </a>
         @else

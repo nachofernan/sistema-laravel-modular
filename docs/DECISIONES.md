@@ -681,3 +681,16 @@ pelado. Tampoco se borran por ahora las tablas huérfanas que ya existen en las 
 **Se descartó:** Eventos fijos como los mensajes (sin editar ni borrar). Eventos sin fecha al final de la línea. Mostrar en el panel solo el
 último evento o un desplegable por fila (se eligió la mini línea con puntos). Renombrar la columna a `fecha_acta_inicio`. Una lista de
 transportistas: se escribe a mano.
+
+## 2026-12-02 — El login lleva al buscador; el espacio de Sistemas deja de llamarse «dashboard»
+
+- Después del login se cae en el buscador de la plataforma (`fortify.home = '/'`), que es la puerta de entrada común a todos. El espacio de
+  tickets e inventario personal es un lugar al que se va, no el inicio.
+- Ese espacio se llama **Sistemas** en todas las capas (ruta `home.sistemas`, URL, vista, componentes Livewire), como Capacitaciones.
+  `/home/dashboard` queda como redirect para no romper links guardados.
+- Los usuarios de un rol se pueden asignar desde el propio rol, pasando por `User::sincronizarRoles()` para que quede en el historial.
+
+**Motivo:** Usabilidad: el nombre «dashboard» no decía qué era, y asignar un rol nuevo obligaba a recorrer usuario por usuario.
+
+**Se descartó:** Renombrar solo lo visible y dejar los componentes en el namespace `Dashboard`. Una pantalla aparte para los usuarios del
+rol: se edita dentro del modal «Usuarios» del detalle del módulo y en Editar Rol, con el mismo componente.

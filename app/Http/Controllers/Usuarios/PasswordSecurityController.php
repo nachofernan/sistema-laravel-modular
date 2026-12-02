@@ -48,7 +48,7 @@ class PasswordSecurityController extends Controller
             'ip_address' => $request->ip(),
         ]);
 
-        return redirect()->route('home.dashboard')->with('mensaje_verde', '¡La contraseña fue actualizada con éxito!');
+        return redirect()->route('home.sistemas')->with('mensaje_verde', '¡La contraseña fue actualizada con éxito!');
 
     }
 }

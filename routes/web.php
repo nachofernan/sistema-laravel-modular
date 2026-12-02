@@ -43,7 +43,9 @@ Route::get('/docs/{documento}', [HomeController::class, 'documentoDownload'])->n
 // Rutas del área personal del usuario (home). Incluye las rutas de usuario de Tickets y Capacitaciones;
 // las rutas del encargado/admin de esos módulos viven en routes/tickets.php y routes/capacitaciones.php.
 Route::middleware(['auth', 'PasswordExpiryCheck'])->prefix('home')->name('home.')->group(function () {
-    Route::get('/dashboard', [HomeController::class, 'dashboard'])->name('dashboard');
+    Route::get('/sistemas', [HomeController::class, 'sistemas'])->name('sistemas');
+    // URL vieja del espacio de Sistemas: puede estar guardada en favoritos.
+    Route::get('/dashboard', fn () => redirect()->route('home.sistemas'));
 
     Route::resource('tickets', TicketController::class)->names('tickets');
     Route::resource('mensajes', MensajeController::class)->names('mensajes');
