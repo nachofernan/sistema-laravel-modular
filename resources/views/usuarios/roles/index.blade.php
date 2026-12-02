@@ -22,6 +22,9 @@
                                 Nombre
                             </th>
                             <th class="th-index">
+                                Usuarios
+                            </th>
+                            <th class="th-index">
                                 
                             </th>
                             <th class="th-index">
@@ -43,7 +46,7 @@
                                 $sistema = $actual;
                             @endphp
                             <tr class="hover:bg-gray-300">
-                                <td colspan="4" class="td-index">
+                                <td colspan="5" class="td-index">
                                     {{$sistema}}
                                 </td>
                             </tr>
@@ -56,8 +59,11 @@
                                 {{$role->name}}
                             </td>
                             <td class="td-index">
+                                {{$role->users_count}}
+                            </td>
+                            <td class="td-index">
                                 @can('Usuarios/Roles/Editar')
-                                <a href="{{ route('usuarios.roles.edit', $role) }}" class="link-azul">Editar Rol</a>
+                                <a href="{{ route('usuarios.roles.edit', $role) }}" class="link-azul">Editar rol / usuarios</a>
                                 @endcan
                             </td>
                             <td class="td-index">

@@ -128,8 +128,8 @@ $visibleModules = $sidebarService->getVisibleModules();
             
             @auth
             <div class="my-2 border-t border-gray-50"></div>
-            <a href="{{ route('home.dashboard') }}" 
-               class="block px-3 py-1.5 text-sm transition-colors {{ (request()->routeIs('home.dashboard') || request()->routeIs('home.tickets.*')) ? 'text-blue-600 font-semibold bg-blue-50/50 border-l-2 border-blue-600 -ml-[1px]' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50' }}">
+            <a href="{{ route('home.sistemas') }}" 
+               class="block px-3 py-1.5 text-sm transition-colors {{ (request()->routeIs('home.sistemas') || request()->routeIs('home.tickets.*')) ? 'text-blue-600 font-semibold bg-blue-50/50 border-l-2 border-blue-600 -ml-[1px]' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50' }}">
                 Sistemas
             </a>
             <a href="{{ route('home.capacitacions.index') }}"

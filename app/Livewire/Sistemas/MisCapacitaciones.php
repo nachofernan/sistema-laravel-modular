@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Livewire\Dashboard;
+namespace App\Livewire\Sistemas;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -22,6 +22,6 @@ class MisCapacitaciones extends Component
 
     public function render()
     {
-        return view('livewire.dashboard.mis-capacitaciones');
+        return view('livewire.sistemas.mis-capacitaciones');
     }
 }

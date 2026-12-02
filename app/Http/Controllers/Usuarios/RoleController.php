@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers\Usuarios;
 
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\Usuarios\Permission;
 use App\Models\Usuarios\Role;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\Middleware;
 
 class RoleController extends Controller
 {
-
     public static function middleware(): array
     {
         return [
@@ -25,7 +24,8 @@ class RoleController extends Controller
     public function index()
     {
         //
-        $roles = Role::orderBy('name', 'asc')->get();
+        $roles = Role::withCount('users')->orderBy('name', 'asc')->get();
+
         return view('usuarios.roles.index', compact('roles'));
     }
 
@@ -36,6 +36,7 @@ class RoleController extends Controller
     {
         //
         $permissions = Permission::orderBy('name', 'asc')->get();
+
         return view('usuarios.roles.create', compact('permissions'));
     }
 
@@ -46,8 +47,14 @@ class RoleController extends Controller
     {
         //
         $role = Role::create($request->all());
-        $permisos = $request->all()['permissions'] ?? array();
+        $permisos = $request->all()['permissions'] ?? [];
         $role->syncPermissions(array_keys($permisos));
+
+        // Se vuelve a la edición para poder cargarle los usuarios en el momento (si puede editar roles).
+        if ($request->user()->can('Usuarios/Roles/Editar')) {
+            return redirect()->route('usuarios.roles.edit', $role);
+        }
+
         return redirect()->route('usuarios.roles.index');
     }
 
@@ -66,6 +73,7 @@ class RoleController extends Controller
     {
         //
         $role = Role::find($id);
+
         return view('usuarios.roles.edit', compact('role'));
     }
 
@@ -77,6 +85,7 @@ class RoleController extends Controller
         //
         $role = Role::find($id);
         $role->update($request->all());
+
         return redirect()->route('usuarios.roles.edit', $role);
     }
 
@@ -92,6 +101,7 @@ class RoleController extends Controller
     {
         //
         $permissions = Permission::orderBy('name', 'asc')->get();
+
         return view('usuarios.roles.permissions', compact('role', 'permissions'));
     }
 
@@ -101,8 +111,9 @@ class RoleController extends Controller
     public function sync_permissions(Request $request, Role $role)
     {
         //
-        $permisos = $request->all()['permissions'] ?? array();
+        $permisos = $request->all()['permissions'] ?? [];
         $role->syncPermissions(array_keys($permisos));
+
         return redirect()->route('usuarios.roles.permissions', $role);
     }
 }

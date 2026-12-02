@@ -1,36 +1,42 @@
 <x-app-layout>
-    <div class="w-full max-w-7xl mx-auto">
-        <div class="relative flex flex-col min-w-0 break-words bg-white w-full mb-6 shadow-lg rounded ">
-            <div class="block w-full overflow-x-auto py-5 px-5">
-                <form action="{{route('usuarios.roles.update', $role)}}" method="POST">
-                    {{ method_field('PUT') }}
-                    {{ csrf_field() }}
-                    <div class="flex items-center space-x-5">
-                        <div class="block pl-2 font-semibold text-xl self-start text-gray-700">
-                          <h2 class="leading-relaxed">Editar Rol</h2>
-                        </div>
-                      </div>
-                      <div class="divide-y divide-gray-200">
-                        <div class="py-8 text-base leading-6 space-y-4 text-gray-700 sm:text-lg sm:leading-7">
-                          <div class="flex flex-col">
-                            <label class="leading-loose">Nombre del Rol</label>
-                            <input type="text" name="name" value="{{$role->name}}" placeholder="Nombre de Rol" class="px-4 py-2 border focus:ring-gray-500 focus:border-gray-900 w-full sm:text-sm border-gray-300 rounded-md focus:outline-none text-gray-600">
-                          </div>
-                          <div class="flex flex-col">
-                            <label class="text-sm">El Rol debe tener la siguiente práctica: <span class="font-bold">(Nombre-de-sistema)/(Rol-en-sistema)</span></label>
-                            <label class="text-sm">Ejemplo: <span class="font-bold">Proveedores/Documentación</span> (con permisos crud en documentación)</label>
-                            <label class="text-sm">Ejemplo: <span class="font-bold">Plataforma/Sistemas</span> (con acceso full de sistemas)</label>
-                            <label class="text-sm">El Rol Admin es único y contempla a todos los sistemas y permisos.</label>
-                          </div>
-                        </div>
-                        <div class="pt-4 flex items-center space-x-4">
-                            <a class="flex justify-center items-center w-full text-gray-900 px-4 py-3 rounded-md focus:outline-none" href="{{route('usuarios.roles.index')}}">Cancelar</a>
-                            <button class="bg-blue-500 flex justify-center items-center w-full text-white px-4 py-3 rounded-md focus:outline-none">Actualizar</button>
-                        </div>
-                      </div>
+    <x-page-header title="Editar rol: {{ $role->name }}">
+        <x-slot:actions>
+            <a href="{{ route('usuarios.roles.permissions', $role) }}"
+               class="px-3 py-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm rounded-md transition-colors">
+                Permisos
+            </a>
+            <a href="{{ route('usuarios.roles.index') }}"
+               class="px-3 py-1.5 bg-gray-500 hover:bg-gray-600 text-white text-sm rounded-md transition-colors">
+                Volver al listado
+            </a>
+        </x-slot:actions>
+    </x-page-header>
 
-                </form>
-            </div>
+    <div class="w-full max-w-3xl mx-auto space-y-4">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <form action="{{ route('usuarios.roles.update', $role) }}" method="POST">
+                @method('PUT')
+                @csrf
+
+                <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Nombre del rol</label>
+                <div class="flex gap-2">
+                    <input type="text" name="name" id="name" value="{{ old('name', $role->name) }}"
+                           placeholder="Sistema/Rol"
+                           class="flex-1 px-3 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">
+                    <button type="submit"
+                            class="px-4 py-1.5 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors">
+                        Guardar
+                    </button>
+                </div>
+                <p class="mt-1 text-xs text-gray-500">
+                    Formato <span class="font-medium">Sistema/Rol</span>, por ejemplo <span class="font-medium">Proveedores/Documentación</span>.
+                    El rol Plataforma/Admin es único y contempla todos los sistemas y permisos.
+                </p>
+            </form>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            @livewire('usuarios.roles.usuarios', ['role' => $role])
         </div>
     </div>
 </x-app-layout>

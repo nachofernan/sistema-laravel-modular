@@ -1,11 +1,5 @@
 <x-app-layout>
-    <x-page-header title="Dashboard Personal">
-        <x-slot:actions>
-            <span class="text-sm text-gray-500">
-                Bienvenido, {{ Auth::user()->realname }}
-            </span>
-        </x-slot:actions>
-    </x-page-header>
+    <x-page-header title="Capacitaciones" />
 
     @if (session('mensaje_verde'))
         <div class="mb-6">
@@ -26,6 +20,6 @@
     @endif
 
         <!-- Componente: Mis Capacitaciones -->
-        @livewire('dashboard.mis-capacitaciones')
+        @livewire('sistemas.mis-capacitaciones')
 
 </x-app-layout>
