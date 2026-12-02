@@ -24,7 +24,7 @@ trait EligeRol
 
     public bool $comoComite = false;
 
-    public array $comite = ['numero' => null, 'fecha' => null];
+    public array $comite = ['reunion_id' => null];
 
     #[Locked]
     public ?int $areaModelo = null;
@@ -49,7 +49,7 @@ trait EligeRol
     /**
      * Lo que llama el botón de guardar: abre el modal si hay que elegir rol o
      * confirmar el comité, y si no guarda directo.
-     * Tests: el_comite_confirma_con_numero_y_fecha_al_editar_lo_aprobado.
+     * Tests: el_comite_confirma_la_reunion_al_editar_lo_aprobado.
      */
     public function pedirGuardar(): void
     {
@@ -71,7 +71,7 @@ trait EligeRol
     public function abrirElegirRol(): void
     {
         $this->resetErrorBag('comite');
-        $this->comite = ['numero' => null, 'fecha' => null];
+        $this->comite = ['reunion_id' => null];
         $this->eligiendoRol = true;
     }
 

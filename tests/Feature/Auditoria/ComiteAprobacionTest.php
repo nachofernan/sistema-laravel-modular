@@ -10,6 +10,7 @@ use App\Models\Auditoria\Area;
 use App\Models\Auditoria\Control;
 use App\Models\Auditoria\Estado;
 use App\Models\Auditoria\PlanAccion;
+use App\Models\Auditoria\ReunionComite;
 use App\Models\Auditoria\Tarea;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
@@ -19,8 +20,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Comité que dictamina cada aprobación (D-039): número y fecha opcionales en la
- * Actualizacion que deja la aprobación de un elemento o de una propuesta.
+ * Comité que dictamina cada aprobación (D-039, D-061): la reunión de comité, opcional,
+ * en la Actualizacion que deja la aprobación de un elemento o de una propuesta.
  */
 #[Group('auditoria-flujo')]
 class ComiteAprobacionTest extends TestCase
@@ -40,6 +41,11 @@ class ComiteAprobacionTest extends TestCase
         $this->gerencia = Area::factory()->gerencia()->create(['nombre' => 'Gerencia Legales', 'area_id' => $raiz->id]);
         $this->comite = User::factory()->comite()->create(['area_id' => $raiz->id]);
         $this->gerente = User::factory()->responsablePrimario()->create(['area_id' => $this->gerencia->id]);
+    }
+
+    private function reunion(string $numero, string $fecha = '2026-10-01'): ReunionComite
+    {
+        return ReunionComite::create(['numero' => $numero, 'fecha' => $fecha]);
     }
 
     private function aprobacionDe($elemento): Actualizacion
@@ -68,20 +74,18 @@ class ComiteAprobacionTest extends TestCase
         $plan = PlanAccion::factory()->create(['area_id' => $this->gerencia->id, 'estado_id' => Estado::validado()->id]);
         $tarea = Tarea::factory()->create(['area_id' => $this->gerencia->id, 'estado_id' => Estado::validado()->id]);
         $plan->tareas()->attach($tarea->id);
+        $reunion = $this->reunion('15/2026', '2026-10-20');
 
         Livewire::actingAs($this->comite)
             ->test(ValidacionCascadaModal::class)
             ->call('abrir', 'plan', $plan->id, 'aprobar')
-            ->set('comite.numero', '15/2026')
-            ->set('comite.fecha', '2026-10-20')
+            ->set('comite.reunion_id', $reunion->id)
             ->call('confirmar')
             ->assertHasNoErrors();
 
         foreach ([$plan, $tarea] as $elemento) {
             $this->assertSame('aprobado', $elemento->fresh()->estado->nombre);
-            $aprobacion = $this->aprobacionDe($elemento);
-            $this->assertSame('15/2026', $aprobacion->comite_numero);
-            $this->assertSame('2026-10-20', $aprobacion->comite_fecha->toDateString());
+            $this->assertSame($reunion->id, $this->aprobacionDe($elemento)->reunion_comite_id);
         }
     }
 
@@ -101,17 +105,16 @@ class ComiteAprobacionTest extends TestCase
     }
 
     #[Test]
-    public function el_comite_con_fecha_futura_o_numero_largo_no_aprueba(): void
+    public function una_reunion_inexistente_se_rechaza_al_aprobar(): void
     {
         $plan = PlanAccion::factory()->create(['area_id' => $this->gerencia->id, 'estado_id' => Estado::validado()->id]);
 
         Livewire::actingAs($this->comite)
             ->test(ValidacionCascadaModal::class)
             ->call('abrir', 'plan', $plan->id, 'aprobar')
-            ->set('comite.numero', str_repeat('9', 21))
-            ->set('comite.fecha', now()->addDay()->toDateString())
+            ->set('comite.reunion_id', 999999)
             ->call('confirmar')
-            ->assertHasErrors(['comite.numero', 'comite.fecha']);
+            ->assertHasErrors(['comite.reunion_id']);
 
         $this->assertSame('validado', $plan->fresh()->estado->nombre);
     }
@@ -121,18 +124,16 @@ class ComiteAprobacionTest extends TestCase
     {
         $conComite = Control::factory()->valorado()->create(['area_id' => $this->gerencia->id, 'estado_id' => Estado::validado()->id]);
         $sinComite = Control::factory()->valorado()->create(['area_id' => $this->gerencia->id, 'estado_id' => Estado::validado()->id]);
+        $reunion = $this->reunion('7', '2026-09-01');
 
         $this->actingAs($this->comite)
-            ->post(route('auditoria.controles.aprobar', $conComite), ['comite' => ['numero' => '7', 'fecha' => '2026-09-01']])
+            ->post(route('auditoria.controles.aprobar', $conComite), ['comite' => ['reunion_id' => $reunion->id]])
             ->assertSessionHasNoErrors();
         $this->actingAs($this->comite)
             ->post(route('auditoria.controles.aprobar', $sinComite))
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(['numero' => '7', 'fecha' => '2026-09-01'], [
-            'numero' => $this->aprobacionDe($conComite)->comite_numero,
-            'fecha' => $this->aprobacionDe($conComite)->comite_fecha->toDateString(),
-        ]);
+        $this->assertSame($reunion->id, $this->aprobacionDe($conComite)->reunion_comite_id);
         $this->assertSame('aprobado', $sinComite->fresh()->estado->nombre);
         $this->assertNull($this->aprobacionDe($sinComite)->comiteVigente());
     }
@@ -141,36 +142,34 @@ class ComiteAprobacionTest extends TestCase
     public function aprobar_una_propuesta_guarda_el_comite(): void
     {
         $propuesta = $this->propuestaValidadaSobreControlAprobado();
+        $reunion = $this->reunion('12');
 
         Livewire::actingAs($this->comite)
             ->test(GestionActualizaciones::class, ['modelType' => 'control', 'modelId' => $propuesta->actualizable_id, 'variante' => 'timeline'])
-            ->dispatch('resolver-actualizacion', id: $propuesta->id, accion: 'aprobar', comite: ['numero' => '12', 'fecha' => '2026-10-01']);
+            ->dispatch('resolver-actualizacion', id: $propuesta->id, accion: 'aprobar', comite: ['reunion_id' => $reunion->id]);
 
         $propuesta->refresh();
         $this->assertSame('aprobado', $propuesta->estado->nombre);
         $this->assertSame('Control renombrado', $propuesta->actualizable->fresh()->nombre);
-        $this->assertSame(['numero' => '12', 'fecha' => '2026-10-01'], [
-            'numero' => $propuesta->comite_numero,
-            'fecha' => $propuesta->comite_fecha->toDateString(),
-        ]);
+        $this->assertSame($reunion->id, $propuesta->reunion_comite_id);
     }
 
     #[Test]
     public function aprobar_una_propuesta_desde_pendientes_guarda_el_comite(): void
     {
         $propuesta = $this->propuestaValidadaSobreControlAprobado();
+        $reunion = $this->reunion('3');
 
         Livewire::actingAs($this->comite)
             ->test(AccionActualizacionModal::class)
             ->call('abrir', $propuesta->id, 'aprobar')
-            ->set('comite.numero', '3')
+            ->set('comite.reunion_id', $reunion->id)
             ->call('confirmar')
             ->assertHasNoErrors();
 
         $propuesta->refresh();
         $this->assertSame('aprobado', $propuesta->estado->nombre);
-        $this->assertSame('3', $propuesta->comite_numero);
-        $this->assertNull($propuesta->comite_fecha);
+        $this->assertSame($reunion->id, $propuesta->reunion_comite_id);
     }
 
     private function controlAprobadoPorRuta(array $datos = []): Control
@@ -193,15 +192,17 @@ class ComiteAprobacionTest extends TestCase
     {
         $control = $this->controlAprobadoPorRuta();
         $aprobacion = $this->aprobacionDe($control);
+        $primera = $this->reunion('10', '2026-08-01');
+        $segunda = $this->reunion('11');
 
-        $this->cargarComite($control, $aprobacion->id, ['numero' => '10', 'fecha' => '2026-08-01'])->assertHasNoErrors();
-        $this->cargarComite($control, $aprobacion->id, ['numero' => '11', 'fecha' => ''])->assertHasNoErrors();
+        $this->cargarComite($control, $aprobacion->id, ['reunion_id' => $primera->id])->assertHasNoErrors();
+        $this->cargarComite($control, $aprobacion->id, ['reunion_id' => $segunda->id])->assertHasNoErrors();
 
         $aprobacion->refresh();
-        $this->assertNull($aprobacion->comite_numero, 'la aprobación original no se reescribe');
+        $this->assertNull($aprobacion->reunion_comite_id, 'la aprobación original no se reescribe');
         $this->assertCount(2, $aprobacion->registrosComite);
-        $this->assertSame(['numero' => '11', 'fecha' => null], $aprobacion->comiteVigente());
-        $this->assertSame(['numero' => '11', 'fecha' => null], Actualizacion::comiteVigenteDe($control));
+        $this->assertTrue($segunda->is($aprobacion->comiteVigente()));
+        $this->assertTrue($segunda->is(Actualizacion::comiteVigenteDe($control)));
     }
 
     #[Test]
@@ -210,26 +211,30 @@ class ComiteAprobacionTest extends TestCase
         // Como lo sembrado: aprobado sin "Aprobado por…" en el historial.
         $control = Control::factory()->valorado()->create(['area_id' => $this->gerencia->id, 'estado_id' => Estado::aprobado()->id]);
         $this->assertNull(Actualizacion::comiteVigenteDe($control));
+        $reunion = $this->reunion('1');
 
-        $this->cargarComite($control, null, ['numero' => '1', 'fecha' => '2026-10-01'])
+        $this->cargarComite($control, null, ['reunion_id' => $reunion->id])
             ->assertHasNoErrors();
 
         $registro = $control->actualizaciones()->where('data->tipo', 'comite')->sole();
         $this->assertNull($registro->comite_de_id);
-        $this->assertSame('1', Actualizacion::comiteVigenteDe($control)['numero']);
+        $this->assertSame('Comité N° 1 del 01/10/2026 para la aprobación', $registro->mensaje);
+        $this->assertTrue($reunion->is(Actualizacion::comiteVigenteDe($control)));
     }
 
     #[Test]
     public function desde_la_ficha_se_carga_sobre_la_ultima_aprobacion(): void
     {
-        $control = $this->controlAprobadoPorRuta(['comite' => ['numero' => '4']]);
+        $cuatro = $this->reunion('4');
+        $cinco = $this->reunion('5');
+        $control = $this->controlAprobadoPorRuta(['comite' => ['reunion_id' => $cuatro->id]]);
 
-        $this->cargarComite($control, null, ['numero' => '5'])->assertHasNoErrors();
+        $this->cargarComite($control, null, ['reunion_id' => $cinco->id])->assertHasNoErrors();
 
         $aprobacion = $this->aprobacionDe($control);
-        $this->assertSame('4', $aprobacion->comite_numero);
+        $this->assertSame($cuatro->id, $aprobacion->reunion_comite_id);
         $this->assertSame($aprobacion->id, $control->actualizaciones()->where('data->tipo', 'comite')->sole()->comite_de_id);
-        $this->assertSame('5', Actualizacion::comiteVigenteDe($control)['numero']);
+        $this->assertTrue($cinco->is(Actualizacion::comiteVigenteDe($control)));
     }
 
     #[Test]
@@ -244,8 +249,9 @@ class ComiteAprobacionTest extends TestCase
         $this->assertEquals($this->comite->id, $edicion->aprobado_por_id);
         $this->assertTrue($edicion->esAprobacion());
 
-        $this->cargarComite($control, $edicion->id, ['numero' => '20'])->assertHasNoErrors();
-        $this->assertSame('20', $edicion->fresh()->comiteVigente()['numero']);
+        $reunion = $this->reunion('20');
+        $this->cargarComite($control, $edicion->id, ['reunion_id' => $reunion->id])->assertHasNoErrors();
+        $this->assertTrue($reunion->is($edicion->fresh()->comiteVigente()));
 
         // La propuesta del gerente sobre algo aprobado no nace aprobada: no es una aprobación.
         $propuesta = Actualizacion::registrarCambioCampos($control->fresh(), $this->gerente, 'Otra', ['nombre' => 'Otro nombre']);
@@ -256,29 +262,35 @@ class ComiteAprobacionTest extends TestCase
     #[Test]
     public function la_ficha_y_la_actividad_muestran_el_comite(): void
     {
-        $control = $this->controlAprobadoPorRuta(['comite' => ['numero' => '4', 'fecha' => '2026-10-15']]);
+        $reunion = $this->reunion('4', '2026-10-15');
+        $control = $this->controlAprobadoPorRuta(['comite' => ['reunion_id' => $reunion->id]]);
 
         $this->actingAs($this->comite)->get(route('auditoria.controles.show', $control))
             ->assertOk()
             ->assertSee('Comité N° 4 · 15/10/2026')
-            ->assertSee('Corregir comité');
+            ->assertSee('Corregir comité')
+            ->assertSee(route('auditoria.reuniones-comite.show', $reunion));
 
         Livewire::actingAs($this->comite)
             ->test(GestionActualizaciones::class, ['modelType' => 'control', 'modelId' => $control->id, 'variante' => 'timeline'])
             ->call('abrirActividad')
             ->assertSee('Comité N° 4 · 15/10/2026');
 
+        // El gerente ve el comité pero no puede corregirlo ni entrar a la ficha de la reunión.
         $this->actingAs($this->gerente)->get(route('auditoria.controles.show', $control))
             ->assertOk()
-            ->assertDontSee('Corregir comité');
+            ->assertSee('Comité N° 4 · 15/10/2026')
+            ->assertDontSee('Corregir comité')
+            ->assertDontSee(route('auditoria.reuniones-comite.show', $reunion));
     }
 
     #[Test]
-    public function cargar_el_comite_exige_numero_o_fecha(): void
+    public function cargar_el_comite_exige_la_reunion(): void
     {
         $control = $this->controlAprobadoPorRuta();
 
-        $this->cargarComite($control, null, ['numero' => '', 'fecha' => ''])->assertHasErrors('comite.numero');
+        $this->cargarComite($control, null, ['reunion_id' => ''])->assertHasErrors('comite.reunion_id');
+        $this->cargarComite($control, null, ['reunion_id' => 999999])->assertHasErrors('comite.reunion_id');
         $this->assertSame(0, $control->actualizaciones()->where('data->tipo', 'comite')->count());
     }
 
@@ -288,11 +300,13 @@ class ComiteAprobacionTest extends TestCase
         $control = $this->controlAprobadoPorRuta();
         $aprobacion = $this->aprobacionDe($control);
         $empleado = User::factory()->colaborador()->create(['area_id' => $this->gerencia->id]);
+        $uno = ['reunion_id' => $this->reunion('1')->id];
+        $dos = ['reunion_id' => $this->reunion('2')->id];
 
         // Gerente y empleado del área: 403.
         foreach ([$this->gerente, $empleado] as $usuario) {
             $this->assertFalse($usuario->can('registrarComite', [Actualizacion::class, $control, $aprobacion]));
-            $this->cargarComite($control, $aprobacion->id, ['numero' => '1'], $usuario)->assertForbidden();
+            $this->cargarComite($control, $aprobacion->id, $uno, $usuario)->assertForbidden();
         }
 
         // Una propuesta todavía validada no es una aprobación.
@@ -300,21 +314,21 @@ class ComiteAprobacionTest extends TestCase
             'user_id' => $this->gerente->id, 'mensaje' => 'Cambio', 'estado_id' => Estado::validado()->id,
             'data' => ['tipo' => 'cambio', 'campos' => ['nombre' => 'Otro']],
         ]);
-        $this->cargarComite($control, $propuesta->id, ['numero' => '1'])->assertForbidden();
+        $this->cargarComite($control, $propuesta->id, $uno)->assertForbidden();
 
         // Un registro de comité tampoco: se corrige sobre la aprobación.
-        $this->cargarComite($control, $aprobacion->id, ['numero' => '1']);
+        $this->cargarComite($control, $aprobacion->id, $uno);
         $registro = $control->actualizaciones()->where('data->tipo', 'comite')->sole();
-        $this->cargarComite($control, $registro->id, ['numero' => '2'])->assertForbidden();
+        $this->cargarComite($control, $registro->id, $dos)->assertForbidden();
 
         // La aprobación de otro elemento, desde este: 403.
         $otro = $this->controlAprobadoPorRuta();
-        $this->cargarComite($control, $this->aprobacionDe($otro)->id, ['numero' => '1'])->assertForbidden();
+        $this->cargarComite($control, $this->aprobacionDe($otro)->id, $uno)->assertForbidden();
 
         // Un elemento que no está aprobado: 403.
         $validado = Control::factory()->valorado()->create(['area_id' => $this->gerencia->id, 'estado_id' => Estado::validado()->id]);
         $this->assertFalse($this->comite->can('registrarComite', [Actualizacion::class, $validado]));
-        $this->cargarComite($validado, null, ['numero' => '1'])->assertForbidden();
+        $this->cargarComite($validado, null, $uno)->assertForbidden();
 
         $this->assertSame(1, Actualizacion::where('data->tipo', 'comite')->count());
     }

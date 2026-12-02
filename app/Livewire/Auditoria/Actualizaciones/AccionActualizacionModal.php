@@ -41,7 +41,7 @@ class AccionActualizacionModal extends Component
     public string $motivo = '';
 
     /** Comité que dictamina la aprobación (D-039), opcional. */
-    public array $comite = ['numero' => '', 'fecha' => ''];
+    public array $comite = ['reunion_id' => null];
 
     #[On('abrir-accion-actualizacion')]
     public function abrir(int $actualizacionId, string $accion): void

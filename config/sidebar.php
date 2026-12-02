@@ -312,6 +312,7 @@ return [
                 ['name' => 'Vencimientos', 'route' => 'auditoria.vencimientos.index', 'permission' => 'Auditoria/Tareas/Ver', 'active_when' => 'auditoria.vencimientos.*'],
                 ['name' => 'Interno', 'route' => 'auditoria.interno.index', 'permission' => 'Auditoria/Riesgos/Editar', 'active_when' => 'auditoria.interno.*'],
                 ['name' => 'Pendientes', 'route' => 'auditoria.pendientes.index', 'permission' => ['Auditoria/Riesgos/Validar', 'Auditoria/Riesgos/Aprobar'], 'active_when' => 'auditoria.pendientes.*'],
+                ['name' => 'Reuniones de comité', 'route' => 'auditoria.reuniones-comite.index', 'permission' => 'Auditoria/Comites/Gestionar', 'active_when' => 'auditoria.reuniones-comite.*'],
                 // La ruta existe sólo con config('auditoria.revision_inicial.activa').
                 ['name' => 'Revisión inicial', 'route' => 'auditoria.revision-inicial.index', 'permission' => 'Auditoria/Riesgos/Ver', 'active_when' => 'auditoria.revision-inicial.*'],
             ],

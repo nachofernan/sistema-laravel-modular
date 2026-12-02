@@ -7,6 +7,7 @@ use App\Http\Controllers\Auditoria\ObjetivoController;
 use App\Http\Controllers\Auditoria\PendienteController;
 use App\Http\Controllers\Auditoria\PlanAccionController;
 use App\Http\Controllers\Auditoria\ReporteController;
+use App\Http\Controllers\Auditoria\ReunionComiteController;
 use App\Http\Controllers\Auditoria\RiesgoController;
 use App\Http\Controllers\Auditoria\TareaController;
 use App\Http\Controllers\Auditoria\VencimientoController;
@@ -130,6 +131,12 @@ Route::prefix('auditoria')->name('auditoria.')->middleware(['role:Auditoria/Acce
         ->name('actualizaciones.rechazar');
     Route::get('actualizaciones/{actualizacion}/adjuntos/{media}', [ActualizacionController::class, 'descargarAdjunto'])
         ->name('actualizaciones.adjuntos.download');
+
+    // -------------------------------------------------------------------
+    // Reuniones del comité (D-061): ABM y ficha con lo resuelto en cada una
+    // -------------------------------------------------------------------
+    Route::resource('reuniones-comite', ReunionComiteController::class)
+        ->parameters(['reuniones-comite' => 'reunion']);
 
     // -------------------------------------------------------------------
     // Pendientes (qué tiene que validar/aprobar el usuario logueado)

@@ -11,6 +11,11 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-02
 
+### Auditoría — reuniones de comité
+Nueva entidad Reunión de comité (N° y fecha) con ABM y ficha para coordinación del comité y admin (`Auditoria/Comites/Gestionar`). Las
+aprobaciones, los cambios y bajas establecidos por el comité y las cargas posteriores se asocian a una reunión elegida de un select (opcional),
+en lugar de N° y fecha sueltos. El rol pasa a `Auditoria/CoordinacionComite`. Ver D-061 y `docs/updates/2026-12-02_reuniones-comite.md`.
+
 ### Tests — bases `*_testing` aisladas, candado y grupos de Auditoría
 Los tests dejan de correr contra las bases de dev: cada conexión apunta a `<modulo>_testing`, el `TestCase` aborta si alguna no lo es, y
 `tests:preparar-bases` las rearma solo cuando cambian las migraciones (con una base mínima en `database/seeders/Testing/`). Se van el vaciado

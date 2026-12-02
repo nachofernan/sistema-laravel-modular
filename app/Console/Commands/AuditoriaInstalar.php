@@ -45,6 +45,16 @@ class AuditoriaInstalar extends Command
         'Auditoria/Propuestas/Auditar',
         'Auditoria/RevisionInicial/Revisar',
         'Auditoria/RevisionInicial/Firmar',
+        'Auditoria/Comites/Gestionar',
+    ];
+
+    /**
+     * Nombre viejo de un rol => nombre actual (D-061). El instalador renombra el rol existente
+     * en lugar de crear uno nuevo, así conserva a quienes ya lo tenían.
+     */
+    public const ROLES_RENOMBRADOS = [
+        'Auditoria/Comite' => User::ROL_AUDITORIA_COMITE,
+        'Auditoria/CoordinaciónComite' => User::ROL_AUDITORIA_COMITE,
     ];
 
     /** Tablas del dominio, hijas antes que padres, que --force vacía (los catálogos quedan). */
@@ -92,7 +102,7 @@ class AuditoriaInstalar extends Command
             User::ROL_AUDITORIA_ACCESO => $porAccion('Ver'),
             User::ROL_AUDITORIA_COLABORADOR => [...$porAccion('Editar'), 'Auditoria/RevisionInicial/Revisar'],
             User::ROL_AUDITORIA_RESPONSABLE_PRIMARIO => [...$porAccion('Editar'), ...$porAccion('Validar'), 'Auditoria/RevisionInicial/Firmar'],
-            User::ROL_AUDITORIA_COMITE => [...$porAccion('Editar'), ...$porAccion('Aprobar')],
+            User::ROL_AUDITORIA_COMITE => [...$porAccion('Editar'), ...$porAccion('Aprobar'), 'Auditoria/Comites/Gestionar'],
             User::ROL_AUDITORIA_AUDITOR => ['Auditoria/Controles/Testear', 'Auditoria/Propuestas/Auditar'],
             User::ROL_AUDITORIA_ADMIN => self::permisos(),
         ];
@@ -164,12 +174,33 @@ class AuditoriaInstalar extends Command
             Permission::firstOrCreate(['name' => $permiso, 'guard_name' => 'web']);
         }
 
+        $this->renombrarRoles();
+
         foreach (self::roles() as $nombre => $permisos) {
             Role::firstOrCreate(['name' => $nombre, 'guard_name' => 'web'])->syncPermissions($permisos);
             $this->line("{$nombre}: ".count($permisos).' permisos');
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    /**
+     * Pasa los roles de ROLES_RENOMBRADOS a su nombre actual, salvo que ya exista otro rol con
+     * ese nombre. La collation de MySQL ignora los acentos: buscar 'CoordinaciónComite' también
+     * encuentra el rol ya renombrado, y por eso se compara el nombre exacto en PHP.
+     * Test: renombra el rol de comite viejo conservando a quienes lo tenian.
+     */
+    private function renombrarRoles(): void
+    {
+        foreach (self::ROLES_RENOMBRADOS as $viejo => $nuevo) {
+            $rol = Role::where('name', $viejo)->where('guard_name', 'web')->first();
+
+            if ($rol && $rol->name !== $nuevo
+                && ! Role::where('name', $nuevo)->where('guard_name', 'web')->whereKeyNot($rol->id)->exists()) {
+                $rol->update(['name' => $nuevo]);
+                $this->line("Rol {$viejo} renombrado a {$nuevo}.");
+            }
+        }
     }
 
     private function organigrama(): void

@@ -49,7 +49,7 @@ class ValidacionMasivaService
      *
      * @param  array  $bloqueantesSeleccionados  [['tipo' => 'objetivo', 'id' => 1, 'nivel' => 0], ...]
      * @param  array  $opcionalesSeleccionados  [['tipo' => 'control', 'id' => 5], ...]
-     * @param  array|null  $comite  ['numero', 'fecha'] del comité que aprobó (D-039); lo comparten
+     * @param  array|null  $comite  ['reunion_id'] de la reunión del comité (D-061); lo comparten
      *                              todas las aprobaciones de la cascada. Ignorado al validar.
      * @return array{ok?: true, exitosos?: array, error?: string, fallidos?: array}
      */

@@ -55,7 +55,7 @@ class ValidacionCascadaModal extends Component
     public array $impedimentos = [];
 
     /** Comité que dictaminó la aprobación (D-039), opcional. Sólo se usa al aprobar. */
-    public array $comite = ['numero' => '', 'fecha' => ''];
+    public array $comite = ['reunion_id' => null];
 
     /**
      * Contador que se incrementa en CADA intento de toggle, se acepte o se

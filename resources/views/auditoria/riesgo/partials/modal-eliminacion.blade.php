@@ -9,7 +9,7 @@
     $comiteEliminacion (la elimina el comité en el acto: pide N° y fecha, D-053).
 --}}
 @php
-    $conErrores = $errors->hasAny(['observaciones', 'adjunto', 'controles', 'planes', 'comite.numero', 'comite.fecha']);
+    $conErrores = $errors->hasAny(['observaciones', 'adjunto', 'controles', 'planes', 'comite.reunion_id']);
     $eligeRol = $eligeRol ?? false;
     $comiteEliminacion = $comiteEliminacion ?? false;
     $marcados = fn (string $tipo) => array_map('intval', (array) old($tipo, []));

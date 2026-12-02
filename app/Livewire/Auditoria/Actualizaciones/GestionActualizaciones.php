@@ -291,10 +291,8 @@ class GestionActualizaciones extends Component
         $this->authorize('registrarComite', [Actualizacion::class, $entidad, $aprobacion]);
 
         $reglas = Actualizacion::reglasComite();
-        $reglas['comite.numero'] .= '|required_without:comite.fecha';
-        $comite = Validator::make(['comite' => $comite], $reglas, Actualizacion::mensajesComite() + [
-            'comite.numero.required_without' => 'Cargá el número o la fecha del comité.',
-        ])->validate()['comite'];
+        $reglas['comite.reunion_id'] = str_replace('nullable', 'required', $reglas['comite.reunion_id']);
+        $comite = Validator::make(['comite' => $comite], $reglas, Actualizacion::mensajesComite())->validate()['comite'];
 
         Actualizacion::registrarComite(Auth::user(), $entidad, $aprobacion, $comite);
 
@@ -461,7 +459,7 @@ class GestionActualizaciones extends Component
     public function render()
     {
         $entidad = $this->resolverModelo();
-        $with = ['user.area', 'estado', 'media', 'validadoPor', 'aprobadoPor', 'rechazadoPor', 'registrosComite'];
+        $with = ['user.area', 'estado', 'media', 'validadoPor', 'aprobadoPor', 'rechazadoPor', 'reunionComite', 'registrosComite.reunionComite'];
         $actualizaciones = $entidad
             ->actualizaciones()
             ->with($with)

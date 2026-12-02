@@ -42,11 +42,11 @@ test('instala modulo permisos y roles', function () {
     instalarAuditoria($this)->assertSuccessful();
 
     expect(Modulo::where('nombre', 'Auditoria')->where('estado', 'activo')->count())->toBe(1)
-        ->and(Permission::where('name', 'like', 'Auditoria/%')->count())->toBe(24)
+        ->and(Permission::where('name', 'like', 'Auditoria/%')->count())->toBe(25)
         ->and(Role::where('name', 'like', 'Auditoria/%')->count())->toBe(6)
         ->and(Role::findByName(User::ROL_AUDITORIA_ACCESO)->permissions->pluck('name')->every(fn ($p) => str_ends_with($p, '/Ver')))->toBeTrue()
         ->and(Role::findByName(User::ROL_AUDITORIA_COLABORADOR)->hasPermissionTo('Auditoria/Riesgos/Validar'))->toBeFalse()
-        ->and(Role::findByName(User::ROL_AUDITORIA_ADMIN)->permissions)->toHaveCount(24);
+        ->and(Role::findByName(User::ROL_AUDITORIA_ADMIN)->permissions)->toHaveCount(25);
 });
 
 test('correrlo dos veces no duplica nada y realinea los paquetes de permisos', function () {
@@ -59,7 +59,7 @@ test('correrlo dos veces no duplica nada y realinea los paquetes de permisos', f
 
     expect(Modulo::where('nombre', 'Auditoria')->count())->toBe(1)
         ->and(Role::where('name', 'like', 'Auditoria/%')->count())->toBe(6)
-        ->and(Permission::where('name', 'like', 'Auditoria/%')->count())->toBe(24)
+        ->and(Permission::where('name', 'like', 'Auditoria/%')->count())->toBe(25)
         ->and(Role::findByName(User::ROL_AUDITORIA_COLABORADOR)->hasPermissionTo('Auditoria/Riesgos/Aprobar'))->toBeFalse();
 });
 
@@ -71,6 +71,22 @@ test('si se responde que no a un paso, ese paso no se hace', function () {
     expect(Modulo::where('nombre', 'Auditoria')->count())->toBe(0)
         ->and(Role::where('name', 'like', 'Auditoria/%')->count())->toBe(0);
 });
+
+test('renombra el rol de comite viejo conservando a quienes lo tenian', function (string $nombreViejo) {
+    // La base mínima ya trae el rol con el nombre nuevo: se lo deja como estaba antes.
+    Role::findByName(User::ROL_AUDITORIA_COMITE)->update(['name' => $nombreViejo]);
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    $usuario = User::factory()->sinArea()->create(['legajo' => null]);
+    $usuario->assignRole($nombreViejo);
+
+    instalarAuditoria($this)->assertSuccessful();
+
+    expect(Role::where('name', 'like', 'Auditoria/%')->count())->toBe(6)
+        ->and(Role::where('name', 'like', 'Auditoria/%')->pluck('name'))->toContain(User::ROL_AUDITORIA_COMITE)
+        ->and(Role::where('name', 'like', 'Auditoria/%')->pluck('name'))->not->toContain($nombreViejo)
+        ->and($usuario->fresh()->esComite())->toBeTrue()
+        ->and(Role::findByName(User::ROL_AUDITORIA_COMITE)->hasPermissionTo('Auditoria/Riesgos/Aprobar'))->toBeTrue();
+})->with(['Auditoria/Comite', 'Auditoria/CoordinaciónComite']);
 
 test('con --admin el usuario queda como admin de auditoria', function () {
     $usuario = User::factory()->sinArea()->create(['legajo' => null]);

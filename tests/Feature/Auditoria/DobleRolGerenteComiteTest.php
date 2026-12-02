@@ -10,6 +10,7 @@ use App\Models\Auditoria\Actualizacion;
 use App\Models\Auditoria\Area;
 use App\Models\Auditoria\Control;
 use App\Models\Auditoria\Estado;
+use App\Models\Auditoria\ReunionComite;
 use App\Models\Auditoria\Riesgo;
 use App\Models\Auditoria\TipoRiesgo;
 use App\Models\User;
@@ -34,6 +35,11 @@ class DobleRolGerenteComiteTest extends TestCase
     private Area $ajena;
 
     private User $dobleRol;
+
+    private function reunion(string $numero): ReunionComite
+    {
+        return ReunionComite::create(['numero' => $numero, 'fecha' => today()]);
+    }
 
     protected function setUp(): void
     {
@@ -163,7 +169,7 @@ class DobleRolGerenteComiteTest extends TestCase
 
         $propuesta = $this->ultimaActualizacion($riesgo);
         $this->assertSame('validado', $propuesta->estado->nombre);
-        $this->assertNull($propuesta->comite_numero);
+        $this->assertNull($propuesta->reunion_comite_id);
         $this->assertSame('Original', $riesgo->fresh()->nombre);
     }
 
@@ -174,27 +180,27 @@ class DobleRolGerenteComiteTest extends TestCase
 
         $this->editarFicha($this->dobleRol, $riesgo)
             ->call('abrirElegirRol')
-            ->set('comite', ['numero' => '42', 'fecha' => today()->toDateString()])
+            ->set('comite', ['reunion_id' => $this->reunion('42')->id])
             ->call('guardarComo', 'comite')
             ->assertHasNoErrors();
 
         $cambio = $this->ultimaActualizacion($riesgo);
         $this->assertSame('aprobado', $cambio->estado->nombre);
-        $this->assertSame('42', $cambio->comite_numero);
+        $this->assertSame('42', $cambio->reunionComite->numero);
         $this->assertTrue($cambio->esAprobacion());
         $this->assertSame('Nuevo nombre', $riesgo->fresh()->nombre);
     }
 
     #[Test]
-    public function con_doble_rol_una_fecha_de_comite_futura_no_guarda(): void
+    public function con_doble_rol_una_reunion_inexistente_no_guarda(): void
     {
         $riesgo = $this->riesgoAprobado($this->propia);
 
         $this->editarFicha($this->dobleRol, $riesgo)
             ->call('abrirElegirRol')
-            ->set('comite', ['numero' => null, 'fecha' => today()->addDay()->toDateString()])
+            ->set('comite', ['reunion_id' => 999999])
             ->call('guardarComo', 'comite')
-            ->assertHasErrors('comite.fecha')
+            ->assertHasErrors('comite.reunion_id')
             ->assertSet('eligiendoRol', true);
 
         $this->assertSame('Original', $riesgo->fresh()->nombre);
@@ -211,18 +217,18 @@ class DobleRolGerenteComiteTest extends TestCase
         $componente->call('pedirGuardar')->assertSet('eligiendoRol', true);
         $this->assertSame('Original', $riesgo->fresh()->nombre);
 
-        $componente->set('comite', ['numero' => '15', 'fecha' => null])
+        $componente->set('comite', ['reunion_id' => $this->reunion('15')->id])
             ->call('guardarComo', 'comite')
             ->assertHasNoErrors();
 
         $cambio = $this->ultimaActualizacion($riesgo);
         $this->assertSame('aprobado', $cambio->estado->nombre);
-        $this->assertSame('15', $cambio->comite_numero);
+        $this->assertSame('15', $cambio->reunionComite->numero);
         $this->assertSame('Nuevo nombre', $riesgo->fresh()->nombre);
     }
 
     #[Test]
-    public function el_comite_confirma_con_numero_y_fecha_al_editar_lo_aprobado(): void
+    public function el_comite_confirma_la_reunion_al_editar_lo_aprobado(): void
     {
         $comite = User::factory()->comite()->create(['area_id' => $this->propia->area_id]);
         $riesgo = $this->riesgoAprobado($this->propia);
@@ -232,15 +238,15 @@ class DobleRolGerenteComiteTest extends TestCase
             ->assertSet('eligiendoRol', true);
         $this->assertSame('Original', $riesgo->fresh()->nombre);
 
-        $componente->set('comite', ['numero' => '3', 'fecha' => today()->toDateString()])
+        $reunion = $this->reunion('3');
+        $componente->set('comite', ['reunion_id' => $reunion->id])
             ->call('guardarComo', 'comite')
             ->assertHasNoErrors()
             ->assertSet('eligiendoRol', false);
 
         $cambio = $this->ultimaActualizacion($riesgo);
         $this->assertSame('aprobado', $cambio->estado->nombre);
-        $this->assertSame('3', $cambio->comite_numero);
-        $this->assertSame(today()->toDateString(), $cambio->comite_fecha->toDateString());
+        $this->assertSame($reunion->id, $cambio->reunion_comite_id);
         $this->assertSame('Nuevo nombre', $riesgo->fresh()->nombre);
     }
 
@@ -277,17 +283,17 @@ class DobleRolGerenteComiteTest extends TestCase
     }
 
     #[Test]
-    public function el_comite_elimina_con_numero_y_fecha(): void
+    public function el_comite_elimina_con_la_reunion(): void
     {
         $comite = User::factory()->comite()->create(['area_id' => $this->propia->area_id]);
         $riesgo = $this->riesgoAprobado($this->propia);
 
         $this->actingAs($comite)->post(route('auditoria.riesgos.eliminacion', $riesgo), [
-            'observaciones' => 'Ya no aplica.', 'como' => 'comite', 'comite' => ['numero' => '21', 'fecha' => null],
+            'observaciones' => 'Ya no aplica.', 'como' => 'comite', 'comite' => ['reunion_id' => $this->reunion('21')->id],
         ]);
 
         $this->assertSame('borrado', $riesgo->fresh()->estado->nombre);
-        $this->assertSame('21', $riesgo->actualizaciones()->where('data->eliminacion', true)->firstOrFail()->comite_numero);
+        $this->assertSame('21', $riesgo->actualizaciones()->where('data->eliminacion', true)->firstOrFail()->reunionComite->numero);
     }
 
     #[Test]
@@ -317,14 +323,14 @@ class DobleRolGerenteComiteTest extends TestCase
             ->call('activarEdicion')
             ->call('agregar', $control->id)
             ->call('abrirElegirRol')
-            ->set('comite', ['numero' => '7', 'fecha' => null])
+            ->set('comite', ['reunion_id' => $this->reunion('7')->id])
             ->call('guardarComo', 'comite')
             ->assertHasNoErrors();
 
         $this->assertTrue($riesgo->fresh()->controles->contains($control));
         $cambio = $this->ultimaActualizacion($riesgo);
         $this->assertSame('aprobado', $cambio->estado->nombre);
-        $this->assertSame('7', $cambio->comite_numero);
+        $this->assertSame('7', $cambio->reunionComite->numero);
     }
 
     #[Test]
@@ -339,10 +345,10 @@ class DobleRolGerenteComiteTest extends TestCase
         $establecido = $this->riesgoAprobado($this->propia);
         $this->actingAs($this->dobleRol)
             ->post(route('auditoria.riesgos.eliminacion', $establecido), [
-                'observaciones' => 'Ya no aplica.', 'como' => 'comite', 'comite' => ['numero' => '9', 'fecha' => null],
+                'observaciones' => 'Ya no aplica.', 'como' => 'comite', 'comite' => ['reunion_id' => $this->reunion('9')->id],
             ]);
         $this->assertSame('borrado', $establecido->fresh()->estado->nombre);
-        $this->assertSame('9', $establecido->actualizaciones()->where('data->eliminacion', true)->firstOrFail()->comite_numero);
+        $this->assertSame('9', $establecido->actualizaciones()->where('data->eliminacion', true)->firstOrFail()->reunionComite->numero);
     }
 
     #[Test]

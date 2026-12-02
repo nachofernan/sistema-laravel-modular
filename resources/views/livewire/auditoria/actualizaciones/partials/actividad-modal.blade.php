@@ -228,14 +228,12 @@
                                             </a>
                                         @endif
 
-                                        {{-- Comité que dictaminó la aprobación (D-039); se carga o corrige con una entrada nueva. --}}
+                                        {{-- Reunión de comité que dictaminó la aprobación (D-039, D-061); se carga o corrige con una entrada nueva. --}}
                                         @if($a->esAprobacion())
                                             @php $comiteAprobacion = $a->comiteVigente(); @endphp
                                             <div class="mx-4 mb-2 flex flex-wrap items-center gap-2 text-xs">
                                                 @if($comiteAprobacion)
-                                                    <span class="font-semibold text-violet-700 bg-violet-50 rounded-md px-2 py-0.5">
-                                                        Comité{{ $comiteAprobacion['numero'] ? ' N° '.$comiteAprobacion['numero'] : '' }}{{ $comiteAprobacion['fecha'] ? ' · '.$comiteAprobacion['fecha']->format('d/m/Y') : '' }}
-                                                    </span>
+                                                    @include('auditoria.partials.etiqueta-reunion-comite', ['reunion' => $comiteAprobacion])
                                                 @else
                                                     <span class="text-gray-400">Sin comité</span>
                                                 @endif

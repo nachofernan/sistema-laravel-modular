@@ -28,6 +28,7 @@ Identificados en el análisis de avances como expansión posible, sin fecha comp
 
 ## En curso / recién cerrado
 
+- [x] **Reuniones de comité** (2026-12-02), ver [D-061](DECISIONES.md#d-061). ABM de reuniones (N° y fecha) para coordinación del comité y admin; las aprobaciones, cambios y bajas establecidos por el comité y las cargas posteriores se asocian a una reunión elegida de un select (opcional). La ficha de la reunión lista lo resuelto en ella. El rol pasa a `Auditoria/CoordinacionComite`.
 - [ ] **Revisión de la carga inicial** (abierta desde 2026-10-06, [D-024](DECISIONES.md#d-024)). La pantalla está
   construida; falta que el cliente ajuste el catálogo de inconsistencias y que los gerentes firmen. Cuando se
   dé por terminado el salto: `AUDITORIA_REVISION_INICIAL=false` y, más adelante, borrar el código (ver
@@ -60,7 +61,7 @@ Identificados en el análisis de avances como expansión posible, sin fecha comp
 
 Estos ítems surgieron en el camino pero no tienen alcance ni prioridad definida todavía — antes de tomarlos hay que confirmar con el usuario:
 
-- Sesiones del comité: hoy la Evolución usa un rango libre de fechas (D-033). Si se quiere elegir "entre la sesión X y la Y", falta una entidad Sesión (fecha, acta).
+- Sesiones del comité: la entidad ya existe (Reuniones de comité, D-061). Falta, si se pide, que la Evolución (D-033) se filtre "entre la reunión X y la Y" en vez de un rango libre de fechas, y exports de la ficha de una reunión.
 - Comité de la presentación (D-039): cargar de una vez el N° y la fecha del comité a todo lo aprobado hasta ese momento. Sería un comando artisan que crea los registros de comité (`Actualizacion::registrarComite()`) sobre cada elemento aprobado sin comité. Falta confirmar si se hace.
 - Notificaciones: falta definir canal (email, in-app, ambos) y qué eventos disparan aviso.
 - Vencimiento propio del Plan de Acción: hoy `planes_accion` sigue sin columna de fecha, así que la pantalla de Vencimientos lista sólo tareas y no existe el aviso de "esta tarea vence después de su plan". El **2026-08-20** se corrigió la fórmula derivada (`PlanAccion::vencimiento`/`esta_vencido`, ver [D-011](DECISIONES.md#d-011)): ahora usa la fecha pendiente más próxima en vez de la más lejana, lo que arregla el badge "Vencido" del plan sin tocar el esquema. Sigue pendiente si se quiere el aviso de inconsistencia real: eso exige fecha propia (`fecha_limite` nullable) con la cascada ya anotada — migración → modelo (`$fillable` + `$casts`) → formularios create/edit → show del plan → factory y seeders → fila de plan en Vencimientos → aviso no bloqueante al asociar tareas en `GestionTareas` + marca de inconsistencia en el show del plan.

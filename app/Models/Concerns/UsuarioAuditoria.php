@@ -25,7 +25,8 @@ trait UsuarioAuditoria
 
     public const ROL_AUDITORIA_RESPONSABLE_PRIMARIO = 'Auditoria/ResponsablePrimario';
 
-    public const ROL_AUDITORIA_COMITE = 'Auditoria/Comite';
+    /** Coordinación del comité (D-061). Nombres anteriores en AuditoriaInstalar::ROLES_RENOMBRADOS. */
+    public const ROL_AUDITORIA_COMITE = 'Auditoria/CoordinacionComite';
 
     public const ROL_AUDITORIA_AUDITOR = 'Auditoria/Auditor';
 

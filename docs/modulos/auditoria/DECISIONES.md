@@ -2163,3 +2163,58 @@ toca. Ya pasaba lo mismo con los planes antes de D-050.
 Tests: `EjeControlTest` (nuevo) y `DetectorInconsistenciasTest::un_control_sin_eje_es_advertencia`.
 
 Fuente: sesión 2026-12-01, con el usuario presente.
+
+## D-061 — Reuniones de comité: las aprobaciones se asocian a una reunión (2026-12-02)
+
+**Decisión.** Se crea la entidad **Reunión de comité** (`reuniones_comite`: número único y fecha) y
+las aprobaciones dejan de guardar N° y fecha sueltos: apuntan a una reunión
+(`actualizaciones.reunion_comite_id`). Revierte el descarte de la «tabla `comites`» de D-039, y
+cubre la idea de «Sesiones del comité» del ROADMAP del módulo.
+
+- **Qué se asocia.** Lo mismo que antes llevaba N°/fecha: la aprobación de un elemento (cascada o
+  POST), la aprobación de una propuesta, el cambio o la eliminación establecidos por el comité
+  (D-052, D-053) y la carga o corrección posterior del comité (registro `data.tipo = 'comite'`).
+- **Se elige de una lista y es opcional.** Un select con las reuniones ya cargadas reemplaza los dos
+  campos en todos los modales (`partials/campos-comite`, `boton-aprobar-propuesta`). Sin elegir,
+  queda sin reunión, como antes. En la carga o corrección posterior la reunión es obligatoria.
+- **ABM y ficha sólo para coordinación del comité y admin del módulo**, con el permiso nuevo
+  `Auditoria/Comites/Gestionar` (`ReunionComitePolicy`). La ficha de la reunión lista lo que quedó
+  asociado a ella, agrupado por tipo de elemento: es el reporte de «qué se hizo en este comité».
+  Una reunión con registros asociados no se borra.
+- **Rename del rol.** `Auditoria/Comite` pasa a `Auditoria/CoordinacionComite` (sin tilde, a pedido
+  del usuario). `auditoria:instalar` renombra el rol existente (`ROLES_RENOMBRADOS`, también la
+  variante con tilde) y conserva a quienes lo tenían.
+- **Datos previos.** Los N°/fecha cargados eran de desarrollo: la migración tira las columnas sin
+  migrarlos.
+
+**Motivo.** La empresa quiere seguimiento por reunión: poder decir «en el comité N tal se aprobó
+esto», y no tipear N° y fecha cada vez, con errores de tipeo que impiden agrupar.
+
+**Descartado.**
+- **Alta rápida de la reunión desde el modal de aprobación.** El usuario prefirió que se carguen
+  aparte.
+- **Reunión obligatoria al aprobar.** Sigue siendo opcional, como en D-053.
+- **Exports (Excel/PDF tipo acta) de la reunión.** Por ahora alcanza con la ficha en pantalla.
+- **Migrar los N°/fecha viejos a reuniones.** Eran datos de dev.
+
+**Efecto en cascada anotado.**
+- **Núcleo (permisos).** Rol renombrado y permiso nuevo en `AuditoriaInstalar`; la huella de
+  `tests:preparar-bases` ahora incluye `AuditoriaInstalar.php` y `UsuarioAuditoria.php`, porque la
+  base mínima de test arma los roles desde ahí.
+- **Código.**
+  - Migración `2026_12_02_100000_create_reuniones_comite`, modelo `ReunionComite`,
+    `ReunionComiteController`, `ReunionComitePolicy`, rutas `auditoria.reuniones-comite.*` y su
+    entrada en `config/sidebar.php`.
+  - `Actualizacion`: `reglasComite()`, `columnasComite()`, `registrarComite()`, `comiteVigente()` y
+    `comiteVigenteDe()` (ahora devuelven `ReunionComite`), relación `reunionComite()`.
+  - Componentes que inicializan `$comite` (`EligeRol`, `ValidacionCascadaModal`,
+    `AccionActualizacionModal`) y `GestionActualizaciones::registrarComite()`.
+  - Vistas: `campos-comite`, `comite-aprobacion`, `etiqueta-reunion-comite` (nueva), modal de
+    actividad, `boton-cargar-comite`, `boton-aprobar-propuesta`, modales de eliminación.
+
+Tests: `ReunionComiteTest` (nuevo), `ComiteAprobacionTest` y `DobleRolGerenteComiteTest` adaptados
+(`el_comite_confirma_la_reunion_al_editar_lo_aprobado`, `el_comite_elimina_con_la_reunion` reemplazan
+a los de N° y fecha citados en D-053), `InstalarTest::renombra el rol de comite viejo conservando a
+quienes lo tenian`.
+
+Fuente: sesión 2026-12-02, con el usuario presente.

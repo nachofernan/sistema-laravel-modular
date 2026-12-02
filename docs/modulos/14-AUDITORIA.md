@@ -49,7 +49,7 @@ Patrón de plataforma: `Auditoria/Acceso` es solo lectura y los demás roles sum
 | `Auditoria/Acceso` | — | `Auditoria/<Recurso>/Ver` |
 | `Auditoria/Colaborador` | empleado | `*/Editar`, `RevisionInicial/Revisar` |
 | `Auditoria/ResponsablePrimario` | gerente | `*/Editar`, `*/Validar`, `RevisionInicial/Firmar` |
-| `Auditoria/Comite` | comite | `*/Editar`, `*/Aprobar` |
+| `Auditoria/CoordinacionComite` | comite | `*/Editar`, `*/Aprobar`, `Comites/Gestionar` |
 | `Auditoria/Auditor` | auditor | `Controles/Testear`, `Propuestas/Auditar` |
 | `Auditoria/Admin` | usuario sin área | todos |
 
@@ -66,6 +66,10 @@ calidad en que actúa alguien con dos roles (D-052) sigue saliendo de los roles 
 - **Comité**: opera (edita, aprueba) en cualquier área y ve el panorama completo (panel, vencimientos,
   reportes: `veTodasLasAreas()`), como en el standalone donde estaba en la raíz del
   árbol. No ve borradores ajenos y crea sólo en su subárbol (D-052).
+- **Reuniones de comité** (D-061): ABM y ficha (`auditoria.reuniones-comite.*`) sólo con
+  `Auditoria/Comites/Gestionar` (coordinación del comité y admin). Las aprobaciones se asocian a
+  una reunión por `actualizaciones.reunion_comite_id`. El rol se llamó `Auditoria/Comite` hasta
+  2026-12-02; `auditoria:instalar` renombra el viejo (`AuditoriaInstalar::ROLES_RENOMBRADOS`).
 - **Superadmin**: el `Gate::before` de plataforma no aplica a modelos de Auditoría; decide la
   policy (para no saltear el ciclo de estados) y el superadmin cuenta como `Auditoria/Admin`.
 

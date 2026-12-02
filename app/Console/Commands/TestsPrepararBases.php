@@ -76,6 +76,9 @@ class TestsPrepararBases extends Command
             }
         }
         $archivos[] = __FILE__;
+        // BaseTestingSeeder arma los roles y permisos de Auditoría desde acá: si cambian, se rearma.
+        $archivos[] = "{$raiz}/app/Console/Commands/AuditoriaInstalar.php";
+        $archivos[] = "{$raiz}/app/Models/Concerns/UsuarioAuditoria.php";
         sort($archivos);
 
         $hash = hash_init('sha256');

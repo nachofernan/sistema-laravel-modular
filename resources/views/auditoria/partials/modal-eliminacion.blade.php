@@ -9,7 +9,7 @@
     comite, tareas).
 --}}
 @php
-    $conErrores = $errors->hasAny(['observaciones', 'adjunto', 'comite.numero', 'comite.fecha', 'eliminacion']);
+    $conErrores = $errors->hasAny(['observaciones', 'adjunto', 'comite.reunion_id', 'eliminacion']);
     $comiteEliminacion = $datos['comite'];
 @endphp
 <div x-data="{ menu: false, abierto: @js($conErrores), como: @js(old('como', $comiteEliminacion ? 'comite' : 'propuesta')) }"
