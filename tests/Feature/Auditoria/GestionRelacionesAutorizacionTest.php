@@ -16,6 +16,7 @@ use App\Models\Auditoria\TipoRiesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -26,6 +27,7 @@ use Tests\TestCase;
  * sea pública) no debe poder mutar sus relaciones: guardar()/guardarNuevaTarea()
  * tienen que devolver 403. El gerente que sí gestiona la entidad no recibe 403.
  */
+#[Group('auditoria-acceso')]
 class GestionRelacionesAutorizacionTest extends TestCase
 {
     private User $gerenteProd;   // gestiona el riesgo/plan de producción

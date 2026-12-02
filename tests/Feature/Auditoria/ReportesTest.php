@@ -20,6 +20,7 @@ use App\Services\Auditoria\Reportes\ReportePorTipo;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Illuminate\Support\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -28,6 +29,7 @@ use Tests\TestCase;
  * (criticidad inherente/residual, vencimiento del plan) y respetan el sesgo
  * gerencial del panel.
  */
+#[Group('auditoria-panel')]
 class ReportesTest extends TestCase
 {
     private Area $gerAdmin;

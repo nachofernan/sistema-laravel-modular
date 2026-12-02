@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Auditoria\ValidacionMasivaService;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -27,6 +28,7 @@ use Tests\TestCase;
  * prerequisito. Ahora cada grupo (tipo de bloqueante) exige su propia selección
  * — ValidacionCascadaModal::toggleSeleccion()/confirmar().
  */
+#[Group('auditoria-flujo')]
 class CascadaGruposIndependientesTest extends TestCase
 {
     private User $gerente;

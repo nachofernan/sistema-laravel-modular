@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Facades\DB;
 
+uses()->group('auditoria-base');
+
 test('la conexión auditoria apunta a su propia base y no a la de otro módulo', function () {
     $base = DB::connection('auditoria')->getDatabaseName();
 

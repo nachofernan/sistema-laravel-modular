@@ -732,3 +732,32 @@ Permisos por acción sin recurso (no permitían, por ejemplo, validar solo contr
 
 **Se descartó:** Renombrar solo lo visible y dejar los componentes en el namespace `Dashboard`. Una pantalla aparte para los usuarios del
 rol: se edita dentro del modal «Usuarios» del detalle del módulo y en Editar Rol, con el mismo componente.
+
+## 2026-12-02 — Los tests corren sobre bases `*_testing`, nunca sobre las de dev
+
+- Cada conexión apunta en `phpunit.xml` a su base `<modulo>_testing`. `Tests\TestCase` aborta antes
+  del boot si alguna no termina en `_testing` (el candado), y `tests:preparar-bases` repite el chequeo
+  antes de tirar o crear una base. Reemplaza el criterio anterior de correr contra la MySQL de dev con
+  `DatabaseTransactions`.
+- Las bases se arman desde las migraciones de cada módulo más una base mínima
+  (`database/seeders/Testing/BaseTestingSeeder`: `modulos`, roles `Auditoria/*`, estados de Concursos
+  y Proveedores). `tests/bootstrap.php` las rearma solo si cambió la huella de migraciones o seeders.
+- Se va `BaseAuditoriaVacia` (vaciaba ~2.400 filas reales en cada test de Auditoría) y el
+  `RefreshDatabase` de `ConcursoControllerTest`, que hacía `migrate:fresh` sobre `plataforma_dev`.
+- Conexiones PDO persistentes en tests: sin eso, ~16.000 conexiones TCP por suite agotaban los
+  puertos de Windows.
+- Auditoría se parte en 9 grupos PHPUnit (`auditoria-riesgos`, `-acceso`, `-planes`…). Se corre en
+  tres niveles: archivo o grupo mientras se programa, módulo antes de commitear, suite completa antes
+  de mergear o deployar.
+- `InstalarTest` prueba solo lo genérico del instalador: el organigrama y la carga inicial usan ids
+  de producción y son pasos de una sola vez.
+
+**Motivo:** Los tests tocaban la base real (vaciados revertidos, un `migrate:fresh` sobre la principal) y
+la suite tardaba más de 7 minutos, sin forma de acotar dentro de Auditoría. Sobre bases vacías y con
+conexiones persistentes, la suite completa baja a ~3 minutos.
+
+**Se descartó:** SQLite en memoria (las migraciones y algunas queries son de MySQL; probaría otro
+motor). `db:wipe` para limpiar las bases de test (en MariaDB lista tablas de todas las bases del
+servidor). `--parallel` (sin bases por proceso, los procesos se bloquean entre sí). Revisar los 700
+tests de Auditoría buscando redundancias: con el costo por test en ~0,3 s, consolidar más matrices que
+`VisibilidadTest` ahorraría ~15 s sobre 3 minutos.

@@ -12,6 +12,7 @@ use Database\Seeders\Auditoria\DimensionSeeder;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Database\Seeders\Auditoria\SedeSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ use Tests\TestCase;
  * que decide si se aplica o queda propuesta. Un campo con una propuesta pendiente
  * no se vuelve a proponer.
  */
+#[Group('auditoria-riesgos')]
 class FichaRiesgoTest extends TestCase
 {
     private Area $gerencia;

@@ -13,6 +13,7 @@ use Database\Seeders\Auditoria\DimensionSeeder;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Database\Seeders\Auditoria\SedeSeeder;
 use Database\Seeders\Auditoria\TipoRiesgoSeeder;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -22,6 +23,7 @@ use Tests\TestCase;
  * convivir con él. Ver RespuestaRiesgo::restringidas() y
  * RiesgoController::reglaRespuesta().
  */
+#[Group('auditoria-riesgos')]
 class RiesgoRespuestaRestringidaTest extends TestCase
 {
     private TipoRiesgo $corrupcion;

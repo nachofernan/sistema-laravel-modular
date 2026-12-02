@@ -11,6 +11,7 @@ use App\Models\Auditoria\TipoRiesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -22,6 +23,7 @@ use Tests\TestCase;
  * Reemplaza la decisión anterior de que el modal de un riesgo sólo admitía
  * mensaje + adjunto (ver docs/DECISIONES.md).
  */
+#[Group('auditoria-riesgos')]
 class CamposRiesgoEditablesTest extends TestCase
 {
     protected function setUp(): void

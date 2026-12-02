@@ -14,6 +14,7 @@ use App\Models\Auditoria\Tarea;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -22,6 +23,7 @@ use Tests\TestCase;
  * no pasan de lo que dejaron los planes en ese eje; los de «ambos» (o sin eje,
  * los de antes) restan del total, como antes.
  */
+#[Group('auditoria-controles')]
 class EjeControlTest extends TestCase
 {
     protected function setUp(): void

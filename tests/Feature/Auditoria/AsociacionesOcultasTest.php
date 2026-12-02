@@ -14,6 +14,7 @@ use App\Models\Auditoria\Riesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -25,6 +26,7 @@ use Tests\TestCase;
  * borrador/validado de otra gerencia tampoco se muestra a un usuario que no
  * puede verlo (axioma 1), aunque sí se preserva igual al guardar.
  */
+#[Group('auditoria-acceso')]
 class AsociacionesOcultasTest extends TestCase
 {
     private Area $gerAdmin;

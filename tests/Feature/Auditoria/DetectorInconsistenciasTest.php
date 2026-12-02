@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Auditoria\RevisionInicial\DetectorInconsistencias;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Illuminate\Database\Eloquent\Model;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -22,6 +23,7 @@ use Tests\TestCase;
  * regla aparece cuando corresponde, con su severidad, y un elemento completo no
  * marca nada.
  */
+#[Group('auditoria-revision-inicial')]
 class DetectorInconsistenciasTest extends TestCase
 {
     private Area $area;

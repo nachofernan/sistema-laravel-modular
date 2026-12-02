@@ -11,6 +11,7 @@ use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ use Tests\TestCase;
  * igual le asignaba `data=['tipo'=>'cambio']` y un estado por rol, mezclándolo
  * con una propuesta de cambio real.
  */
+#[Group('auditoria-flujo')]
 class MensajePuroSinValidacionTest extends TestCase
 {
     protected function setUp(): void

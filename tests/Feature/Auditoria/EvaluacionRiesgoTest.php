@@ -13,6 +13,7 @@ use App\Services\Auditoria\EvaluacionRiesgo;
 use Database\Seeders\Auditoria\DimensionSeeder;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Database\Seeders\Auditoria\SedeSeeder;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -22,6 +23,7 @@ use Tests\TestCase;
  * ciclo de propuestas aunque el número no se mueva, y los riesgos existentes
  * se completan desde su historial.
  */
+#[Group('auditoria-riesgos')]
 class EvaluacionRiesgoTest extends TestCase
 {
     private const PROBABILIDAD = [1 => 2, 2 => 1, 3 => 0, 4 => 1, 5 => 2]; // 6

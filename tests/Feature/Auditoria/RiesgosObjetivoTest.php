@@ -11,6 +11,7 @@ use App\Models\Auditoria\TipoRiesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -20,6 +21,7 @@ use Tests\TestCase;
  * borrador se asocia directo y si no queda una propuesta en su historial. Un
  * riesgo no se queda sin objetivos y un PEIS sólo va en riesgos de Corrupción.
  */
+#[Group('auditoria-objetivos')]
 class RiesgosObjetivoTest extends TestCase
 {
     private Area $gerencia;

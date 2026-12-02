@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auditoria;
 
 use App\Models\Auditoria\Area;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -11,6 +12,7 @@ use Tests\TestCase;
  * Area::gerencia(), que reemplazan la vieja inferencia por profundidad
  * ("hijo directo de la raíz") por la marca explícita `tipo` = gerencia.
  */
+#[Group('auditoria-base')]
 class AreaTest extends TestCase
 {
     #[Test]

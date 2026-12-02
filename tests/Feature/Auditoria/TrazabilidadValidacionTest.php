@@ -9,6 +9,7 @@ use App\Models\Auditoria\Objetivo;
 use App\Models\Auditoria\Riesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ use Tests\TestCase;
  * marcarValidada/marcarAprobada/marcarRechazada), compartido por
  * Control/Objetivo/PlanAccion/Tarea.
  */
+#[Group('auditoria-flujo')]
 class TrazabilidadValidacionTest extends TestCase
 {
     protected function setUp(): void

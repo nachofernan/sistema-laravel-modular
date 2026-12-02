@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Auditoria\ValidacionMasivaService;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -20,6 +21,7 @@ use Tests\TestCase;
  * (el vínculo sigue a la tarea) y quien gestiona el plan la ve y la comenta,
  * pero la valida el gerente del área de la tarea.
  */
+#[Group('auditoria-planes')]
 class TareaDesdePlanTest extends TestCase
 {
     private Area $sectorAmbiente;

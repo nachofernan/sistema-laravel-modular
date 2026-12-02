@@ -14,6 +14,7 @@ use Database\Seeders\Auditoria\DimensionSeeder;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Database\Seeders\Auditoria\SedeSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -22,6 +23,7 @@ use Tests\TestCase;
  * obligatorio. Se eligen en el alta y en el borrador, y fuera de borrador se
  * proponen desde la ficha junto con su fundamento, en una sola propuesta.
  */
+#[Group('auditoria-riesgos')]
 class RiesgoDimensionesTest extends TestCase
 {
     private Area $gerencia;

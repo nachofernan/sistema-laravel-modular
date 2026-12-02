@@ -10,6 +10,7 @@ use App\Models\Auditoria\TipoRiesgo;
 use App\Models\User;
 use App\Policies\Auditoria\RiesgoPolicy;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -28,6 +29,7 @@ use Tests\TestCase;
  *   aprobado/validado → todos lo ven
  *   borrador → comité=nadie, gerente=su subtree, empleado=solo su área propia
  */
+#[Group('auditoria-acceso')]
 class VisibilidadTest extends TestCase
 {
     private Area $comite;
@@ -134,154 +136,63 @@ class VisibilidadTest extends TestCase
         return new RiesgoPolicy;
     }
 
+    /**
+     * Arma cada caso [usuario, estado, área] como un riesgo propio y devuelve [caso, riesgo, esperado].
+     * Los riesgos conviven en la misma base: cada aserción mira solo el id de su caso.
+     *
+     * @param  array<string, array{0: User, 1: int, 2: Area, 3: bool}>  $casos
+     */
+    private function armarCasos(array $casos): array
+    {
+        $armados = [];
+        foreach ($casos as $nombre => [$usuario, $estadoId, $area, $esperado]) {
+            $armados[] = [$nombre, $usuario, $this->riesgo($estadoId, $area), $esperado];
+        }
+
+        return $armados;
+    }
+
     // -------------------------------------------------------
     // Helper: areaGerencia()
     // -------------------------------------------------------
 
     #[Test]
-    public function area_gerencia_de_empleado_devuelve_la_gerencia_padre(): void
+    public function area_gerencia_resuelve_la_gerencia_de_cada_rol(): void
     {
-        // nacho → sectA → gerAdmin (nivel 1 bajo raíz)
-        $this->assertEquals($this->gerAdmin->id, $this->nacho->areaGerencia()->id);
-    }
-
-    #[Test]
-    public function area_gerencia_de_gerente_es_su_propia_area(): void
-    {
-        // canela → gerAdmin (nivel 1 bajo raíz, ya es la gerencia)
-        $this->assertEquals($this->gerAdmin->id, $this->canela->areaGerencia()->id);
-    }
-
-    #[Test]
-    public function area_gerencia_de_empleado_en_otra_gerencia_es_correcta(): void
-    {
-        $this->assertEquals($this->gerProd->id, $this->nocetti->areaGerencia()->id);
+        $this->assertEquals($this->gerAdmin->id, $this->nacho->areaGerencia()->id, 'empleado → la gerencia padre');
+        $this->assertEquals($this->gerAdmin->id, $this->canela->areaGerencia()->id, 'gerente → su propia área');
+        $this->assertEquals($this->gerProd->id, $this->nocetti->areaGerencia()->id, 'empleado de otra gerencia');
     }
 
     // -------------------------------------------------------
-    // Scope: comité
+    // Scope visiblePara(): matriz rol × estado × área
     // -------------------------------------------------------
 
     #[Test]
-    public function comite_ve_aprobado_de_cualquier_gerencia(): void
+    public function el_scope_respeta_la_matriz_de_visibilidad_por_rol_y_estado(): void
     {
-        $r = $this->riesgo($this->aprobadoId, $this->sectC);
-        $this->assertContains($r->id, $this->idsVisibles($this->lucia));
-    }
+        $casos = $this->armarCasos([
+            'comité ve aprobado de cualquier gerencia' => [$this->lucia, $this->aprobadoId, $this->sectC, true],
+            'comité ve validado de cualquier gerencia' => [$this->lucia, $this->validadoId, $this->sectC, true],
+            'comité no ve borrador' => [$this->lucia, $this->borradorId, $this->sectA, false],
+            'comité no ve borrado' => [$this->lucia, $this->borradoId, $this->sectA, false],
+            'gerente ve aprobado de otra gerencia' => [$this->canela, $this->aprobadoId, $this->sectC, true],
+            'gerente ve validado de su gerencia' => [$this->canela, $this->validadoId, $this->sectA, true],
+            'gerente ve borrador de su gerencia' => [$this->canela, $this->borradorId, $this->sectB, true],
+            'gerente ve validado de otra gerencia' => [$this->canela, $this->validadoId, $this->sectC, true],
+            'gerente no ve borrador de otra gerencia' => [$this->canela, $this->borradorId, $this->sectC, false],
+            'empleado ve aprobado de otra gerencia' => [$this->nacho, $this->aprobadoId, $this->sectC, true],
+            'empleado ve validado de su propia área' => [$this->nacho, $this->validadoId, $this->sectA, true],
+            'empleado ve validado de sector hermano' => [$this->nacho, $this->validadoId, $this->sectB, true],
+            'empleado ve validado de otra gerencia' => [$this->nacho, $this->validadoId, $this->sectC, true],
+            'empleado ve borrador de su área' => [$this->nacho, $this->borradorId, $this->sectA, true],
+            'empleado no ve borrador de sector hermano' => [$this->nacho, $this->borradorId, $this->sectB, false],
+            'empleado no ve borrador de otra gerencia' => [$this->nacho, $this->borradorId, $this->sectC, false],
+        ]);
 
-    #[Test]
-    public function comite_ve_validado_de_cualquier_gerencia(): void
-    {
-        $r = $this->riesgo($this->validadoId, $this->sectC);
-        $this->assertContains($r->id, $this->idsVisibles($this->lucia));
-    }
-
-    #[Test]
-    public function comite_no_ve_borrador(): void
-    {
-        $r = $this->riesgo($this->borradorId, $this->sectA);
-        $this->assertNotContains($r->id, $this->idsVisibles($this->lucia));
-    }
-
-    #[Test]
-    public function comite_no_ve_borrado(): void
-    {
-        $r = $this->riesgo($this->borradoId, $this->sectA);
-        $this->assertNotContains($r->id, $this->idsVisibles($this->lucia));
-    }
-
-    // -------------------------------------------------------
-    // Scope: gerente
-    // -------------------------------------------------------
-
-    #[Test]
-    public function gerente_ve_aprobado_de_otra_gerencia(): void
-    {
-        $r = $this->riesgo($this->aprobadoId, $this->sectC); // gerProd
-        $this->assertContains($r->id, $this->idsVisibles($this->canela));
-    }
-
-    #[Test]
-    public function gerente_ve_validado_de_su_gerencia(): void
-    {
-        $r = $this->riesgo($this->validadoId, $this->sectA);
-        $this->assertContains($r->id, $this->idsVisibles($this->canela));
-    }
-
-    #[Test]
-    public function gerente_ve_borrador_de_su_gerencia(): void
-    {
-        $r = $this->riesgo($this->borradorId, $this->sectB);
-        $this->assertContains($r->id, $this->idsVisibles($this->canela));
-    }
-
-    #[Test]
-    public function gerente_ve_validado_de_otra_gerencia(): void
-    {
-        $r = $this->riesgo($this->validadoId, $this->sectC);
-        $this->assertContains($r->id, $this->idsVisibles($this->canela));
-    }
-
-    #[Test]
-    public function gerente_no_ve_borrador_de_otra_gerencia(): void
-    {
-        $r = $this->riesgo($this->borradorId, $this->sectC);
-        $this->assertNotContains($r->id, $this->idsVisibles($this->canela));
-    }
-
-    // -------------------------------------------------------
-    // Scope: empleado
-    // -------------------------------------------------------
-
-    #[Test]
-    public function empleado_ve_aprobado_de_otra_gerencia(): void
-    {
-        $r = $this->riesgo($this->aprobadoId, $this->sectC);
-        $this->assertContains($r->id, $this->idsVisibles($this->nacho));
-    }
-
-    #[Test]
-    public function empleado_ve_validado_de_su_propia_area(): void
-    {
-        $r = $this->riesgo($this->validadoId, $this->sectA);
-        $this->assertContains($r->id, $this->idsVisibles($this->nacho));
-    }
-
-    #[Test]
-    public function empleado_ve_validado_de_sector_hermano(): void
-    {
-        // sectB comparte padre (gerAdmin) con sectA donde está nacho
-        $r = $this->riesgo($this->validadoId, $this->sectB);
-        $this->assertContains($r->id, $this->idsVisibles($this->nacho));
-    }
-
-    #[Test]
-    public function empleado_ve_validado_de_otra_gerencia(): void
-    {
-        $r = $this->riesgo($this->validadoId, $this->sectC);
-        $this->assertContains($r->id, $this->idsVisibles($this->nacho));
-    }
-
-    #[Test]
-    public function empleado_ve_borrador_de_su_area(): void
-    {
-        $r = $this->riesgo($this->borradorId, $this->sectA);
-        $this->assertContains($r->id, $this->idsVisibles($this->nacho));
-    }
-
-    #[Test]
-    public function empleado_no_ve_borrador_de_sector_hermano(): void
-    {
-        // sectB es hermano de sectA — nacho no puede ver borradores de sectB
-        $r = $this->riesgo($this->borradorId, $this->sectB);
-        $this->assertNotContains($r->id, $this->idsVisibles($this->nacho));
-    }
-
-    #[Test]
-    public function empleado_no_ve_borrador_de_otra_gerencia(): void
-    {
-        $r = $this->riesgo($this->borradorId, $this->sectC);
-        $this->assertNotContains($r->id, $this->idsVisibles($this->nacho));
+        foreach ($casos as [$nombre, $usuario, $riesgo, $esperado]) {
+            $this->assertSame($esperado, in_array($riesgo->id, $this->idsVisibles($usuario)), $nombre);
+        }
     }
 
     // -------------------------------------------------------
@@ -329,65 +240,28 @@ class VisibilidadTest extends TestCase
     }
 
     // -------------------------------------------------------
-    // Policy view()
+    // Policy view(): misma matriz, capa de autorización
     // -------------------------------------------------------
 
     #[Test]
-    public function policy_view_aprobado_accesible_para_todos_los_roles(): void
+    public function la_policy_view_respeta_la_matriz_de_visibilidad(): void
     {
-        $r = $this->riesgo($this->aprobadoId, $this->sectC);
-        $this->assertTrue($this->policy()->view($this->nacho, $r));
-        $this->assertTrue($this->policy()->view($this->canela, $r));
-        $this->assertTrue($this->policy()->view($this->lucia, $r));
-    }
+        $casos = $this->armarCasos([
+            'aprobado: empleado de otra gerencia' => [$this->nacho, $this->aprobadoId, $this->sectC, true],
+            'aprobado: gerente de otra gerencia' => [$this->canela, $this->aprobadoId, $this->sectC, true],
+            'aprobado: comité' => [$this->lucia, $this->aprobadoId, $this->sectC, true],
+            'borrador: comité bloqueado' => [$this->lucia, $this->borradorId, $this->sectA, false],
+            'borrador: gerente en su gerencia' => [$this->canela, $this->borradorId, $this->sectA, true],
+            'borrador: gerente de otra gerencia bloqueado' => [$this->canela, $this->borradorId, $this->sectC, false],
+            'borrador: empleado en su área' => [$this->nacho, $this->borradorId, $this->sectA, true],
+            'borrador: empleado en sector hermano bloqueado' => [$this->nacho, $this->borradorId, $this->sectB, false],
+            'validado: empleado en su gerencia (otro sector)' => [$this->nacho, $this->validadoId, $this->sectB, true],
+            'validado: empleado de otra gerencia' => [$this->nacho, $this->validadoId, $this->sectC, true],
+        ]);
 
-    #[Test]
-    public function policy_view_borrador_bloqueado_para_comite(): void
-    {
-        $r = $this->riesgo($this->borradorId, $this->sectA);
-        $this->assertFalse($this->policy()->view($this->lucia, $r));
-    }
-
-    #[Test]
-    public function policy_view_borrador_accesible_para_gerente_en_su_gerencia(): void
-    {
-        $r = $this->riesgo($this->borradorId, $this->sectA);
-        $this->assertTrue($this->policy()->view($this->canela, $r));
-    }
-
-    #[Test]
-    public function policy_view_borrador_bloqueado_para_gerente_de_otra_gerencia(): void
-    {
-        $r = $this->riesgo($this->borradorId, $this->sectC); // gerProd
-        $this->assertFalse($this->policy()->view($this->canela, $r));
-    }
-
-    #[Test]
-    public function policy_view_borrador_accesible_para_empleado_en_su_area(): void
-    {
-        $r = $this->riesgo($this->borradorId, $this->sectA);
-        $this->assertTrue($this->policy()->view($this->nacho, $r));
-    }
-
-    #[Test]
-    public function policy_view_borrador_bloqueado_para_empleado_en_sector_hermano(): void
-    {
-        $r = $this->riesgo($this->borradorId, $this->sectB);
-        $this->assertFalse($this->policy()->view($this->nacho, $r));
-    }
-
-    #[Test]
-    public function policy_view_validado_accesible_para_empleado_en_su_gerencia(): void
-    {
-        $r = $this->riesgo($this->validadoId, $this->sectB); // misma gerencia, distinto sector
-        $this->assertTrue($this->policy()->view($this->nacho, $r));
-    }
-
-    #[Test]
-    public function policy_view_validado_accesible_para_empleado_de_otra_gerencia(): void
-    {
-        $r = $this->riesgo($this->validadoId, $this->sectC);
-        $this->assertTrue($this->policy()->view($this->nacho, $r));
+        foreach ($casos as [$nombre, $usuario, $riesgo, $esperado]) {
+            $this->assertSame($esperado, $this->policy()->view($usuario, $riesgo), $nombre);
+        }
     }
 
     // -------------------------------------------------------
@@ -421,66 +295,24 @@ class VisibilidadTest extends TestCase
     }
 
     // -------------------------------------------------------
-    // HTTP: show controller
+    // HTTP: show controller (200 / 403)
     // -------------------------------------------------------
 
     #[Test]
-    public function show_aprobado_devuelve_200_para_cualquier_usuario(): void
+    public function el_show_responde_segun_la_matriz_de_visibilidad(): void
     {
-        $r = $this->riesgo($this->aprobadoId, $this->sectC); // otra gerencia
+        $casos = $this->armarCasos([
+            'aprobado de otra gerencia: 200 para cualquier usuario' => [$this->nacho, $this->aprobadoId, $this->sectC, true],
+            'borrador: 403 para comité' => [$this->lucia, $this->borradorId, $this->sectA, false],
+            'borrador propio: 200 para empleado' => [$this->nacho, $this->borradorId, $this->sectA, true],
+            'borrador hermano: 403 para empleado' => [$this->nacho, $this->borradorId, $this->sectB, false],
+            'borrador de otra gerencia: 403 para gerente' => [$this->canela, $this->borradorId, $this->sectC, false],
+            'validado de otra gerencia: 200 para empleado' => [$this->nacho, $this->validadoId, $this->sectC, true],
+        ]);
 
-        $this->actingAs($this->nacho)
-            ->get(route('auditoria.riesgos.show', $r))
-            ->assertOk();
-    }
-
-    #[Test]
-    public function show_borrador_retorna_403_para_comite(): void
-    {
-        $r = $this->riesgo($this->borradorId, $this->sectA);
-
-        $this->actingAs($this->lucia)
-            ->get(route('auditoria.riesgos.show', $r))
-            ->assertForbidden();
-    }
-
-    #[Test]
-    public function show_borrador_propio_devuelve_200_para_empleado(): void
-    {
-        $r = $this->riesgo($this->borradorId, $this->sectA);
-
-        $this->actingAs($this->nacho)
-            ->get(route('auditoria.riesgos.show', $r))
-            ->assertOk();
-    }
-
-    #[Test]
-    public function show_borrador_hermano_retorna_403_para_empleado(): void
-    {
-        $r = $this->riesgo($this->borradorId, $this->sectB);
-
-        $this->actingAs($this->nacho)
-            ->get(route('auditoria.riesgos.show', $r))
-            ->assertForbidden();
-    }
-
-    #[Test]
-    public function show_borrador_otra_gerencia_retorna_403_para_gerente(): void
-    {
-        $r = $this->riesgo($this->borradorId, $this->sectC); // gerProd, canela es de gerAdmin
-
-        $this->actingAs($this->canela)
-            ->get(route('auditoria.riesgos.show', $r))
-            ->assertForbidden();
-    }
-
-    #[Test]
-    public function show_validado_otra_gerencia_devuelve_200_para_empleado(): void
-    {
-        $r = $this->riesgo($this->validadoId, $this->sectC);
-
-        $this->actingAs($this->nacho)
-            ->get(route('auditoria.riesgos.show', $r))
-            ->assertOk();
+        foreach ($casos as [$nombre, $usuario, $riesgo, $esperado]) {
+            $status = $this->actingAs($usuario)->get(route('auditoria.riesgos.show', $riesgo))->status();
+            $this->assertSame($esperado ? 200 : 403, $status, $nombre);
+        }
     }
 }

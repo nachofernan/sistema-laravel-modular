@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Auditoria\RevisionInicial\DetectorInconsistencias;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Illuminate\Database\Eloquent\Model;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -23,6 +24,7 @@ use Tests\TestCase;
  * firma (la eliminación, o una asociación que arreglaba el otro lado), la firma se
  * anula y el elemento vuelve a la revisión.
  */
+#[Group('auditoria-revision-inicial')]
 class RevisionInicialEliminacionTest extends TestCase
 {
     private Area $gerencia;

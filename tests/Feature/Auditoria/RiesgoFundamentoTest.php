@@ -13,6 +13,7 @@ use Database\Seeders\Auditoria\DimensionSeeder;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Database\Seeders\Auditoria\SedeSeeder;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -20,6 +21,7 @@ use Tests\TestCase;
  * `fundamento` es texto libre, obligatorio sólo cuando la respuesta al riesgo
  * exige justificarse (compartir, aceptar). Ver RespuestaRiesgo::exigenFundamento().
  */
+#[Group('auditoria-riesgos')]
 class RiesgoFundamentoTest extends TestCase
 {
     private User $usuario;

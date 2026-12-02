@@ -9,6 +9,7 @@ use App\Models\Auditoria\Objetivo;
 use App\Models\User;
 use App\Policies\Auditoria\ActualizacionPolicy;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -24,6 +25,7 @@ use Tests\TestCase;
  *   └── gerProd    ← grassi (gerente)
  *       └── sectC  ← nocetti (empleado)
  */
+#[Group('auditoria-acceso')]
 class ActualizacionPermisoTest extends TestCase
 {
     private Area $comite;

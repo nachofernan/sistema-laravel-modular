@@ -19,6 +19,7 @@ use App\Models\Auditoria\TipoRiesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -36,6 +37,7 @@ use Tests\TestCase;
  *   └── gerProd  (gerencia B)  ← grassi (gerente)
  *       └── sectC              ← nocetti (empleado)
  */
+#[Group('auditoria-acceso')]
 class RiesgosAsociadosVisibilidadTest extends TestCase
 {
     private Area $comite;

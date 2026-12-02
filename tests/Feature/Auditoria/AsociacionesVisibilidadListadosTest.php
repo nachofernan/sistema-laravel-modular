@@ -18,6 +18,7 @@ use App\Models\Auditoria\TipoRiesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -29,6 +30,7 @@ use Tests\TestCase;
  * scopeVisiblePara), aunque sí para la propia gerencia. Reutiliza la jerarquía de
  * RiesgosAsociadosVisibilidadTest.
  */
+#[Group('auditoria-acceso')]
 class AsociacionesVisibilidadListadosTest extends TestCase
 {
     private Area $gerAdmin;

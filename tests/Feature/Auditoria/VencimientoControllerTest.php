@@ -8,6 +8,7 @@ use App\Models\Auditoria\PlanAccion;
 use App\Models\Auditoria\Tarea;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -17,6 +18,7 @@ use Tests\TestCase;
  * que cae fuera de la cascada del organigrama del usuario —su área y sub-áreas—,
  * salvo el comité que ve todas las gerencias).
  */
+#[Group('auditoria-panel')]
 class VencimientoControllerTest extends TestCase
 {
     private Area $gerAdmin;

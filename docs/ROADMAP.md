@@ -12,6 +12,7 @@ Leyenda: ✅ hecho · 🔲 pendiente · ⏸ postergado/a futuro · ❌ descartad
 | Estado | Tarea |
 |--------|-------|
 | ✅ | Tests: infraestructura base (DatabaseTransactions multi-DB, Pest funcional) |
+| ✅ | Tests: bases `*_testing` aisladas de dev con candado, rearmado automático, conexiones persistentes y grupos de Auditoría (2026-12-02; resuelve el `RefreshDatabase` pendiente de `ConcursoControllerTest`) |
 | ✅ | Tests: cobertura básica de modelos — AdminIP, Usuarios, Tickets, Inventario, Documentos, Capacitaciones |
 | ✅ | Tests: cobertura básica de modelos — Automotores, Despacho |
 | ✅ | Tests: cobertura básica de modelos — Proveedores (ya existían, todos en verde) |

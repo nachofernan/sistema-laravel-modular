@@ -10,6 +10,7 @@ use App\Models\Auditoria\Riesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -20,6 +21,7 @@ use Tests\TestCase;
  * (encendido = sólo aprobados; apagado = suma validados). También verifica que el
  * riel residual refleje la mitigación de un control aprobado.
  */
+#[Group('auditoria-panel')]
 class PanelRiesgosTest extends TestCase
 {
     private Area $gerAdmin;

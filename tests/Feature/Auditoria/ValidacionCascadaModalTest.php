@@ -12,6 +12,7 @@ use App\Models\Auditoria\Riesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -23,6 +24,7 @@ use Tests\TestCase;
  * (un riesgo sin objetivo, un plan sin estimación) se vea al abrir y no deje
  * confirmar.
  */
+#[Group('auditoria-panel')]
 class ValidacionCascadaModalTest extends TestCase
 {
     private User $gerente;

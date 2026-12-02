@@ -15,6 +15,7 @@ use Database\Seeders\Auditoria\DimensionSeeder;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Database\Seeders\Auditoria\SedeSeeder;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -28,6 +29,7 @@ use Tests\TestCase;
  * Árbol: Comité (Presidenta) → Gerencia (Piris) → Sistemas (Aieta) / Compras (Compradora)
  *        Comité → Contabilidad (Contador)
  */
+#[Group('auditoria-base')]
 class AltaAreaResponsableTest extends TestCase
 {
     private Area $gerencia;

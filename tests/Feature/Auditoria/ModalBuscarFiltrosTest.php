@@ -15,6 +15,7 @@ use App\Models\Auditoria\TipoRiesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -24,6 +25,7 @@ use Tests\TestCase;
  * amplían. Un gerente puede filtrar por la gerencia ajena o por "Todas" y aun así
  * no ve los borradores de otra gerencia. Cubre los tres modales con la misma regla.
  */
+#[Group('auditoria-acceso')]
 class ModalBuscarFiltrosTest extends TestCase
 {
     private Area $gerAdmin;

@@ -20,6 +20,7 @@ use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Illuminate\Support\Collection;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -32,6 +33,7 @@ use Tests\TestCase;
  * resolverla. Cubre también el modo de cambio que anuncia cada bloque, el scope
  * propuestasPendientes, el banner de resumen y la resolución desde la tarjeta.
  */
+#[Group('auditoria-riesgos')]
 class PropuestasPorElementoTest extends TestCase
 {
     private Area $gerencia;

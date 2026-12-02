@@ -15,6 +15,7 @@ use App\Models\User;
 use Database\Seeders\Auditoria\DimensionSeeder;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Database\Seeders\Auditoria\SedeSeeder;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -24,6 +25,7 @@ use Tests\TestCase;
  * y los nuevos prerequisitos duros para validar (objetivo obligatorio, y plan
  * de acción obligatorio si la respuesta es mitigar). Ver Riesgo::motivosBloqueoValidacion().
  */
+#[Group('auditoria-riesgos')]
 class RiesgoWizardTest extends TestCase
 {
     protected function setUp(): void

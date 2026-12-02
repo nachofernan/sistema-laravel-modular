@@ -12,6 +12,7 @@ use App\Models\Auditoria\TipoRiesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -20,6 +21,7 @@ use Tests\TestCase;
  * Corrupción). Cuenta como cualquier objetivo para validar el riesgo, y un riesgo
  * con PEIS no puede pasar a un tipo que no los admite.
  */
+#[Group('auditoria-objetivos')]
 class ObjetivoPeisTest extends TestCase
 {
     private Area $gerencia;

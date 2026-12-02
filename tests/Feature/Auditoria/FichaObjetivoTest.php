@@ -10,6 +10,7 @@ use App\Models\Auditoria\Objetivo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -18,6 +19,7 @@ use Tests\TestCase;
  * fecha objetivo) y registra sólo lo que cambió, como propuesta o aplicado según
  * el rol y el estado. Fecha objetivo sin tocar no genera un cambio fantasma.
  */
+#[Group('auditoria-objetivos')]
 class FichaObjetivoTest extends TestCase
 {
     private Area $gerencia;

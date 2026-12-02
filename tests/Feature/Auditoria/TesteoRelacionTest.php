@@ -13,6 +13,7 @@ use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ use Tests\TestCase;
  * sólo el auditor, con el control aprobado y el riesgo validado o aprobado. Se
  * aplica en el acto, sin validación ni comité, y afecta sólo a esa relación.
  */
+#[Group('auditoria-controles')]
 class TesteoRelacionTest extends TestCase
 {
     private Area $gerencia;

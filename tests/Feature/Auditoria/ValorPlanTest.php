@@ -15,6 +15,7 @@ use App\Services\Auditoria\ValidacionMasivaService;
 use Database\Factories\Auditoria\PlanAccionFactory;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -24,6 +25,7 @@ use Tests\TestCase;
  * 100%), con sus permisos y su paso por propuesta. El cálculo del residual con
  * esas valoraciones está en MitigacionPlanTest.
  */
+#[Group('auditoria-planes')]
 class ValorPlanTest extends TestCase
 {
     private Area $gerencia;

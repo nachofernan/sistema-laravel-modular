@@ -9,6 +9,7 @@ use App\Models\Auditoria\Objetivo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -17,6 +18,7 @@ use Tests\TestCase;
  * Actualizacion puntual (sin abrir el historial completo de la entidad).
  * Ver AccionActualizacionModal y su motivación en docs/updates.
  */
+#[Group('auditoria-panel')]
 class AccionActualizacionModalTest extends TestCase
 {
     private Area $gerAdmin;

@@ -15,6 +15,7 @@ use App\Models\Auditoria\Tarea;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -23,6 +24,7 @@ use Tests\TestCase;
  * circuito de validación y lo deja como gestión propia del área. Para validar hay
  * que quitarlo; el comité no lo ve.
  */
+#[Group('auditoria-flujo')]
 class BorradorInternoTest extends TestCase
 {
     private Area $gerencia;

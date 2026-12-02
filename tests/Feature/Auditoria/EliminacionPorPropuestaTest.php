@@ -14,6 +14,7 @@ use App\Models\Auditoria\Tarea;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Illuminate\Database\Eloquent\Model;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -24,6 +25,7 @@ use Tests\TestCase;
  * Propuesto solo, se elimina aunque otros elementos dependan de él: la
  * inconsistencia aparece en esos elementos.
  */
+#[Group('auditoria-flujo')]
 class EliminacionPorPropuestaTest extends TestCase
 {
     private Area $gerencia;

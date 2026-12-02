@@ -14,6 +14,7 @@ use App\Models\Auditoria\Tarea;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ use Tests\TestCase;
  * Card "Para la revisión inicial" de las fichas (D-048): muestra lo que dice
  * el detector, ofrece Recalcular sólo a quien puede y, firmado, queda en una línea.
  */
+#[Group('auditoria-revision-inicial')]
 class RevisionInicialFichaTest extends TestCase
 {
     private Area $sistemas;

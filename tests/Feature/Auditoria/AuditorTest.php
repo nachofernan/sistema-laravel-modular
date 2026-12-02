@@ -23,6 +23,7 @@ use Database\Seeders\Auditoria\DimensionSeeder;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Database\Seeders\Auditoria\SedeSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -33,6 +34,7 @@ use Tests\TestCase;
  * gestiona el elemento. No crea, no elimina, no valida/aprueba/rechaza y no ve
  * borradores de otras gerencias.
  */
+#[Group('auditoria-acceso')]
 class AuditorTest extends TestCase
 {
     private Area $gerenciaAuditoria;

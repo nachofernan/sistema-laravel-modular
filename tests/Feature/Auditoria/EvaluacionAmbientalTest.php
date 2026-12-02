@@ -19,6 +19,7 @@ use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Database\Seeders\Auditoria\SedeSeeder;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -27,6 +28,7 @@ use Tests\TestCase;
  * impacto = medio + naturaleza + magnitud + extra por materialidades (tope 10),
  * caracterización obligatoria, y un riesgo no cruza de método al cambiar de tipo.
  */
+#[Group('auditoria-riesgos')]
 class EvaluacionAmbientalTest extends TestCase
 {
     private Area $gerencia;

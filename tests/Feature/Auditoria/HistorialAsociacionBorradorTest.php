@@ -13,6 +13,7 @@ use App\Models\Auditoria\Riesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -22,6 +23,7 @@ use Tests\TestCase;
  * cambio), pero sólo si la selección realmente cambió. Además, los modales de
  * búsqueda para asociar no deben ofrecer entidades en estado 'borrado'.
  */
+#[Group('auditoria-flujo')]
 class HistorialAsociacionBorradorTest extends TestCase
 {
     protected function setUp(): void

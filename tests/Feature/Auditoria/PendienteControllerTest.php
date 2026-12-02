@@ -10,6 +10,7 @@ use App\Models\Auditoria\RevisionInicial;
 use App\Models\Auditoria\Riesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -18,6 +19,7 @@ use Tests\TestCase;
  * según el área que gestiona, espejando la jerarquía ya usada en
  * ActualizacionPermisoTest (comité raíz, dos gerencias, sub-áreas).
  */
+#[Group('auditoria-panel')]
 class PendienteControllerTest extends TestCase
 {
     private Area $comite;

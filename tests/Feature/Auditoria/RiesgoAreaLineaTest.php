@@ -11,6 +11,7 @@ use App\Models\User;
 use Database\Seeders\Auditoria\DimensionSeeder;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Database\Seeders\Auditoria\SedeSeeder;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -19,6 +20,7 @@ use Tests\TestCase;
  * descendientes: nunca hermanas ni primas. Ver User::idsAreasGestionables() y
  * RiesgoController::create/store/edit/update.
  */
+#[Group('auditoria-acceso')]
 class RiesgoAreaLineaTest extends TestCase
 {
     private Area $gerencia;

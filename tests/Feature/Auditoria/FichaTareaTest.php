@@ -12,6 +12,7 @@ use App\Models\Auditoria\Tarea;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ use Tests\TestCase;
  * propuesto no mueve el avance del plan ni el residual del riesgo hasta
  * aplicarse.
  */
+#[Group('auditoria-planes')]
 class FichaTareaTest extends TestCase
 {
     private Area $gerencia;

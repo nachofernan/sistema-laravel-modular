@@ -7,6 +7,8 @@ use App\Models\Usuarios\Role;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Spatie\Permission\PermissionRegistrar;
 
+uses()->group('auditoria-acceso');
+
 /*
  * Núcleo de la integración con plataforma: permisos (qué acción) + jerarquía de área (dónde),
  * "sin área" ya no es superusuario, el tope de Auditoría sale de la tabla `gerencias` y el

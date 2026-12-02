@@ -10,6 +10,7 @@ use App\Models\Auditoria\Riesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -17,6 +18,7 @@ use Tests\TestCase;
  * Todo rechazo lleva motivo (D-031): el de un elemento queda en su historial como
  * rechazo, y el de una propuesta en `motivo_rechazo`. Sin motivo no se rechaza nada.
  */
+#[Group('auditoria-flujo')]
 class MotivoRechazoTest extends TestCase
 {
     private Area $gerencia;

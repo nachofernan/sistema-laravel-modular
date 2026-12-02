@@ -15,6 +15,7 @@ use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -23,6 +24,7 @@ use Tests\TestCase;
  * Actualizacion::registrarNota()) viven separadas del historial de cambios. No
  * entran al ciclo de validación y la línea de tiempo de la Actividad no las muestra.
  */
+#[Group('auditoria-flujo')]
 class ConversacionTest extends TestCase
 {
     private Area $gerencia;

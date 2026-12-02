@@ -11,6 +11,7 @@ use App\Models\Auditoria\Tarea;
 use App\Models\User;
 use App\Policies\Auditoria\ObjetivoPolicy;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -30,6 +31,7 @@ use Tests\TestCase;
  *   │   └── sectA2  ← tito  (empleado, hermano de nacho)
  *   └── gerB         ← grassi (gerente, sin relación con nacho)
  */
+#[Group('auditoria-acceso')]
 class VisibilidadSinAreaTest extends TestCase
 {
     private Area $comite;

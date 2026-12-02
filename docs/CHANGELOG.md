@@ -11,6 +11,13 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-02
 
+### Tests — bases `*_testing` aisladas, candado y grupos de Auditoría
+Los tests dejan de correr contra las bases de dev: cada conexión apunta a `<modulo>_testing`, el `TestCase` aborta si alguna no lo es, y
+`tests:preparar-bases` las rearma solo cuando cambian las migraciones (con una base mínima en `database/seeders/Testing/`). Se van el vaciado
+por test de Auditoría y el `RefreshDatabase` que pisaba `plataforma_dev`. Conexiones persistentes en tests y 9 grupos `auditoria-*`. Suite
+completa de más de 7 min a ~3 min. Fixes de paso: migración duplicada de Documentos, estados de Concursos, `Modulo::getEstados()`. Ver
+`docs/updates/2026-12-02_tests-bases-aisladas.md`.
+
 ### Usabilidad — usuarios desde el rol, login al buscador y «Sistemas»
 El modal «Usuarios» de cada rol en el detalle del módulo (y Editar Rol) permite agregar (con buscador) y quitar usuarios; queda en el historial del usuario. El login lleva al
 buscador (`/`) y no al espacio de Sistemas. Ese espacio deja de llamarse «dashboard»: ruta `home.sistemas` (`/home/sistemas`, con redirect

@@ -17,6 +17,7 @@ use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -25,6 +26,7 @@ use Tests\TestCase;
  * registró desde la contraparte (la asociación riesgo–objetivo vive en el riesgo,
  * la de plan–tarea en el plan), y los testeos de evidencia en el control y el riesgo.
  */
+#[Group('auditoria-flujo')]
 class ActividadRelacionadaTest extends TestCase
 {
     private Area $gerencia;

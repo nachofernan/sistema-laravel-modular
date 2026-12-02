@@ -11,6 +11,7 @@ use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -19,6 +20,7 @@ use Tests\TestCase;
  * elemento ante cada gerencia, y las reglas de la firma (errores bloquean,
  * advertencias exigen comentario, cada elemento lo firma la gerencia de su área).
  */
+#[Group('auditoria-revision-inicial')]
 class RevisionInicialTest extends TestCase
 {
     private Area $sistemas;

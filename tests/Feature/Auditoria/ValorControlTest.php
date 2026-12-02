@@ -18,6 +18,7 @@ use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -30,6 +31,7 @@ use Tests\TestCase;
  * número hasta que alguien lo conteste. Sobre un control aprobado, el auditor
  * lo reevalúa en el acto, con comentario y adjuntos.
  */
+#[Group('auditoria-controles')]
 class ValorControlTest extends TestCase
 {
     private Area $gerencia;

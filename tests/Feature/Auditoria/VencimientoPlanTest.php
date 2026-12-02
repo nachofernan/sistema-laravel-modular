@@ -6,6 +6,7 @@ use App\Models\Auditoria\Estado;
 use App\Models\Auditoria\PlanAccion;
 use App\Models\Auditoria\Tarea;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -14,6 +15,7 @@ use Tests\TestCase;
  * vencimiento del plan es la fecha más próxima entre sus tareas todavía
  * pendientes (avance < 100), no la más lejana entre todas.
  */
+#[Group('auditoria-planes')]
 class VencimientoPlanTest extends TestCase
 {
     protected function setUp(): void

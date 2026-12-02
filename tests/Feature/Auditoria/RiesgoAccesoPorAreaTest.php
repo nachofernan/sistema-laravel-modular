@@ -14,6 +14,7 @@ use App\Policies\Auditoria\RiesgoPolicy;
 use Database\Seeders\Auditoria\DimensionSeeder;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Database\Seeders\Auditoria\SedeSeeder;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -23,6 +24,7 @@ use Tests\TestCase;
  * jerarquía sobre area_id: el creador en una sub-área y su gerente lo gestionan,
  * otra gerencia no, y una propuesta la resuelve un solo gerente, sin votos.
  */
+#[Group('auditoria-acceso')]
 class RiesgoAccesoPorAreaTest extends TestCase
 {
     private Area $gerencia;

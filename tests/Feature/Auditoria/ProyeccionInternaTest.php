@@ -8,6 +8,7 @@ use App\Models\Auditoria\PlanAccion;
 use App\Models\Auditoria\Riesgo;
 use App\Models\Auditoria\Tarea;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -16,6 +17,7 @@ use Tests\TestCase;
  * controles, planes y tareas en borrador con flag. Un borrador sin flag o un
  * validado no proyectan, y el residual oficial no cambia.
  */
+#[Group('auditoria-flujo')]
 class ProyeccionInternaTest extends TestCase
 {
     protected function setUp(): void

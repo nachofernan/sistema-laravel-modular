@@ -13,6 +13,7 @@ use App\Models\Auditoria\Tarea;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Illuminate\Database\Eloquent\Model;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ use Tests\TestCase;
  * definitivo, con motivo, en las cinco entidades. No rechaza borradores (eso es del
  * gerente) y no deja rechazar un plan u objetivo que un riesgo vigente necesita.
  */
+#[Group('auditoria-flujo')]
 class RechazoComiteTest extends TestCase
 {
     private Area $gerencia;

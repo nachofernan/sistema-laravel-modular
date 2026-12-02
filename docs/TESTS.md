@@ -1,73 +1,90 @@
-# Documentación de Tests Automatizados
+# Tests
 
-Este documento describe la estructura, ejecución y recomendaciones para los tests automatizados de la plataforma.
+Cómo están armados los tests de la plataforma, contra qué corren y cuánto correr en cada momento.
 
-## Estructura de los tests
+## Contra qué corren: bases `*_testing`
 
-Los tests están organizados por módulo, siguiendo la estructura de carpetas del proyecto. Por cada módulo principal existe:
+Los tests **nunca** tocan las bases reales (`*_dev` ni producción). Cada conexión apunta a su base de
+test, fijada en `phpunit.xml`:
 
-- Una carpeta de tests en `tests/Feature/<Módulo>/`.
-- Una carpeta de factories en `database/factories/<Módulo>/`.
+| Conexión | Base de test |
+|---|---|
+| `mysql` (default) | `plataforma_testing` |
+| `usuarios`, `tickets`, `inventario`, … `auditoria` | `<modulo>_testing` |
+| `proveedores_externos` | `portalproveedores_testing` (vacía: no tiene migraciones) |
 
-Cada modelo relevante de cada módulo tiene:
-- Un archivo de test básico (`<Modelo>Test.php`) con pruebas de creación y relaciones explícitas.
-- Una factory asociada que respeta los campos y relaciones definidos en las migraciones.
+Las credenciales siguen saliendo del `.env`. MySQL de XAMPP tiene que estar levantada.
 
-### Ejemplo de estructura
+**El candado.** `Tests\TestCase` verifica, antes de que la app bootee, que todas las conexiones
+apunten a una base que termine en `_testing`. Si alguna no, aborta el test con una excepción. El
+comando que arma las bases repite el mismo chequeo antes de tirar o crear nada. Lo cubren los tests
+de `tests/Feature/InfraestructuraTestsTest.php`.
 
-```
-- tests/
-  - Feature/
-    - Usuarios/
-    - Inventario/
-    - Proveedores/
-    - Concursos/
-    - ...
-- database/
-  - factories/
-    - Usuarios/
-    - Inventario/
-    - Proveedores/
-    - Concursos/
-    - ...
-```
+**Cómo se arman.** `tests/bootstrap.php` (el bootstrap de PHPUnit) compara una huella de
+`database/migrations/**` y `database/seeders/Testing/**`. Si cambió, o es la primera vez, corre
+`php artisan tests:preparar-bases --env=testing`, que:
 
-## ¿Qué cubren los tests?
-- Usuarios: historial de cambios (`HistorialUsuarioTest`) y log de accesos (`LogTest`: login, logout, login fallido, resets de contraseña y permiso del reset por admin).
-- Creación de registros en cada modelo principal.
-- Verificación de relaciones explícitas (belongsTo, hasMany, etc.)
-- Los nombres y mensajes de los tests están en español para facilitar la presentación de informes.
-- No se blanquea la base de datos completa: los tests crean y eliminan solo los datos que utilizan.
+1. hace `DROP` + `CREATE` de cada base `*_testing`. No usa `db:wipe`: en esta MariaDB el listado de
+   tablas incluye las de todas las bases del servidor;
+2. migra cada módulo en su conexión (`migrate --database=<conn> --path=database/migrations/<Modulo>`);
+3. siembra la base mínima (`Database\Seeders\Testing\BaseTestingSeeder`): las filas de `modulos`
+   (sin ellas no se cargan las rutas), los roles y permisos `Auditoria/*`, y los estados de
+   Concursos y Proveedores.
 
-## Ejecución de los tests
+Tarda alrededor de un minuto y solo pasa cuando agregás o cambiás una migración. Para forzarlo, borrá
+`storage/framework/testing/bases.hash`.
 
-Puedes ejecutar los tests de un módulo específico con:
+**Aislamiento entre tests.** `DatabaseTransactions` sobre las 14 conexiones: cada test empieza con la
+base mínima y lo que crea se revierte al terminar. Las conexiones son persistentes en tests. Sin eso
+son ~16.000 conexiones TCP por suite, y Windows se queda sin puertos (`SQLSTATE[HY000] [2002]
+Solo se permite un uso de cada dirección de socket`).
 
-```
-php artisan test tests/Feature/<Módulo>
-```
+**Datos.** Cada test crea lo que usa con factories (`database/factories/<Módulo>/`). Si un test
+necesita un catálogo fijo que el código busca por id o por nombre, va a `BaseTestingSeeder`, no a un
+dato que "ya estaba en dev".
 
-Por ejemplo, para ejecutar solo los tests de Proveedores:
-```
-php artisan test tests/Feature/Proveedores
-```
+## Estructura
 
-Para correr todos los tests de la plataforma:
-```
-php artisan test
-```
+- `tests/Feature/<Módulo>/`: un directorio por módulo.
+- `tests/Feature/InfraestructuraTestsTest.php`: el candado y la base mínima.
+- Auditoría, con 698 tests, además está partida en **grupos** (atributo `#[Group]` en cada clase, o
+  `uses()->group()` en los archivos Pest):
 
-## Recomendaciones
-- Si agregas un nuevo modelo, crea su factory y su test básico siguiendo el mismo patrón.
-- Si cambias la estructura de una tabla (migración), revisa y actualiza la factory correspondiente.
-- Los tests están pensados para ser la base de una cobertura más compleja: puedes expandirlos agregando validaciones de negocio, flujos de usuario, etc.
-- Si un test falla por un campo faltante, revisa primero la factory y la migración.
+| Grupo | Qué cubre |
+|---|---|
+| `auditoria-riesgos` | ficha, wizard, dimensiones, sedes, evaluación, eliminación de riesgos |
+| `auditoria-controles` | valor, eje, efectividad y testeo de controles |
+| `auditoria-planes` | planes de acción, mitigación, tareas, vencimiento del plan |
+| `auditoria-objetivos` | objetivos y PEIS |
+| `auditoria-acceso` | visibilidad, permisos, jerarquía de áreas, roles (auditor, doble rol) |
+| `auditoria-flujo` | actualizaciones, validación/aprobación, comité, rechazos, borrador interno |
+| `auditoria-revision-inicial` | revisión y firma de la carga inicial, detector de inconsistencias |
+| `auditoria-panel` | panel de riesgos, reportes, Pendientes, Vencimientos |
+| `auditoria-base` | conexión, instalador, áreas, módulo |
 
-## Buenas prácticas
-- Mantén los tests y factories sincronizados con la base de datos.
-- Usa nombres y mensajes en español para claridad en los informes.
-- Ejecuta los tests antes de cada despliegue o cambio importante.
+Un archivo nuevo de Auditoría lleva el grupo que corresponda.
 
----
+## Cuánto correr y cuándo
 
-**Última actualización:** Julio 2025 
+| Momento | Qué se corre | Comando |
+|---|---|---|
+| Mientras se programa | el archivo o grupo tocado | `php artisan test --filter=VisibilidadTest` · `php artisan test --group=auditoria-planes` |
+| Antes de commitear | la carpeta del módulo | `php artisan test tests/Feature/Auditoria` |
+| Antes de mergear a `main` o deployar, o si se tocó algo transversal | la suite completa (~3 min) | `php artisan test` |
+
+Algo transversal es un modelo base, una conexión, la config, el `TestCase`, `routes/web.php` o
+cualquier cosa del núcleo sagrado.
+
+## Criterios
+
+- Nombres en español descriptivo: `un_usuario_sin_permiso_no_puede_ver_concursos`.
+- Un test que falla no se maquilla para que pase.
+- Las matrices (rol × estado → visible/no visible) van en **un** test que arma el escenario una vez y
+  recorre una tabla de casos, con el nombre del caso como mensaje de cada aserción. Ejemplo:
+  `tests/Feature/Auditoria/VisibilidadTest.php`. Un test por casilla rearma todo el escenario en cada
+  casilla. Los casos que mutan estado (aprobar, rechazar) quedan como tests separados.
+- `assertDatabaseHas/Missing` sobre una tabla de módulo lleva la conexión:
+  `assertDatabaseHas('oferta_documentos', [...], 'concursos')`.
+- Si un test falla por un campo faltante, revisar primero la factory y la migración.
+
+**Última actualización:** Diciembre 2026

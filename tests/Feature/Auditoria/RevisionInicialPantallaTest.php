@@ -14,6 +14,7 @@ use App\Models\Auditoria\Tarea;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ use Tests\TestCase;
  * Pantalla de revisión de la carga inicial (D-024): qué ve cada rol, que
  * revisar y firmar pasan por la Policy (403) y por las reglas de firma.
  */
+#[Group('auditoria-revision-inicial')]
 class RevisionInicialPantallaTest extends TestCase
 {
     private Area $sistemas;

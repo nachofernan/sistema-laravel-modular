@@ -12,6 +12,7 @@ use App\Models\User;
 use Database\Seeders\Auditoria\DimensionSeeder;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Database\Seeders\Auditoria\SedeSeeder;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -23,6 +24,7 @@ use Tests\TestCase;
  * (D-046), y nunca para el comité; fuera de borrador es una propuesta de cambio
  * más (arranca según el rol de quien la crea, no se aplica sola).
  */
+#[Group('auditoria-riesgos')]
 class RiesgoRecalcularTest extends TestCase
 {
     protected function setUp(): void

@@ -13,6 +13,7 @@ use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -22,6 +23,7 @@ use Tests\TestCase;
  * aprueba el comité. Los controles y planes de una sola asociación se pueden
  * marcar en el mismo pedido y llevan su propia propuesta, independiente.
  */
+#[Group('auditoria-riesgos')]
 class EliminacionRiesgoTest extends TestCase
 {
     private Area $gerencia;

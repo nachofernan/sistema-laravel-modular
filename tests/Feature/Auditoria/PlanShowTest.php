@@ -15,6 +15,7 @@ use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Illuminate\Support\Collection;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -25,6 +26,7 @@ use Tests\TestCase;
  * de sus tareas, una propuesta no mueve el avance ni el residual hasta aplicarse.
  * Cubre también la Ficha del plan y la conversación.
  */
+#[Group('auditoria-planes')]
 class PlanShowTest extends TestCase
 {
     private Area $gerencia;

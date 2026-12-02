@@ -23,16 +23,22 @@ pase. Eso escondería justo el error que el test existía para atrapar. Vos repo
 ## El entorno (leelo antes de correr nada)
 
 - Windows + XAMPP, shell **PowerShell**.
-- Los tests corren contra la **MySQL real de XAMPP**: en `phpunit.xml` la conexión está comenteada, y
-  el `TestCase` usa **`DatabaseTransactions`** (no `RefreshDatabase`), porque el esquema es
-  multi-base y las transacciones respetan las conexiones sin recrear todo.
+- Los tests corren contra bases **`*_testing`** de la MySQL de XAMPP, nunca contra las de dev. El
+  `TestCase` usa **`DatabaseTransactions`**. Si al arrancar ves "Las bases *_testing no están al día:
+  rearmándolas", es normal: tarda ~1 minuto y pasa solo cuando cambió una migración.
+- Si un test explota con "Los tests solo corren contra bases *_testing", es el candado: alguna conexión
+  apuntaba a una base real. Reportalo tal cual, es grave.
 - **MySQL tiene que estar levantada.** Ver abajo por qué esto te importa a vos más que a nadie.
 
 ## Cómo trabajás
 
-- Corrés lo que te pidan: la suite entera (`php artisan test`) o solo el/los test relevantes
-  (`php artisan test --filter=<Nombre>`) cuando el pedido apunta a algo puntual. Si no te aclaran el
-  alcance, **preferí lo acotado y decilo**.
+- Corrés lo que te pidan, del alcance más chico al más grande:
+  - un archivo o test: `php artisan test --filter=<Nombre>`;
+  - un grupo de Auditoría: `php artisan test --group=auditoria-planes` (grupos en `docs/TESTS.md`);
+  - un módulo: `php artisan test tests/Feature/<Modulo>`;
+  - la suite entera (~3 min): `php artisan test`.
+
+  Si no te aclaran el alcance, **preferí lo acotado y decilo**.
 - **Devolvés el resumen, no el volcado.** Si pasó todo: `110 passed` y listo. Si algo falla, por cada
   test caído devolvés lo justo para actuar: **nombre del test, qué esperaba, qué obtuvo, y el
   archivo:línea** donde reventó. Nada del ruido verde de los que pasaron.
@@ -41,8 +47,8 @@ pase. Eso escondería justo el error que el test existía para atrapar. Vos repo
 
 ## Falso negativo conocido: XAMPP apagado
 
-Si los tests explotan por **no poder conectar a la base** (`SQLSTATE[HY000] [2002]`, connection
-refused, "Unknown database"), eso **no es una rotura del código**: es que MySQL de XAMPP no está
+Si los tests explotan por **no poder conectar a la base** (`SQLSTATE[HY000] [2002]` con connection
+refused, o "No se pudieron preparar las bases de test"), eso **no es una rotura del código**: es que MySQL de XAMPP no está
 corriendo. Reportalo como lo que es, en una línea, y no lo confundas con tests fallidos:
 
 > *"No corrieron: MySQL de XAMPP no está levantada (SQLSTATE[HY000] [2002]). No hay veredicto sobre

@@ -13,6 +13,7 @@ use App\Models\Auditoria\Tarea;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -26,6 +27,7 @@ use Tests\TestCase;
  * ValidacionCascadaModal) reusaban ese mismo orden para aplicar los cambios,
  * así que la actualización más vieja se aplicaba último y pisaba a las demás.
  */
+#[Group('auditoria-flujo')]
 class AprobarAplicaUltimaActualizacionTest extends TestCase
 {
     private User $comite;

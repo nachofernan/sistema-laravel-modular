@@ -161,11 +161,13 @@ sobre él lleva test y aviso de cascada**.
 
 - **SO / shell**: Windows + XAMPP, shell **PowerShell**. La DB es la **MySQL de XAMPP** — tiene que
   estar levantada para correr la app y los tests.
-- **Tests**: `php artisan test` (todo) o `php artisan test --filter=<Nombre>` para acotar. En
-  `phpunit.xml` la conexión de DB está comenteada, así que los tests **corren contra la MySQL real de
-  XAMPP**. El `TestCase` usa **`DatabaseTransactions`** (no `RefreshDatabase`), porque el esquema es
-  multi-base y las transacciones respetan las conexiones sin recrear todo. Si fallan por no conectar,
-  es que MySQL no está corriendo — no es un bug del test.
+- **Tests**: `php artisan test` (todo), `--filter=<Nombre>`, `--group=auditoria-<x>` o la carpeta
+  del módulo para acotar. Corren contra bases **`*_testing`** (fijadas en `phpunit.xml`), **nunca**
+  contra las de dev: el `TestCase` aborta si alguna conexión no apunta a una `*_testing`. Las bases se
+  rearman solas (`tests/bootstrap.php` → `tests:preparar-bases`) cuando cambia una migración o la base
+  mínima (`database/seeders/Testing/`). El `TestCase` usa **`DatabaseTransactions`**: cada test parte
+  de la base mínima y se revierte. Si fallan por no conectar, es que la MySQL de XAMPP no está
+  corriendo — no es un bug del test. Detalle en `docs/TESTS.md`.
 - **Formateo**: `./vendor/bin/pint` (Laravel Pint). Correr sobre lo tocado antes de commitear.
 - **Assets**: `npm run dev` (watch) / `npm run build` (producción) para Vite/Tailwind.
 
@@ -185,7 +187,9 @@ externa, email en cola):**
   permisos (los 403 esperados) + el caso feo (un endpoint de la API externa que devuelve la forma
   equivocada, un modelo que quedó sin `$connection`, un módulo inactivo cuyas rutas no deberían cargar).
   Nada de "test pendiente para después" acá.
-- Tests de integración reales contra la MySQL de XAMPP con `DatabaseTransactions`, no mocks de DB.
+- Tests de integración reales contra las bases `*_testing` de la MySQL de XAMPP con
+  `DatabaseTransactions`, no mocks de DB. Un dato que el código da por existente va a
+  `BaseTestingSeeder`, no se lo busca en dev.
 - Nombres en español descriptivo: `un_usuario_sin_permiso_no_puede_ver_concursos`.
 
 **Periferia (CRUD de un módulo, Blade, Tailwind, textos, tweaks de UI):**
@@ -197,10 +201,16 @@ externa, email en cola):**
 
 **Alcance de la corrida (aplica a las dos zonas):**
 
-- Durante el trabajo se corre **solo el/los test locales relevantes** (`--filter=<Nombre>`), no la
-  suite entera.
-- La **suite completa** es un evento de *checkpoint*: al cerrar un bloque grande, antes de commitear
-  algo del núcleo sagrado, o cuando se tocó algo transversal (un modelo base, una conexión, config).
+- Tres niveles, como un auto: mientras se programa el motor se controla el aceite, no la cerradura
+  del baúl.
+  - **Mientras se programa**: solo el archivo o grupo tocado (`--filter=<Nombre>`,
+    `--group=auditoria-planes`).
+  - **Antes de commitear**: la carpeta del módulo (`php artisan test tests/Feature/<Modulo>`).
+  - **Suite completa** (~3 min): es un evento de *checkpoint*. Va antes de mergear a `main` o
+    deployar, antes de commitear algo del núcleo sagrado, o cuando se tocó algo transversal (un modelo
+    base, una conexión, config, el `TestCase`).
+- Una matriz de casos (rol × estado) va en un test con tabla de casos, no en un test por casilla
+  (ver `docs/TESTS.md`).
 - Se reporta el **resumen** (`110 passed`, o los que fallan con su detalle), no el volcado verde línea
   por línea. Si fallan por no conectar a MySQL, se dice — no se maquilla ni se oculta. **El costo no es
   correr los tests: es cargar su output en la conversación.** Por eso la corrida —sobre todo la suite

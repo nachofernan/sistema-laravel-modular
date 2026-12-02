@@ -14,6 +14,7 @@ use App\Models\Auditoria\Tarea;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ use Tests\TestCase;
  * Comité que dictamina cada aprobación (D-039): número y fecha opcionales en la
  * Actualizacion que deja la aprobación de un elemento o de una propuesta.
  */
+#[Group('auditoria-flujo')]
 class ComiteAprobacionTest extends TestCase
 {
     private Area $gerencia;

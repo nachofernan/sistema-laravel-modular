@@ -17,6 +17,7 @@ use App\Services\Auditoria\EvaluacionPlan;
 use Database\Factories\Auditoria\PlanAccionFactory;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -30,6 +31,7 @@ use Tests\TestCase;
  *    hacia abajo (D-037), con tope en cada eje del riesgo; después restan los
  *    controles.
  */
+#[Group('auditoria-planes')]
 class MitigacionPlanTest extends TestCase
 {
     protected function setUp(): void

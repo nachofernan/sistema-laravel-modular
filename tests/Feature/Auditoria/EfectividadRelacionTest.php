@@ -10,6 +10,7 @@ use App\Models\Auditoria\Riesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -19,6 +20,7 @@ use Tests\TestCase;
  * descuenta del residual. < 60 → 0 · 60–69 → 20% · 70–79 → 40% · 80–90 → 60% ·
  * 91–98 → 80% · 99–100 → 100%. Redondea hacia abajo y por relación (D-037).
  */
+#[Group('auditoria-controles')]
 class EfectividadRelacionTest extends TestCase
 {
     private Area $gerencia;

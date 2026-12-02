@@ -17,6 +17,7 @@ use Database\Seeders\Auditoria\DimensionSeeder;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Database\Seeders\Auditoria\SedeSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -25,6 +26,7 @@ use Tests\TestCase;
  * subárbol y como comité aprueba en todas las áreas. Ve la unión de lo que ve cada
  * rol, sin que el rol de comité agrande lo que hace como gerente.
  */
+#[Group('auditoria-acceso')]
 class DobleRolGerenteComiteTest extends TestCase
 {
     private Area $propia;

@@ -10,9 +10,11 @@ use App\Models\Auditoria\Tarea;
 use App\Models\Auditoria\TipoRiesgo;
 use App\Models\User;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
+#[Group('auditoria-base')]
 class ModuloAuditoriaTest extends TestCase
 {
     protected function setUp(): void

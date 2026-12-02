@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Auditoria\ValidacionMasivaService;
 use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -26,6 +27,7 @@ use Tests\TestCase;
  * ValidacionMasivaService::analizarPlanAccion() forzaba aprobar el riesgo para
  * poder validar/aprobar el plan).
  */
+#[Group('auditoria-planes')]
 class PlanRequeridoParaMitigarTest extends TestCase
 {
     private User $gerente;

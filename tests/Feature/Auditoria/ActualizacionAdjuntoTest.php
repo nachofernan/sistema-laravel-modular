@@ -12,6 +12,7 @@ use Database\Seeders\Auditoria\EstadoRiesgoSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -27,6 +28,7 @@ use Tests\TestCase;
  *   └── gerProd
  *       └── sectC  ← nocetti (empleado)
  */
+#[Group('auditoria-flujo')]
 class ActualizacionAdjuntoTest extends TestCase
 {
     private Area $comite;
