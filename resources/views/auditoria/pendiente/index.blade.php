@@ -70,23 +70,24 @@
      x-on:cascada-procesada.window="procesados.push($event.detail.tipo + '-' + $event.detail.id)"
      x-on:actualizacion-procesada.window="procesados.push('actualizacion-' + $event.detail.id)">
 
-    <div class="flex items-start justify-between gap-4">
-        <div>
-            <h1 class="text-2xl font-extrabold text-gray-900">Pendientes</h1>
-            <p class="text-sm text-gray-500 mt-1 max-w-3xl">
+    <x-page-header title="Pendientes">
+        <x-slot:subtitle>
+            <p class="text-sm text-gray-500 max-w-3xl">
                 Lo que te toca decidir. <span class="font-semibold text-gray-700">Altas</span> son elementos nuevos,
                 <span class="font-semibold text-gray-700">cambios</span> son propuestas sobre algo ya aprobado y
                 <span class="font-semibold text-rose-700">bajas</span> son propuestas de eliminación. La lista se
                 actualiza al recargar; cada acción sólo afecta a ese elemento.
             </p>
-        </div>
-        @if($total > 0)
-            <a href="{{ route('auditoria.pendientes.pdf') }}"
-               class="shrink-0 px-4 py-2 bg-gray-50 text-gray-700 text-sm font-bold rounded-xl hover:bg-gray-100 transition-colors">
-                Descargar PDF
-            </a>
-        @endif
-    </div>
+        </x-slot:subtitle>
+        <x-slot:actions>
+            @if($total > 0)
+                <a href="{{ route('auditoria.pendientes.pdf') }}"
+                   class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm rounded-md transition-colors">
+                    Descargar PDF
+                </a>
+            @endif
+        </x-slot:actions>
+    </x-page-header>
 
     @if($total === 0)
         <div class="bg-white rounded-xl border border-gray-200 p-10 text-center text-gray-400 italic text-sm">

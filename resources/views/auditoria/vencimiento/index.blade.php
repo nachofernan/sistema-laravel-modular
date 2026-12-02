@@ -4,12 +4,13 @@
 @section('auditoria')
 <div class="space-y-10">
 
-    <div>
-        <h1 class="text-2xl font-extrabold text-gray-900">Vencimientos</h1>
-        <p class="text-sm text-gray-500 mt-1">
-            Tareas comprometidas ordenadas por fecha, primero lo vencido. No se listan las terminadas al 100% ni las que siguen en borrador.
-        </p>
-    </div>
+    <x-page-header title="Vencimientos">
+        <x-slot:subtitle>
+            <span class="text-sm text-gray-500">
+                Tareas comprometidas ordenadas por fecha, primero lo vencido. No se listan las terminadas al 100% ni las que siguen en borrador.
+            </span>
+        </x-slot:subtitle>
+    </x-page-header>
 
     @if($vencidas->isNotEmpty())
         @include('auditoria.vencimiento.partials.grupo', [

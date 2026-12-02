@@ -15,35 +15,26 @@
 <div class="space-y-5">
 
     {{-- Encabezado --}}
-    <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div class="flex items-start gap-3 min-w-0">
-            <a href="{{ route('auditoria.objetivos.index') }}" title="Volver a objetivos"
-               class="mt-1.5 shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full text-gray-400 hover:text-gray-700 hover:bg-white transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M9.707 14.707a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 1.414L7.414 9H15a1 1 0 110 2H7.414l2.293 2.293a1 1 0 010 1.414z" clip-rule="evenodd" />
-                </svg>
-            </a>
-            <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap text-xs">
-                    <span class="font-bold text-gray-500 uppercase">Objetivo</span>
-                    <x-auditoria.estado-badge :estado="$objetivo->estado" size="sm" />
-                    <x-auditoria.interno-badge :activo="$objetivo->interno ?? false" size="sm" />
-                    @include('auditoria.partials.comite-aprobacion', ['item' => $objetivo])
-                    @if($objetivo->estrategico)
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">Estratégico</span>
-                    @endif
-                    @if($objetivo->es_peis)
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">PEIS</span>
-                    @endif
-                </div>
-                <h1 class="mt-1 text-2xl sm:text-[28px] font-black tracking-tight text-gray-900 leading-tight">{{ $objetivo->nombre }}</h1>
-                <p class="mt-1 text-sm text-gray-500">
-                    {{ collect([$objetivo->area?->nombre, $gerencia && $gerencia->id !== $objetivo->area?->id ? $gerencia->nombre : null])->filter()->join(' · ') ?: 'Sin área' }}
-                </p>
+    <x-page-header>
+        <x-slot:title>{{ $objetivo->nombre }}</x-slot:title>
+        <x-slot:subtitle>
+            <div class="flex items-center gap-2 flex-wrap text-xs">
+                <span class="font-bold text-gray-500 uppercase">Objetivo</span>
+                <x-auditoria.estado-badge :estado="$objetivo->estado" size="sm" />
+                <x-auditoria.interno-badge :activo="$objetivo->interno ?? false" size="sm" />
+                @include('auditoria.partials.comite-aprobacion', ['item' => $objetivo])
+                @if($objetivo->estrategico)
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">Estratégico</span>
+                @endif
+                @if($objetivo->es_peis)
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">PEIS</span>
+                @endif
             </div>
-        </div>
-
-        <div class="flex items-center gap-2 flex-wrap lg:justify-end">
+            <div class="mt-1 text-sm text-gray-500">
+                {{ collect([$objetivo->area?->nombre, $gerencia && $gerencia->id !== $objetivo->area?->id ? $gerencia->nombre : null])->filter()->join(' · ') ?: 'Sin área' }}
+            </div>
+        </x-slot:subtitle>
+        <x-slot:actions>
             @include('auditoria.partials.estado-acciones', ['item' => $objetivo, 'routePrefix' => 'objetivos'])
 
             @if($eliminacion)
@@ -53,7 +44,7 @@
             @can('delete', $objetivo)
                 <div class="relative" x-data="{ abierto: false }" x-on:click.outside="abierto = false">
                     <button type="button" x-on:click="abierto = !abierto" title="Más acciones"
-                        class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white border border-gray-200 text-gray-500 hover:text-gray-800 hover:bg-gray-50 transition-colors">
+                        class="inline-flex items-center justify-center w-8 h-8 rounded-md bg-white border border-gray-200 text-gray-500 hover:text-gray-800 hover:bg-gray-50 transition-colors">
                         <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20"><path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z"/></svg>
                     </button>
                     <div x-show="abierto" x-cloak x-transition.origin.top.right
@@ -68,8 +59,15 @@
                     </div>
                 </div>
             @endcan
-        </div>
-    </header>
+
+            <a href="{{ route('auditoria.objetivos.index') }}"
+               class="px-3 py-1.5 bg-gray-500 hover:bg-gray-600 text-white text-sm rounded-md transition-colors">
+                Volver al listado
+            </a>
+        </x-slot:actions>
+    </x-page-header>
+
+    <div class="w-full max-w-7xl mx-auto space-y-5">
 
     {{-- Qué le falta para la revisión inicial (D-048) --}}
     @livewire('auditoria.revision-inicial.pendientes-ficha', ['tipo' => 'objetivo', 'modeloId' => $objetivo->id])
@@ -143,6 +141,7 @@
             @livewire('auditoria.actualizaciones.gestion-actualizaciones', ['modelType' => 'objetivo', 'modelId' => $objetivo->id, 'variante' => 'timeline'])
         </aside>
 
+    </div>
     </div>
 </div>
 

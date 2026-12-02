@@ -1,21 +1,16 @@
 <div class="space-y-6">
 
-    <!-- Header -->
-    <div class="flex items-center justify-between">
-        <div>
-            <h1 class="text-2xl font-extrabold text-gray-900">Evaluación de Riesgos</h1>
-            <p class="text-sm text-gray-500 mt-1">{{ $riesgos->count() }} riesgo(s) registrado(s)</p>
-        </div>
-        @can('create', App\Models\Auditoria\Riesgo::class)
-        <a href="{{ route('auditoria.riesgos.create') }}"
-           class="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700 shadow-sm transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-            </svg>
-            Nuevo Riesgo
-        </a>
-        @endcan
-    </div>
+    <x-page-header title="Evaluación de Riesgos">
+        <x-slot:subtitle><span class="text-sm text-gray-500">{{ $riesgos->count() }} riesgo(s) registrado(s)</span></x-slot:subtitle>
+        <x-slot:actions>
+            @can('create', App\Models\Auditoria\Riesgo::class)
+                <a href="{{ route('auditoria.riesgos.create') }}"
+                   class="px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-md transition-colors">
+                    + Nuevo Riesgo
+                </a>
+            @endcan
+        </x-slot:actions>
+    </x-page-header>
 
     <!-- Filtros -->
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 space-y-4">

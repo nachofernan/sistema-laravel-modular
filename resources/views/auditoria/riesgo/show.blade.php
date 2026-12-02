@@ -8,38 +8,36 @@
 <div class="space-y-5">
 
     {{-- Encabezado --}}
-    <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div class="flex items-start gap-3 min-w-0">
-            <a href="{{ route('auditoria.riesgos.index') }}" title="Volver a riesgos"
-               class="mt-1.5 shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full text-gray-400 hover:text-gray-700 hover:bg-white transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M9.707 14.707a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 1.414L7.414 9H15a1 1 0 110 2H7.414l2.293 2.293a1 1 0 010 1.414z" clip-rule="evenodd" />
-                </svg>
-            </a>
-            <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap text-xs">
-                    <x-auditoria.estado-badge :estado="$riesgo->estado" size="sm" />
-                    <x-auditoria.interno-badge :activo="$riesgo->interno ?? false" size="sm" />
-                    @include('auditoria.partials.comite-aprobacion', ['item' => $riesgo])
-                    @if($riesgo->mayor_criticidad)
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">Mayor criticidad</span>
-                    @endif
-                </div>
-                <h1 class="mt-1 text-2xl sm:text-[28px] font-black tracking-tight text-gray-900 leading-tight">{{ $riesgo->nombre }}</h1>
-                <p class="mt-1 text-sm text-gray-500">
-                    {{ collect([$riesgo->tipoRiesgo?->nombre, $riesgo->area?->nombre, $gerencia && $gerencia->id !== $riesgo->area?->id ? $gerencia->nombre : null])->filter()->join(' · ') }}
-                </p>
+    <x-page-header>
+        <x-slot:title>{{ $riesgo->nombre }}</x-slot:title>
+        <x-slot:subtitle>
+            <div class="flex items-center gap-2 flex-wrap text-xs">
+                <x-auditoria.estado-badge :estado="$riesgo->estado" size="sm" />
+                <x-auditoria.interno-badge :activo="$riesgo->interno ?? false" size="sm" />
+                @include('auditoria.partials.comite-aprobacion', ['item' => $riesgo])
+                @if($riesgo->mayor_criticidad)
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">Mayor criticidad</span>
+                @endif
             </div>
-        </div>
-
-        <div class="flex items-center gap-2 flex-wrap lg:justify-end">
+            <div class="mt-1 text-sm text-gray-500">
+                {{ collect([$riesgo->tipoRiesgo?->nombre, $riesgo->area?->nombre, $gerencia && $gerencia->id !== $riesgo->area?->id ? $gerencia->nombre : null])->filter()->join(' · ') }}
+            </div>
+        </x-slot:subtitle>
+        <x-slot:actions>
             @include('auditoria.partials.estado-acciones', ['item' => $riesgo, 'routePrefix' => 'riesgos'])
 
             @if($eliminacion)
                 @include('auditoria.riesgo.partials.modal-eliminacion', ['riesgo' => $riesgo, 'dependientes' => $eliminacion, 'eligeRol' => $eligeRolEliminacion, 'comiteEliminacion' => $comiteEliminacion])
             @endif
-        </div>
-    </header>
+
+            <a href="{{ route('auditoria.riesgos.index') }}"
+               class="px-3 py-1.5 bg-gray-500 hover:bg-gray-600 text-white text-sm rounded-md transition-colors">
+                Volver al listado
+            </a>
+        </x-slot:actions>
+    </x-page-header>
+
+    <div class="w-full max-w-7xl mx-auto space-y-5">
 
     {{-- Propuestas pendientes: cuántas, cuáles me tocan y dónde están --}}
     @livewire('auditoria.riesgo.show.resumen-propuestas', ['riesgo' => $riesgo])
@@ -72,6 +70,7 @@
             @livewire('auditoria.actualizaciones.gestion-actualizaciones', ['modelType' => 'riesgo', 'modelId' => $riesgo->id, 'variante' => 'timeline'])
         </aside>
 
+    </div>
     </div>
 </div>
 

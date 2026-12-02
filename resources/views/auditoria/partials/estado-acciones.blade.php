@@ -13,20 +13,20 @@
         default     => null,
     };
     // Estilo compartido de los botones para que todos tengan el mismo peso visual.
-    $btn = 'px-4 py-2 text-sm font-bold rounded-xl transition-colors';
+    $btn = 'px-3 py-1.5 text-sm rounded-md transition-colors';
 @endphp
 
 @can('validar', $item)
     @if($modelTipo)
         <button type="button"
                 onclick="Livewire.dispatch('abrir-validacion-cascada', { tipo: '{{ $modelTipo }}', id: {{ $item->id }}, accion: 'validar' })"
-                class="{{ $btn }} bg-blue-50 text-blue-700 hover:bg-blue-100">
+                class="{{ $btn }} bg-blue-500 hover:bg-blue-600 text-white">
             Validar
         </button>
     @else
         <form action="{{ route('auditoria.' . $routePrefix . '.validar', $item) }}" method="POST" class="inline">
             @csrf
-            <button type="submit" class="{{ $btn }} bg-blue-50 text-blue-700 hover:bg-blue-100">
+            <button type="submit" class="{{ $btn }} bg-blue-500 hover:bg-blue-600 text-white">
                 Validar
             </button>
         </form>
@@ -37,13 +37,13 @@
     @if($modelTipo)
         <button type="button"
                 onclick="Livewire.dispatch('abrir-validacion-cascada', { tipo: '{{ $modelTipo }}', id: {{ $item->id }}, accion: 'aprobar' })"
-                class="{{ $btn }} bg-green-50 text-green-700 hover:bg-green-100">
+                class="{{ $btn }} bg-green-500 hover:bg-green-600 text-white">
             Aprobar
         </button>
     @else
         <form action="{{ route('auditoria.' . $routePrefix . '.aprobar', $item) }}" method="POST" class="inline">
             @csrf
-            <button type="submit" class="{{ $btn }} bg-green-50 text-green-700 hover:bg-green-100">
+            <button type="submit" class="{{ $btn }} bg-green-500 hover:bg-green-600 text-white">
                 Aprobar
             </button>
         </form>
@@ -53,5 +53,5 @@
 {{-- Gerente sobre un borrador, o comité sobre lo validado (D-031). Pide motivo. --}}
 @can('rechazar', $item)
     <x-auditoria.boton-rechazar :url="route('auditoria.' . $routePrefix . '.rechazar', $item)"
-        :clase="$btn . ' bg-red-50 text-red-700 hover:bg-red-100'" />
+        :clase="$btn . ' bg-red-500 hover:bg-red-600 text-white'" />
 @endcan

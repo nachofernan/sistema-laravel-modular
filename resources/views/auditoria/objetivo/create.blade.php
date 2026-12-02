@@ -2,16 +2,18 @@
 @section('title', 'Nuevo Objetivo')
 
 @section('auditoria')
-<div class="max-w-2xl space-y-6">
+<div class="space-y-6">
 
-    <div class="flex items-center gap-3">
-        <a href="{{ route('auditoria.objetivos.index') }}" class="text-gray-400 hover:text-gray-600 transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fill-rule="evenodd" d="M9.707 14.707a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 1.414L7.414 9H15a1 1 0 110 2H7.414l2.293 2.293a1 1 0 010 1.414z" clip-rule="evenodd" />
-            </svg>
-        </a>
-        <h1 class="text-2xl font-extrabold text-gray-900">Nuevo Objetivo</h1>
-    </div>
+    <x-page-header title="Nuevo Objetivo">
+        <x-slot:actions>
+            <a href="{{ route('auditoria.objetivos.index') }}"
+               class="px-3 py-1.5 bg-gray-500 hover:bg-gray-600 text-white text-sm rounded-md transition-colors">
+                Volver al listado
+            </a>
+        </x-slot:actions>
+    </x-page-header>
+
+    <div class="w-full max-w-4xl mx-auto space-y-6">
 
     <form action="{{ route('auditoria.objetivos.store') }}" method="POST">
         @csrf
@@ -70,5 +72,6 @@
         </div>
     </form>
 
+    </div>
 </div>
 @endsection

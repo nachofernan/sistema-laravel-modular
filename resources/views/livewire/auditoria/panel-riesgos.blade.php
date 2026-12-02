@@ -1,19 +1,18 @@
 <div class="space-y-6">
 
     {{-- Encabezado --}}
-    <div class="flex items-end justify-between flex-wrap gap-3">
-        <div>
-            <h1 class="text-2xl font-extrabold text-gray-900">Panel de Riesgos</h1>
-            <p class="text-sm text-gray-500 mt-1">Situación y reportes de la matriz que podés ver.</p>
-        </div>
-        @if($urlExcel)
-            <a href="{{ $urlExcel }}"
-               class="inline-flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"/></svg>
-                Descargar Excel
-            </a>
-        @endif
-    </div>
+    <x-page-header title="Panel de Riesgos">
+        <x-slot:subtitle><span class="text-sm text-gray-500">Situación y reportes de la matriz que podés ver.</span></x-slot:subtitle>
+        <x-slot:actions>
+            @if($urlExcel)
+                <a href="{{ $urlExcel }}"
+                   class="inline-flex items-center px-3 py-1.5 bg-green-500 hover:bg-green-600 text-white text-sm rounded-md transition-colors">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"/></svg>
+                    Descargar Excel
+                </a>
+            @endif
+        </x-slot:actions>
+    </x-page-header>
 
     {{-- Pestañas --}}
     <div class="border-b border-gray-200 overflow-x-auto">

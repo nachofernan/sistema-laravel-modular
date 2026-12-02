@@ -15,16 +15,16 @@
      }"
      x-on:revision-registrada.window="abierto = false">
 
-    <!-- Header -->
-    <div>
-        <h1 class="text-2xl font-extrabold text-gray-900">Revisión de la carga inicial</h1>
-        <p class="text-sm text-gray-500 mt-1 max-w-3xl">
+    <x-page-header title="Revisión de la carga inicial">
+        <x-slot:subtitle>
+        <p class="text-sm text-gray-500 max-w-3xl">
             Lo que vino del Excel y del Redmine, elemento por elemento. Los <span class="font-semibold text-red-700">errores</span>
             hay que arreglarlos en la pantalla del elemento antes de firmar (alcanza con que el arreglo esté
             <span class="font-semibold text-sky-700">validado</span>, aunque espere al comité); las <span class="font-semibold text-amber-700">advertencias</span>
             se pueden firmar con un comentario. Revisa el responsable o el coordinador; firma el responsable primario.
         </p>
-    </div>
+        </x-slot:subtitle>
+    </x-page-header>
 
     @if ($mensaje)
         <div class="rounded-lg bg-green-50 border border-green-200 text-green-800 px-4 py-3 text-sm font-medium">{{ $mensaje }}</div>

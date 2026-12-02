@@ -17,7 +17,7 @@
      x-on:abrir-eliminacion.window="abierto = true">
     <div class="relative" x-on:click.outside="menu = false">
         <button type="button" x-on:click="menu = !menu" title="Más acciones"
-            class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white border border-gray-200 text-gray-500 hover:text-gray-800 hover:bg-gray-50 transition-colors">
+            class="inline-flex items-center justify-center w-8 h-8 rounded-md bg-white border border-gray-200 text-gray-500 hover:text-gray-800 hover:bg-gray-50 transition-colors">
             <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20"><path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z"/></svg>
         </button>
         <div x-show="menu" x-cloak x-transition.origin.top.right

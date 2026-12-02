@@ -18,15 +18,17 @@
 @section('auditoria')
 <div class="space-y-8">
 
-    <div>
-        <h1 class="flex items-center gap-2 text-2xl font-extrabold text-gray-900">
-            Gestión interna <x-auditoria.interno-badge :activo="true" />
-        </h1>
-        <p class="text-sm text-gray-500 mt-1 max-w-3xl">
-            Los borradores internos de tu área: lo que se gestiona sin pasar por el comité. Los valores son
-            <strong>proyectados</strong>: cuentan los controles, planes y tareas aprobados o internos. No son los valores oficiales.
-        </p>
-    </div>
+    <x-page-header>
+        <x-slot:title>
+            <span class="inline-flex items-center gap-2">Gestión interna <x-auditoria.interno-badge :activo="true" /></span>
+        </x-slot:title>
+        <x-slot:subtitle>
+            <p class="text-sm text-gray-500 max-w-3xl">
+                Los borradores internos de tu área: lo que se gestiona sin pasar por el comité. Los valores son
+                <strong>proyectados</strong>: cuentan los controles, planes y tareas aprobados o internos. No son los valores oficiales.
+            </p>
+        </x-slot:subtitle>
+    </x-page-header>
 
     {{-- Resumen --}}
     <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">

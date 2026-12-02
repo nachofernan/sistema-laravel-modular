@@ -34,8 +34,15 @@ propio usuario, áreas y roles) y el 2026-12-01 se integró a plataforma en la r
 1. **Prueba visual con usuarios reales** (la hace el usuario): Doncheff (responsable primario),
    Mercapidez (comité + responsable primaria), Barbarulo (auditor + colaborador), Biasi
    (colaborador) y alguien sin rol (no ve Auditoría en el menú, 403 en `/auditoria`).
-2. **Diseño**: llevar las vistas del módulo al diseño del resto del sistema. Hoy usan el layout y el
-   sidebar de plataforma pero conservan el estilo propio del standalone.
+2. **Diseño**: llevar las vistas del módulo al diseño del resto del sistema.
+   - Hecho (2026-12-02): cabecera y ancho. Todas las pantallas usan `<x-page-header>` a todo el ancho
+     (fichas con badges y tipo · área · gerencia en el subtítulo, y «Volver» en las acciones). Los
+     listados, el Panel, Pendientes, Vencimientos, Interno y la Revisión inicial van a ancho completo;
+     las fichas, en `max-w-7xl`; los formularios simples, en `max-w-4xl`, y los que tienen panel lateral
+     (control y riesgo, create/edit), en `max-w-7xl`. Los botones de la cabecera usan el estilo del
+     sistema (`rounded-md`, `px-3 py-1.5`).
+   - Pendiente: el cuerpo de las pantallas (cards `rounded-xl`, tablas, filtros, inputs, pestañas, el
+     indigo), los modales de detalle y el PDF.
 3. **Perfil de Munafó y Cufré** (hoy rol Comité provisorio): definir el perfil "semi-superusuario" y
    cómo Munafó reemplaza a Mercapidez en las aprobaciones. Se ajusta en
    `RolesInicialesSeeder::ROLES` antes de producción; después, desde Usuarios.
