@@ -9,6 +9,14 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-12-02
+
+### Usabilidad — usuarios desde el rol, login al buscador y «Sistemas»
+El modal «Usuarios» de cada rol en el detalle del módulo (y Editar Rol) permite agregar (con buscador) y quitar usuarios; queda en el historial del usuario. El login lleva al
+buscador (`/`) y no al espacio de Sistemas. Ese espacio deja de llamarse «dashboard»: ruta `home.sistemas` (`/home/sistemas`, con redirect
+desde la URL vieja) y componentes `App\Livewire\Sistemas\*`; además se compacta su pantalla. Ver
+`docs/updates/2026-12-02_usabilidad-roles-sistemas.md`.
+
 ## 2026-12-01
 
 ### Auditoría — integración del módulo de riesgos (módulo 14)

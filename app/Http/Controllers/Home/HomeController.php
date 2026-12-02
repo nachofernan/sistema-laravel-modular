@@ -16,11 +16,11 @@ class HomeController extends Controller
         return view('home.index');
     }
 
-    public function dashboard()
+    public function sistemas()
     {
         $ticket_categorias = TicketCategoria::all();
 
-        return view('home.dashboard', compact('ticket_categorias'));
+        return view('home.sistemas', compact('ticket_categorias'));
     }
 
     public function documentoCategoria(DocumentoCategoria $categoria)

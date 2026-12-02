@@ -13,8 +13,8 @@
 
                     @endforeach
                     
-                    <x-nav-link href="{{ route('home.dashboard') }}" :active="
-                                                                request()->routeIs('home.dashboard') || 
+                    <x-nav-link href="{{ route('home.sistemas') }}" :active="
+                                                                request()->routeIs('home.sistemas') || 
                                                                 request()->routeIs('home.capacitacions.*') || 
                                                                 request()->routeIs('home.tickets.*') || 
                                                                 request()->routeIs('home.encuestas.*')">
