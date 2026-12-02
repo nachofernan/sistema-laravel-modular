@@ -11,7 +11,7 @@
 Es el módulo central del sistema. Gestiona todo lo relacionado con identidad, acceso y organización:
 
 - Alta, baja y modificación de usuarios internos.
-- Asignación de roles y permisos (Spatie).
+- Asignación de roles y permisos (Spatie). Los usuarios de un rol se agregan/quitan desde Editar Rol (componente `Usuarios\Roles\Usuarios`, exige `Usuarios/Roles/Editar`).
 - Organigrama: áreas jerárquicas tipificadas (gerencia, sector, etc.), con responsable y personal asignado; cargo de cada usuario.
 - Definición de sedes.
 - Control de qué módulos están activos en el sistema.
