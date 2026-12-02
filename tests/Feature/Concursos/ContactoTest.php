@@ -3,7 +3,6 @@
 namespace Tests\Feature\Concursos;
 
 use App\Models\Concursos\Contacto;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -26,4 +25,4 @@ class ContactoTest extends TestCase
         $contacto = Contacto::factory()->create();
         $this->assertNotNull($contacto->concurso);
     }
-} 
+}

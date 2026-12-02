@@ -3,7 +3,6 @@
 namespace Tests\Feature\Proveedores;
 
 use App\Models\Proveedores\Apoderado;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -26,4 +25,4 @@ class ApoderadoTest extends TestCase
         $apoderado = Apoderado::factory()->create();
         $this->assertNotNull($apoderado->proveedor);
     }
-} 
+}

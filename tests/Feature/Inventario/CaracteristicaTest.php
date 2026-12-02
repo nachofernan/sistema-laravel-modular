@@ -3,7 +3,6 @@
 namespace Tests\Feature\Inventario;
 
 use App\Models\Inventario\Caracteristica;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -28,4 +27,4 @@ class CaracteristicaTest extends TestCase
         $this->assertTrue($caracteristica->valores()->count() >= 0);
         $this->assertTrue($caracteristica->opciones()->count() >= 0);
     }
-} 
+}

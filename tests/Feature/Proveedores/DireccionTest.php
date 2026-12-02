@@ -3,7 +3,6 @@
 namespace Tests\Feature\Proveedores;
 
 use App\Models\Proveedores\Direccion;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -26,4 +25,4 @@ class DireccionTest extends TestCase
         $direccion = Direccion::factory()->create();
         $this->assertNotNull($direccion->proveedor);
     }
-} 
+}

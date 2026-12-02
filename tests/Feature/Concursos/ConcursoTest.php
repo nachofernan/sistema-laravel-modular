@@ -3,7 +3,6 @@
 namespace Tests\Feature\Concursos;
 
 use App\Models\Concursos\Concurso;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -27,4 +26,4 @@ class ConcursoTest extends TestCase
         $this->assertNotNull($concurso->estado);
         $this->assertNotNull($concurso->usuario);
     }
-} 
+}

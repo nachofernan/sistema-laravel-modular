@@ -15,8 +15,6 @@ use Tests\TestCase;
 
 class LogTest extends TestCase
 {
-    // NOTA: No usamos RefreshDatabase para no borrar la base completa
-
     #[Test]
     public function puede_registrar_un_evento_de_usuario()
     {

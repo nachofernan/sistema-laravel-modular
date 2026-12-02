@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
-         bootstrap="vendor/autoload.php"
+         bootstrap="tests/bootstrap.php"
          colors="true"
 >
     <testsuites>
@@ -25,8 +25,22 @@
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>
-        <!-- <env name="DB_CONNECTION" value="sqlite"/> -->
-        <!-- <env name="DB_DATABASE" value=":memory:"/> -->
+        <!-- Bases de test: los tests NUNCA tocan las de dev. tests/bootstrap.php las arma
+             (php artisan tests:preparar-bases) y TestCase aborta si alguna no es *_testing. -->
+        <env name="DB_DATABASE" value="plataforma_testing" force="true"/>
+        <env name="DB_DATABASE_USUARIOS" value="usuarios_testing" force="true"/>
+        <env name="DB_DATABASE_TICKETS" value="tickets_testing" force="true"/>
+        <env name="DB_DATABASE_INVENTARIO" value="inventario_testing" force="true"/>
+        <env name="DB_DATABASE_DOCUMENTOS" value="documentos_testing" force="true"/>
+        <env name="DB_DATABASE_ADMINIP" value="adminip_testing" force="true"/>
+        <env name="DB_DATABASE_CAPACITACIONES" value="capacitaciones_testing" force="true"/>
+        <env name="DB_DATABASE_PROVEEDORES" value="proveedores_testing" force="true"/>
+        <env name="DB_DATABASE_PROVEEDORES_EXTERNOS" value="portalproveedores_testing" force="true"/>
+        <env name="DB_DATABASE_CONCURSOS" value="concursos_testing" force="true"/>
+        <env name="DB_DATABASE_AUTOMOTORES" value="automotores_testing" force="true"/>
+        <env name="DB_DATABASE_DESPACHO" value="despacho_testing" force="true"/>
+        <env name="DB_DATABASE_SEGUIMIENTOOC" value="seguimientooc_testing" force="true"/>
+        <env name="DB_DATABASE_AUDITORIA" value="auditoria_testing" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

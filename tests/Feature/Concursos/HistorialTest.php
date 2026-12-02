@@ -3,7 +3,6 @@
 namespace Tests\Feature\Concursos;
 
 use App\Models\Concursos\Historial;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -28,4 +27,4 @@ class HistorialTest extends TestCase
         $this->assertNotNull($historial->estado);
         $this->assertNotNull($historial->usuario);
     }
-} 
+}

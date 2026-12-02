@@ -3,7 +3,6 @@
 namespace Tests\Feature\Proveedores;
 
 use App\Models\Proveedores\Estado;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -18,4 +17,4 @@ class EstadoTest extends TestCase
             'id' => $estado->id,
         ], 'proveedores');
     }
-} 
+}

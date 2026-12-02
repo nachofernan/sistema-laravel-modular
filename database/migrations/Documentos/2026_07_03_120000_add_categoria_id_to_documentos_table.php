@@ -14,6 +14,12 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // En una base nueva la columna ya la crea 2023_11_07_112607_create_categorias_table:
+        // sin este corte, migrar Documentos desde cero falla por columna duplicada.
+        if (Schema::hasColumn('documentos', 'categoria_id')) {
+            return;
+        }
+
         Schema::table('documentos', function (Blueprint $table) {
             $table->foreignId('categoria_id')->constrained('categorias')->cascadeOnDelete();
         });

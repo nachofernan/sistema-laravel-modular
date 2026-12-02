@@ -3,20 +3,22 @@
 namespace Database\Seeders\Proveedores;
 
 use App\Models\Proveedores\Estado;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/** Estados (niveles) del proveedor, con ids fijos. Idempotente. */
 class EstadoSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
+    private const ESTADOS = [
+        1 => 'Nivel 1',
+        2 => 'Nivel 2',
+        3 => 'Nivel 3',
+        4 => 'Eliminado',
+    ];
+
     public function run(): void
     {
-        //
-        Estado::create([ 'id' => '1', 'estado' => 'Nivel 1', ]);
-        Estado::create([ 'id' => '2', 'estado' => 'Nivel 2', ]);
-        Estado::create([ 'id' => '3', 'estado' => 'Nivel 3', ]);
-        Estado::create([ 'id' => '4', 'estado' => 'Eliminado', ]);
+        foreach (self::ESTADOS as $id => $estado) {
+            Estado::updateOrCreate(['id' => $id], ['estado' => $estado]);
+        }
     }
 }

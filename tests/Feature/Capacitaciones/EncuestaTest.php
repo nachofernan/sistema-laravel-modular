@@ -3,7 +3,6 @@
 namespace Tests\Feature\Capacitaciones;
 
 use App\Models\Capacitaciones\Encuesta;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -27,4 +26,4 @@ class EncuestaTest extends TestCase
         $this->assertNotNull($encuesta->capacitacion);
         $this->assertTrue($encuesta->preguntas()->count() >= 0);
     }
-} 
+}

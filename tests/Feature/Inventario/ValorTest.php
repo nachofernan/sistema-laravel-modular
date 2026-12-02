@@ -3,7 +3,6 @@
 namespace Tests\Feature\Inventario;
 
 use App\Models\Inventario\Valor;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -27,4 +26,4 @@ class ValorTest extends TestCase
         $this->assertNotNull($valor->elemento);
         $this->assertNotNull($valor->caracteristica);
     }
-} 
+}

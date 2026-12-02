@@ -3,7 +3,6 @@
 namespace Tests\Feature\Proveedores;
 
 use App\Models\Proveedores\Rubro;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -18,4 +17,4 @@ class RubroTest extends TestCase
             'id' => $rubro->id,
         ], 'proveedores');
     }
-} 
+}

@@ -3,7 +3,6 @@
 namespace Tests\Feature\Proveedores;
 
 use App\Models\Proveedores\Subrubro;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -26,4 +25,4 @@ class SubrubroTest extends TestCase
         $subrubro = Subrubro::factory()->create();
         $this->assertNotNull($subrubro->rubro);
     }
-} 
+}

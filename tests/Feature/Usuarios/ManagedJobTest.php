@@ -3,14 +3,11 @@
 namespace Tests\Feature\Usuarios;
 
 use App\Models\Usuarios\ManagedJob;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class ManagedJobTest extends TestCase
 {
-    // NOTA: No usamos RefreshDatabase para no borrar la base completa
-
     #[Test]
     public function puede_crear_un_job()
     {
@@ -26,4 +23,4 @@ class ManagedJobTest extends TestCase
             'id' => $job->id,
         ]);
     }
-} 
+}

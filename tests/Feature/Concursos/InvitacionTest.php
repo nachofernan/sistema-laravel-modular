@@ -3,7 +3,6 @@
 namespace Tests\Feature\Concursos;
 
 use App\Models\Concursos\Invitacion;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -27,4 +26,4 @@ class InvitacionTest extends TestCase
         $this->assertNotNull($invitacion->concurso);
         $this->assertNotNull($invitacion->proveedor);
     }
-} 
+}

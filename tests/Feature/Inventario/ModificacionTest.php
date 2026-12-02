@@ -3,7 +3,6 @@
 namespace Tests\Feature\Inventario;
 
 use App\Models\Inventario\Modificacion;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -26,4 +25,4 @@ class ModificacionTest extends TestCase
         $modificacion = Modificacion::factory()->create();
         $this->assertNotNull($modificacion->elemento);
     }
-} 
+}

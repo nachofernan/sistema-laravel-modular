@@ -3,7 +3,6 @@
 namespace Tests\Feature\Proveedores;
 
 use App\Models\Proveedores\Documento;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -31,4 +30,4 @@ class DocumentoTest extends TestCase
             $this->assertNull($documento->documento_tipo);
         }
     }
-} 
+}

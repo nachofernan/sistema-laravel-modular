@@ -3,7 +3,6 @@
 namespace Tests\Feature\Concursos;
 
 use App\Models\Concursos\Estado;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -18,4 +17,4 @@ class EstadoTest extends TestCase
             'id' => $estado->id,
         ], 'concursos');
     }
-} 
+}

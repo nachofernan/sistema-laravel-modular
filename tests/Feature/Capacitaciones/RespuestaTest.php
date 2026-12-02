@@ -3,7 +3,6 @@
 namespace Tests\Feature\Capacitaciones;
 
 use App\Models\Capacitaciones\Respuesta;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -28,4 +27,4 @@ class RespuestaTest extends TestCase
         $this->assertNotNull($respuesta->opcion);
         $this->assertNotNull($respuesta->usuario);
     }
-} 
+}

@@ -3,7 +3,6 @@
 namespace Tests\Feature\Capacitaciones;
 
 use App\Models\Capacitaciones\Documento;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -26,4 +25,4 @@ class DocumentoTest extends TestCase
         $documento = Documento::factory()->create();
         $this->assertNotNull($documento->capacitacion);
     }
-} 
+}

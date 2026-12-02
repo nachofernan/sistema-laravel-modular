@@ -3,7 +3,6 @@
 namespace Tests\Feature\Proveedores;
 
 use App\Models\Proveedores\Bancario;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -26,4 +25,4 @@ class BancarioTest extends TestCase
         $bancario = Bancario::factory()->create();
         $this->assertNotNull($bancario->proveedor);
     }
-} 
+}

@@ -3,16 +3,13 @@
 namespace Tests\Feature\Usuarios;
 
 use App\Models\User;
-use App\Models\Usuarios\Role;
 use App\Models\Usuarios\Permission;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Models\Usuarios\Role;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class RolPermisoTest extends TestCase
 {
-    // NOTA: No usamos RefreshDatabase para no borrar la base completa
-
     #[Test]
     public function puede_asignar_rol_a_usuario()
     {
@@ -42,4 +39,4 @@ class RolPermisoTest extends TestCase
 
         parent::tearDown();
     }
-} 
+}

@@ -3,7 +3,6 @@
 namespace Tests\Feature\Inventario;
 
 use App\Models\Inventario\Periferico;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -18,4 +17,4 @@ class PerifericoTest extends TestCase
             'id' => $periferico->id,
         ], 'inventario');
     }
-} 
+}

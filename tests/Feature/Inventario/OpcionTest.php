@@ -3,7 +3,6 @@
 namespace Tests\Feature\Inventario;
 
 use App\Models\Inventario\Opcion;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -26,4 +25,4 @@ class OpcionTest extends TestCase
         $opcion = Opcion::factory()->create();
         $this->assertNotNull($opcion->caracteristica);
     }
-} 
+}
