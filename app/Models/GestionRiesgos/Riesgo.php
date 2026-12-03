@@ -587,7 +587,7 @@ class Riesgo extends Model implements HasMedia
             Rule::in($mismoMetodo),
             // Con objetivos PEIS asociados, el tipo nuevo también tiene que admitirlos (D-054).
             function (string $atributo, mixed $valor, Closure $fallar) {
-                if ($this->tienePeis() && ! TipoRiesgo::whereKey($valor)->value('admite_peis')) {
+                if ($this->tienePeis() && ! TipoRiesgo::whereKey($valor)->value('es_integridad')) {
                     $fallar(self::MENSAJE_TIPO_CON_PEIS);
                 }
             },
@@ -599,15 +599,16 @@ class Riesgo extends Model implements HasMedia
     public const MENSAJE_PEIS_NO_ADMITIDO = 'Los objetivos PEIS sólo se asocian a riesgos de Corrupción.';
 
     /**
-     * Si el riesgo puede tener objetivos PEIS: lo define su tipo (`admite_peis`, hoy
-     * sólo Corrupción; D-054). Lo consultan GestionObjetivos (modal, agregar() y
-     * guardar()) y reglaTipoRiesgo().
+     * Si el riesgo es de integridad: lo define su tipo (`es_integridad`, hoy sólo
+     * Corrupción; D-054, D-069). Sólo estos admiten objetivos PEIS (GestionObjetivos:
+     * modal, agregar() y guardar(); reglaTipoRiesgo()) y reciben propuestas de planes
+     * del Oficial de Cumplimiento (User::puedeAsesorarEnIntegridad()).
      * Tests: un_riesgo_de_corrupcion_asocia_un_objetivo_peis,
      * un_riesgo_que_no_es_de_corrupcion_no_puede_asociar_un_peis.
      */
-    public function admitePeis(): bool
+    public function esDeIntegridad(): bool
     {
-        return (bool) $this->tipoRiesgo?->admite_peis;
+        return (bool) $this->tipoRiesgo?->es_integridad;
     }
 
     /** Si tiene asociado algún objetivo PEIS no rechazado (los rechazados quedan en limbo). */

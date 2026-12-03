@@ -39,7 +39,7 @@ class RiesgosObjetivoTest extends TestCase
 
         $this->gerencia = Area::factory()->gerencia()->create(['nombre' => 'Gerencia Producción']);
         $this->gerente = User::factory()->responsablePrimario()->create(['area_id' => $this->gerencia->id]);
-        $this->tipo = TipoRiesgo::factory()->create(['admite_peis' => false]);
+        $this->tipo = TipoRiesgo::factory()->create(['es_integridad' => false]);
         $this->objetivo = $this->objetivo('Continuidad operativa');
     }
 
@@ -136,7 +136,7 @@ class RiesgosObjetivoTest extends TestCase
     public function un_peis_solo_agrega_riesgos_de_corrupcion(): void
     {
         $this->objetivo = $this->objetivo('OE 01', esPeis: true);
-        $corrupcion = TipoRiesgo::factory()->create(['admite_peis' => true]);
+        $corrupcion = TipoRiesgo::factory()->create(['es_integridad' => true]);
         $deCorrupcion = $this->riesgo(tipo: $corrupcion);
         $comun = $this->riesgo();
 

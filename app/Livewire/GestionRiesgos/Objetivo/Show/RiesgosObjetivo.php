@@ -161,7 +161,7 @@ class RiesgosObjetivo extends Component
             if ($asociado) {
                 return 'El riesgo ya está asociado a este objetivo.';
             }
-            if ($objetivo->es_peis && ! $riesgo->admitePeis()) {
+            if ($objetivo->es_peis && ! $riesgo->esDeIntegridad()) {
                 return Riesgo::MENSAJE_PEIS_NO_ADMITIDO;
             }
 
@@ -236,7 +236,7 @@ class RiesgosObjetivo extends Component
                 ->tap(fn ($q) => $this->aplicarFiltrosModal($q, 'riesgos'))
                 ->when($this->busqueda, fn ($q) => $q->where('riesgos.nombre', 'like', '%'.$this->busqueda.'%'))
                 ->whereNotIn('riesgos.id', $riesgos->pluck('id')->merge($conPropuesta)->merge($objetivo->riesgos()->pluck('riesgos.id')))
-                ->when($objetivo->es_peis, fn ($q) => $q->whereHas('tipoRiesgo', fn ($t) => $t->where('admite_peis', true)))
+                ->when($objetivo->es_peis, fn ($q) => $q->whereHas('tipoRiesgo', fn ($t) => $t->where('es_integridad', true)))
                 ->join('estados', 'estados.id', '=', 'riesgos.estado_id')
                 ->select('riesgos.*')
                 ->orderByRaw(Estado::ordenSql().' asc')

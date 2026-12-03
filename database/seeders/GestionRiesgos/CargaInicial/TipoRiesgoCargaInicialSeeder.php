@@ -25,7 +25,7 @@ class TipoRiesgoCargaInicialSeeder extends Seeder
                 // "aceptar"/"compartir" (ver RespuestaRiesgo::restringidas()).
                 'restringe_respuesta' => $nombre === 'Corrupción',
                 // Sólo los riesgos de Corrupción pueden tener objetivos PEIS (D-054).
-                'admite_peis' => $nombre === 'Corrupción',
+                'es_integridad' => $nombre === 'Corrupción',
                 // Misma regla que TipoRiesgoSeeder.php: Ambiental se evalúa con su matriz (D-043).
                 'metodo_evaluacion' => $nombre === 'Ambiental' ? 'ambiental' : 'clasica',
             ]);

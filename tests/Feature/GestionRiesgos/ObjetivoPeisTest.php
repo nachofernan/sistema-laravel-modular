@@ -44,8 +44,8 @@ class ObjetivoPeisTest extends TestCase
         $this->gerencia = Area::factory()->gerencia()->create(['nombre' => 'Fortalecimiento Institucional']);
         $this->gerente = User::factory()->responsablePrimario()->create(['area_id' => $this->gerencia->id]);
 
-        $this->corrupcion = TipoRiesgo::factory()->create(['nombre' => 'Corrupción', 'restringe_respuesta' => true, 'admite_peis' => true]);
-        $this->financiero = TipoRiesgo::factory()->create(['nombre' => 'Financiero', 'admite_peis' => false]);
+        $this->corrupcion = TipoRiesgo::factory()->create(['nombre' => 'Corrupción', 'restringe_respuesta' => true, 'es_integridad' => true]);
+        $this->financiero = TipoRiesgo::factory()->create(['nombre' => 'Financiero', 'es_integridad' => false]);
 
         $this->peis = $this->objetivo('OE 01: Recertificar el SGAC', esPeis: true);
         $this->comun = $this->objetivo('Objetivo común');

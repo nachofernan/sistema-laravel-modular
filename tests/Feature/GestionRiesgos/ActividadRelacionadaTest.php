@@ -54,7 +54,7 @@ class ActividadRelacionadaTest extends TestCase
     {
         return Riesgo::factory()->create([
             'area_id' => ($area ?? $this->gerencia)->id,
-            'tipo_riesgo_id' => TipoRiesgo::factory()->create(['admite_peis' => false])->id,
+            'tipo_riesgo_id' => TipoRiesgo::factory()->create(['es_integridad' => false])->id,
             'estado_id' => Estado::where('nombre', $estado)->value('id'),
         ]);
     }

@@ -20,7 +20,7 @@ use Livewire\Component;
  * sincroniza directo; si no, la asociación queda como una Actualizacion
  * (propuesta de cambio) que se aplica de inmediato sólo si el estado resultante
  * lo amerita (ver estadoParaActualizacion()). Los objetivos PEIS sólo entran si el
- * tipo del riesgo los admite (Riesgo::admitePeis(), D-054). Dispatcha 'riesgo-actualizado' al
+ * tipo del riesgo los admite (Riesgo::esDeIntegridad(), D-054). Dispatcha 'riesgo-actualizado' al
  * persistir un cambio real, para que InfoRiesgo y GestionActualizaciones (bloques
  * hermanos en la misma pantalla) se refresquen solos.
  */
@@ -120,7 +120,7 @@ class GestionObjetivos extends Component
             return;
         }
 
-        if ($objetivo->es_peis && ! Riesgo::with('tipoRiesgo')->findOrFail($this->riesgoId)->admitePeis()) {
+        if ($objetivo->es_peis && ! Riesgo::with('tipoRiesgo')->findOrFail($this->riesgoId)->esDeIntegridad()) {
             $this->error = Riesgo::MENSAJE_PEIS_NO_ADMITIDO;
 
             return;
@@ -222,7 +222,7 @@ class GestionObjetivos extends Component
             $this->ocultosIds
         )));
 
-        if (! $riesgo->admitePeis() && Objetivo::whereIn('id', $ids)->where('es_peis', true)->exists()) {
+        if (! $riesgo->esDeIntegridad() && Objetivo::whereIn('id', $ids)->where('es_peis', true)->exists()) {
             $this->error = Riesgo::MENSAJE_PEIS_NO_ADMITIDO;
 
             return null;
@@ -301,7 +301,7 @@ class GestionObjetivos extends Component
                 ->with(['estado', 'area'])
                 ->visiblePara(Auth::user())
                 ->whereNot('estado_id', Estado::borrado()->id)
-                ->when(! $riesgoVista->admitePeis(), fn ($q) => $q->where('objetivos.es_peis', false))
+                ->when(! $riesgoVista->esDeIntegridad(), fn ($q) => $q->where('objetivos.es_peis', false))
                 ->tap(fn ($q) => $this->aplicarFiltrosModal($q, 'objetivos'))
                 ->when($this->busqueda, fn ($q) => $q->where('objetivos.nombre', 'like', '%'.$this->busqueda.'%'))
                 ->whereNotIn('objetivos.id', $yaIds)
