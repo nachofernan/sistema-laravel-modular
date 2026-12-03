@@ -2218,3 +2218,25 @@ a los de N° y fecha citados en D-053), `InstalarTest::renombra el rol de comite
 quienes lo tenian`.
 
 Fuente: sesión 2026-12-02, con el usuario presente.
+
+## D-062 — La tarea tiene fecha obligatoria (2026-12-03)
+
+**Decisión.**
+- En la revisión inicial, la tarea sin fecha (`sin_fecha`) pasa de advertencia a **error**: bloquea la
+  firma hasta que se cargue la fecha (o se proponga y valide una).
+- La fecha es obligatoria en todos los puntos de entrada: alta y edición en borrador
+  (`TareaController`), alta desde el plan (`GestionTareas`), propuesta desde la ficha (`FichaTarea`,
+  salvo que ya haya una propuesta de fecha pendiente) y el endpoint de actualizaciones de la tarea.
+- La columna `tareas.fecha` sigue siendo nullable: hay tareas de la carga inicial sin fecha, y son
+  justamente las que la revisión inicial obliga a completar. Vencimientos e Interno siguen
+  listándolas aparte.
+
+**Motivo.** Sin fecha no hay seguimiento de vencimientos; la empresa quiere que toda tarea la tenga y
+que la revisión inicial lo exija.
+
+**Descartado.** Hacer la columna `NOT NULL` (rompería la carga inicial; lo exige la revisión).
+
+Tests: `una_tarea_sin_plan_o_sin_fecha_es_error_y_vencida_advertencia`,
+`una_tarea_sin_fecha_no_se_crea_desde_el_plan`, `no_se_puede_proponer_dejar_la_tarea_sin_fecha`.
+
+Fuente: sesión 2026-12-03, con el usuario presente.

@@ -75,7 +75,7 @@ class AltaAreaResponsableTest extends TestCase
             'control' => ['controles', 'controles', ['nombre' => 'Control X', 'eje' => 'ambos']],
             'objetivo' => ['objetivos', 'objetivos', ['nombre' => 'Objetivo X']],
             'plan' => ['planes', 'planes_accion', ['nombre' => 'Plan X']],
-            'tarea' => ['tareas', 'tareas', ['nombre' => 'Tarea X', 'porcentaje_avance' => 0]],
+            'tarea' => ['tareas', 'tareas', ['nombre' => 'Tarea X', 'porcentaje_avance' => 0, 'fecha' => '2027-03-31']],
         ];
     }
 

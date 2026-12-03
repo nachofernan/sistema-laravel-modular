@@ -35,8 +35,8 @@
             </div>
 
             <div>
-                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Fecha límite</label>
-                <input type="date" name="fecha" value="{{ old('fecha') }}"
+                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Fecha límite *</label>
+                <input type="date" name="fecha" value="{{ old('fecha') }}" required
                     class="w-full border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 @error('fecha') border-red-300 @enderror" />
                 @error('fecha') <p class="text-xs text-red-500 mt-1.5 font-medium">{{ $message }}</p> @enderror
             </div>

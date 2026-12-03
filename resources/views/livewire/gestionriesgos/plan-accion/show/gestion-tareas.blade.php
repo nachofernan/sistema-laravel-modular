@@ -155,7 +155,7 @@
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="{{ $etiqueta }}">Fecha límite</label>
+                            <label class="{{ $etiqueta }}">Fecha límite *</label>
                             <input type="date" wire:model="nueva.fecha" class="{{ $campo }}">
                             @error('nueva.fecha') <p class="text-xs text-red-500 mt-1 font-medium">{{ $message }}</p> @enderror
                         </div>

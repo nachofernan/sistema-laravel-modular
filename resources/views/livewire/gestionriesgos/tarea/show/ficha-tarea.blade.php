@@ -41,7 +41,7 @@
                     <textarea wire:model="form.descripcion" rows="3" class="{{ $input }}" @disabled($bloq('descripcion'))></textarea>
                 </div>
                 <div class="col-span-2">
-                    <label class="{{ $label }}">Fecha límite</label>
+                    <label class="{{ $label }}">Fecha límite *</label>
                     <input type="date" wire:model="form.fecha" class="{{ $input }}" @disabled($bloq('fecha'))>
                     @error('form.fecha') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                 </div>

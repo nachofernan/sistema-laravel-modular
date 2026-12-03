@@ -43,6 +43,7 @@ Para cada elemento, el sistema muestra sus inconsistencias con tres colores:
 | Riesgo | No tiene evaluación vigente: hay que **recalcular** impacto y probabilidad con el cuestionario de su tipo. Toda la carga inicial entra así. |
 | Objetivo | No tiene riesgos asociados. Los objetivos **PEIS** no lo necesitan: sus riesgos le llegan por los objetivos que le contribuyen. Los riesgos se pueden asociar desde la pantalla del objetivo. |
 | Tarea | No pertenece a ningún plan de acción. |
+| Tarea | No tiene fecha. |
 
 ### Advertencias (se firman con comentario)
 
@@ -57,7 +58,6 @@ Para cada elemento, el sistema muestra sus inconsistencias con tres colores:
 | Plan de acción | No tiene riesgos asociados. |
 | Plan de acción | No tiene tareas. |
 | Plan de acción | No tiene el valor estimado: no descuenta del residual de sus riesgos. |
-| Tarea | No tiene fecha. |
 | Tarea | Está vencida y su avance es menor al 100%. |
 
 *Este catálogo está en revisión: falta definir qué pasa a ser obligatorio (por ejemplo, si el

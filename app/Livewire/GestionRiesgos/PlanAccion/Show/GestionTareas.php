@@ -185,13 +185,14 @@ class GestionTareas extends Component
         $this->validate([
             'nueva.nombre' => 'required|string|max:2000',
             'nueva.descripcion' => 'nullable|string',
-            'nueva.fecha' => 'nullable|date',
+            'nueva.fecha' => 'required|date',
             'nueva.porcentaje_avance' => 'required|integer|min:0|max:100',
             'nueva.area_id' => 'required|exists:usuarios.areas,id',
             'nueva.user_id' => ['nullable', Rule::in($this->idsResponsables($this->nueva['area_id'] ?? null))],
             'nueva.interno' => 'boolean',
         ], [
             'nueva.nombre.required' => 'El nombre de la tarea es obligatorio.',
+            'nueva.fecha.required' => 'La fecha de la tarea es obligatoria.',
             'nueva.area_id.required' => 'Debe elegir un área.',
             'nueva.user_id.in' => 'El responsable tiene que pertenecer al área elegida, a una de sus sub-áreas o a un área superior de su gerencia.',
         ]);
@@ -205,7 +206,7 @@ class GestionTareas extends Component
             $tarea = Tarea::create([
                 'nombre' => $this->nueva['nombre'],
                 'descripcion' => $this->nueva['descripcion'] ?: null,
-                'fecha' => $this->nueva['fecha'] ?: null,
+                'fecha' => $this->nueva['fecha'],
                 'porcentaje_avance' => (int) $this->nueva['porcentaje_avance'],
                 'area_id' => $areaId,
                 'user_id' => $this->nueva['user_id'] ?: null,

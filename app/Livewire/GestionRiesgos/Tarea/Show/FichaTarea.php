@@ -74,19 +74,22 @@ class FichaTarea extends Component
         $tarea = Tarea::with('estado')->findOrFail($this->tareaId);
         $this->authorize('proponer', $tarea);
 
+        $bloqueados = $this->camposConPropuesta($this->propuestasDe($tarea, 'campos'));
+
         $this->validate([
             'mensaje' => 'required|string|min:3',
             'form.nombre' => 'required|string|max:2000',
             'form.descripcion' => 'nullable|string',
-            'form.fecha' => 'nullable|date',
+            // Con una propuesta de fecha pendiente el campo no se edita (y no se exige).
+            'form.fecha' => in_array('fecha', $bloqueados, true) ? 'nullable|date' : 'required|date',
             'form.porcentaje_avance' => 'required|integer|min:0|max:100',
         ], [
             'mensaje.required' => 'Contá brevemente por qué se cambia.',
+            'form.fecha.required' => 'La fecha de la tarea es obligatoria.',
             'form.fecha.date' => 'Ingresá una fecha válida.',
         ]);
 
         $vigentes = $this->valoresVigentes($tarea);
-        $bloqueados = $this->camposConPropuesta($this->propuestasDe($tarea, 'campos'));
         $campos = [];
         foreach (self::CAMPOS as $campo) {
             $nuevo = $this->form[$campo] ?? null;

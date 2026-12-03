@@ -89,6 +89,20 @@ class FichaTareaTest extends TestCase
     }
 
     #[Test]
+    public function no_se_puede_proponer_dejar_la_tarea_sin_fecha(): void
+    {
+        Livewire::actingAs($this->empleado)
+            ->test(FichaTarea::class, ['tarea' => $this->tarea])
+            ->call('activarEdicion')
+            ->set('form.fecha', '')
+            ->set('mensaje', 'Sin fecha por ahora')
+            ->call('guardar')
+            ->assertHasErrors(['form.fecha' => 'required']);
+
+        $this->assertCount(0, $this->tarea->actualizaciones()->get());
+    }
+
+    #[Test]
     public function el_avance_se_valida_entre_0_y_100(): void
     {
         Livewire::actingAs($this->comite)

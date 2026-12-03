@@ -140,6 +140,7 @@ class BorradorInternoTest extends TestCase
             ->test(GestionTareas::class, ['plan' => $plan])
             ->call('abrirFormNuevaTarea')
             ->set('nueva.nombre', 'Tarea interna')
+            ->set('nueva.fecha', '2027-03-31')
             ->set('nueva.area_id', (string) $this->gerencia->id)
             ->set('nueva.interno', true)
             ->call('guardarNuevaTarea')

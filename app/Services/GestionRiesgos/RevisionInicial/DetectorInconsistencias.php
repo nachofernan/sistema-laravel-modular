@@ -355,7 +355,7 @@ class DetectorInconsistencias
             $hallazgos[] = $this->error('sin_plan', 'No pertenece a ningún plan de acción.');
         }
         if (! $tarea->fecha) {
-            $hallazgos[] = $this->advertencia('sin_fecha', 'No tiene fecha.');
+            $hallazgos[] = $this->error('sin_fecha', 'No tiene fecha.');
         } elseif ($tarea->fecha->isPast() && ! $tarea->fecha->isToday() && $tarea->porcentaje_avance < 100) {
             $hallazgos[] = $this->advertencia('vencida', "Venció el {$tarea->fecha->format('d/m/Y')} con {$tarea->porcentaje_avance}% de avance.");
         }

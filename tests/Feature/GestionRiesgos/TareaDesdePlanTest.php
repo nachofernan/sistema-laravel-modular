@@ -69,7 +69,7 @@ class TareaDesdePlanTest extends TestCase
         $componente = Livewire::actingAs($user)
             ->test(GestionTareas::class, ['plan' => $this->plan])
             ->call('abrirFormNuevaTarea');
-        foreach (['nombre' => 'Capacitación en residuos'] + $campos as $campo => $valor) {
+        foreach (array_merge(['nombre' => 'Capacitación en residuos', 'fecha' => '2027-03-31'], $campos) as $campo => $valor) {
             $componente->set("nueva.{$campo}", $valor);
         }
 
@@ -208,6 +208,17 @@ class TareaDesdePlanTest extends TestCase
             ->set('nueva.area_id', (string) $this->sectorAmbiente->id)
             ->call('guardarNuevaTarea')
             ->assertForbidden();
+    }
+
+    #[Test]
+    public function una_tarea_sin_fecha_no_se_crea_desde_el_plan(): void
+    {
+        $this->crear($this->empleadoAmbiente, [
+            'area_id' => (string) $this->sectorAmbiente->id,
+            'fecha' => '',
+        ])->assertHasErrors(['nueva.fecha' => 'required']);
+
+        $this->assertSame(0, Tarea::count());
     }
 
     #[Test]

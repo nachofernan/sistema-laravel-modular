@@ -276,7 +276,7 @@ class DetectorInconsistenciasTest extends TestCase
     }
 
     #[Test]
-    public function una_tarea_sin_plan_es_error_y_sin_fecha_o_vencida_advertencia(): void
+    public function una_tarea_sin_plan_o_sin_fecha_es_error_y_vencida_advertencia(): void
     {
         $sinPlan = Tarea::factory()->create(['area_id' => $this->area->id, 'fecha' => now()->addMonth()]);
         $this->assertSame(['sin_plan' => 'error'], $this->hallazgos($sinPlan));
@@ -288,7 +288,7 @@ class DetectorInconsistenciasTest extends TestCase
         $vencidaCompleta = Tarea::factory()->create(['area_id' => $this->area->id, 'fecha' => now()->subDay(), 'porcentaje_avance' => 100]);
         $plan->tareas()->attach([$sinFecha->id, $vencida->id, $vencidaCompleta->id]);
 
-        $this->assertSame(['sin_fecha' => 'advertencia'], $this->hallazgos($sinFecha));
+        $this->assertSame(['sin_fecha' => 'error'], $this->hallazgos($sinFecha));
         $this->assertSame(['vencida' => 'advertencia'], $this->hallazgos($vencida));
         $this->assertSame([], $this->hallazgos($vencidaCompleta));
     }

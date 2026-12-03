@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\GestionRiesgos;
 
+use App\Http\Controllers\Controller;
 use App\Http\Controllers\GestionRiesgos\Concerns\OpcionesAreaResponsable;
 use App\Http\Controllers\GestionRiesgos\Concerns\ProponeEliminacion;
 use App\Http\Controllers\GestionRiesgos\Concerns\RechazaElemento;
-use App\Http\Controllers\Controller;
 use App\Models\GestionRiesgos\Actualizacion;
 use App\Models\GestionRiesgos\Estado;
 use App\Models\GestionRiesgos\Tarea;
@@ -51,8 +51,8 @@ class TareaController extends Controller
             'nombre' => 'required|string|max:2000',
             'descripcion' => 'nullable|string',
             'porcentaje_avance' => 'required|integer|min:0|max:100',
-            'fecha' => 'nullable|date',
-        ] + $this->reglasAreaResponsable($request), self::MENSAJES_AREA_RESPONSABLE);
+            'fecha' => 'required|date',
+        ] + $this->reglasAreaResponsable($request), self::MENSAJES_AREA_RESPONSABLE + ['fecha.required' => 'La fecha de la tarea es obligatoria.']);
 
         $data['user_id'] = $data['user_id'] ?? Auth::id();
         $data['interno'] = $request->boolean('interno');
@@ -119,8 +119,8 @@ class TareaController extends Controller
             'nombre' => 'required|string|max:2000',
             'descripcion' => 'nullable|string',
             'porcentaje_avance' => 'required|integer|min:0|max:100',
-            'fecha' => 'nullable|date',
-        ] + $this->reglasAreaResponsable($request, $tarea->area_id, $tarea->user_id), self::MENSAJES_AREA_RESPONSABLE);
+            'fecha' => 'required|date',
+        ] + $this->reglasAreaResponsable($request, $tarea->area_id, $tarea->user_id), self::MENSAJES_AREA_RESPONSABLE + ['fecha.required' => 'La fecha de la tarea es obligatoria.']);
 
         $data['interno'] = $request->boolean('interno');
         $original = $tarea->only(array_keys($data));

@@ -66,6 +66,9 @@ class ActualizacionController extends Controller
         $this->authorize('proponer', $tarea);
         $request->validate([
             'porcentaje_avance' => 'nullable|integer|min:0|max:100',
+            'fecha' => 'sometimes|required|date',
+        ], [
+            'fecha.required' => 'La fecha de la tarea es obligatoria.',
         ]);
         $this->crearActualizacion($request, $tarea, ['nombre', 'descripcion', 'porcentaje_avance', 'fecha']);
 
