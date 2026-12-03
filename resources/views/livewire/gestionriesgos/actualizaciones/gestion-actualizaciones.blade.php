@@ -33,6 +33,8 @@
             'fecha' => 'Fecha',
             'interno' => 'Interno',
             'eje' => 'Eje que mitiga',
+            'area_id' => 'Área',
+            'user_id' => 'Responsable',
         ];
         // Numéricos que merecen realce en la entrada de creación.
         $camposRealce = ['impacto', 'probabilidad', 'valor', 'mitigacion_default', 'efectividad', 'porcentaje_avance'];

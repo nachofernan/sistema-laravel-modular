@@ -606,6 +606,11 @@ class Actualizacion extends Model implements HasMedia
         if (isset($diff['campos']['tipo_riesgo_id'])) {
             $tiposRiesgo = TipoRiesgo::whereIn('id', array_filter($diff['campos']['tipo_riesgo_id']))->pluck('nombre', 'id');
         }
+        // Cambio de área / responsable (D-064): se muestran por nombre, no por id.
+        $areas = isset($diff['campos']['area_id'])
+            ? Area::whereIn('id', array_filter($diff['campos']['area_id']))->pluck('nombre', 'id') : [];
+        $usuarios = isset($diff['campos']['user_id'])
+            ? User::whereIn('id', array_filter($diff['campos']['user_id']))->pluck('realname', 'id') : [];
 
         $etiquetas = [
             'nombre' => 'Nombre', 'descripcion' => 'Descripción', 'respuesta' => 'Respuesta',
@@ -614,16 +619,18 @@ class Actualizacion extends Model implements HasMedia
             'temporalidad' => 'Temporalidad', 'condicion' => 'Condición', 'responsabilidad' => 'Responsabilidad',
             'mitigacion_default' => 'Mitigación', 'checks' => 'Checks', 'efectividad' => 'Efectividad', 'fecha_objetivo' => 'Fecha objetivo',
             'fecha' => 'Fecha límite', 'porcentaje_avance' => 'Avance', 'interno' => 'Interno',
-            'eje' => 'Eje que mitiga', 'estado' => 'Estado', 'evaluacion_estimada' => 'Valor estimado', 'evaluacion_final' => 'Valor final',
+            'eje' => 'Eje que mitiga', 'area_id' => 'Área', 'user_id' => 'Responsable', 'estado' => 'Estado', 'evaluacion_estimada' => 'Valor estimado', 'evaluacion_final' => 'Valor final',
         ];
         $esControl = $this->actualizable_type === Control::class;
-        $formatear = function ($campo, $valor) use ($tiposRiesgo, $esControl) {
+        $formatear = function ($campo, $valor) use ($tiposRiesgo, $esControl, $areas, $usuarios) {
             if ($valor === null || $valor === '') {
                 return '—';
             }
 
             return (string) match ($campo) {
                 'tipo_riesgo_id' => $tiposRiesgo[$valor] ?? '#'.$valor,
+                'area_id' => $areas[$valor] ?? '#'.$valor,
+                'user_id' => $usuarios[$valor] ?? '#'.$valor,
                 'evaluacion' => $esControl ? EvaluacionControl::resumen($valor) : EvaluacionRiesgo::resumen($valor),
                 'evaluacion_estimada', 'evaluacion_final' => EvaluacionPlan::resumen($valor),
                 'temporalidad' => Temporalidad::tryFrom($valor)?->label() ?? $valor,

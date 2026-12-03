@@ -4,10 +4,14 @@
     $nombresPartes y $anclas. Todo con wire:*, sin x-data (ver actualizaciones/conversacion.blade.php).
 --}}
 @php
-    $formatear = function (string $campo, $v) use ($tiposRiesgo) {
+    // Nombres del área / responsable de un cambio de área (D-064), memorizados por id.
+    $nombresRef = [];
+    $formatear = function (string $campo, $v) use ($tiposRiesgo, &$nombresRef) {
         if ($v === null || $v === '') return '—';
         if (is_bool($v)) return $v ? 'Sí' : 'No';
         if ($campo === 'tipo_riesgo_id') return $tiposRiesgo[$v] ?? '#'.$v;
+        if ($campo === 'area_id') return $nombresRef["a{$v}"] ??= (\App\Models\GestionRiesgos\Area::find($v)?->nombre ?? '#'.$v);
+        if ($campo === 'user_id') return $nombresRef["u{$v}"] ??= (\App\Models\User::find($v)?->realname ?? '#'.$v);
         if ($campo === 'respuesta' && is_string($v)) return \App\Enums\GestionRiesgos\RespuestaRiesgo::tryFrom($v)?->label() ?? $v;
         if ($campo === 'evaluacion') return \App\Services\GestionRiesgos\EvaluacionRiesgo::resumen($v);
         $caracterizacion = ['temporalidad' => \App\Enums\GestionRiesgos\Temporalidad::class, 'condicion' => \App\Enums\GestionRiesgos\Condicion::class, 'responsabilidad' => \App\Enums\GestionRiesgos\Responsabilidad::class];

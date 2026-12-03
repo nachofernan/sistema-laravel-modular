@@ -56,6 +56,12 @@ class PendientesFicha extends Component
         ],
     ];
 
+    /** Las de todos los tipos: el área y el responsable se cambian en el bloque CambioArea (D-064). */
+    private const ANCLAS_COMUNES = [
+        'sin_area' => ['area', 'Ver área'],
+        'sin_responsable' => ['area', 'Ver área'],
+    ];
+
     public string $tipo;
 
     public int $modeloId;
@@ -177,7 +183,7 @@ class PendientesFicha extends Component
 
         $hallazgos = collect((new DetectorInconsistencias)->detectar($elemento))->map(fn ($h) => [
             ...$h,
-            'ancla' => self::ANCLAS[$this->tipo][$h['codigo']] ?? ['ficha', 'Ver ficha'],
+            'ancla' => self::ANCLAS[$this->tipo][$h['codigo']] ?? self::ANCLAS_COMUNES[$h['codigo']] ?? ['ficha', 'Ver ficha'],
         ]);
 
         // Marca de cada bloque: error si alguno de sus hallazgos lo es, si no advertencia.

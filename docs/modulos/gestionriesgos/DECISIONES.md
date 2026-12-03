@@ -2274,3 +2274,36 @@ Tests: `una_propuesta_aplicada_por_un_usuario_sin_name_no_queda_pendiente`,
 `la_migracion_de_nombres_completa_activated_by_y_reescribe_los_mensajes`.
 
 Fuente: sesión 2026-12-03, con el usuario presente.
+
+## D-064 — El área (y la gerencia) de un elemento se cambia por propuesta (2026-12-03)
+
+**Decisión.**
+- Fuera de borrador, el área de cualquier elemento se cambia desde el bloque «Área y gerencia» de
+  su pantalla (componente `CambioArea`, botón aparte con su modal). La gerencia no tiene columna:
+  sale del árbol de áreas, así que cambiar el área es cambiar la gerencia.
+- Es una propuesta de campos más (`area_id` y, salvo en el riesgo, `user_id`) por
+  `Actualizacion::registrarCambioCampos()`: **la valida el responsable primario del área de
+  origen** (la vigente, como cualquier propuesta) y **la aprueba el comité**. Se aplica en el acto
+  cuando la hace quien igual la validaría o aprobaría, con la misma elección de rol y reunión que la
+  ficha (D-052, D-061).
+- **Destino: cualquier área**, también de otra gerencia. No se restringe al subárbol de quien
+  propone porque igual pasa por el origen y el comité.
+- El responsable tiene que poder serlo del área de destino (`Area::idsAreasDeResponsables()`). En
+  el riesgo `user_id` es quien lo registró: sólo se cambia el área.
+- Lo puede proponer quien edita el elemento (`update`: permiso `Editar` y opera en el área de
+  origen); el auditor no. Una propuesta de área pendiente bloquea otra.
+- En borrador el área sigue editándose con el formulario completo.
+- La revisión inicial lleva `sin_area` y `sin_responsable` a ese bloque, y el historial muestra área
+  y responsable por nombre.
+
+**Motivo.** Hoy, fuera de borrador, no había forma de corregir el área de un elemento mal ubicado
+(la carga inicial tiene varios) ni de pasarlo a otra gerencia.
+
+**Descartado.**
+- Área y responsable como campos de la ficha editable: el usuario prefirió un botón aparte.
+- Que valide el responsable primario de destino: habría que tocar `ActualizacionPolicy`, y el de
+  origen es quien conoce el elemento.
+
+Tests: `CambioAreaTest`.
+
+Fuente: sesión 2026-12-03, con el usuario presente.

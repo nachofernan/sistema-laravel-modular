@@ -10,6 +10,7 @@
         'tipo_riesgo_id' => 'Tipo de riesgo', 'impacto' => 'Impacto', 'probabilidad' => 'Probabilidad',
         'mayor_criticidad' => 'Mayor criticidad','mitigacion_default' => 'Mitigación por defecto', 'efectividad' => 'Efectividad', 'fecha_objetivo' => 'Fecha objetivo',
         'fecha' => 'Fecha límite', 'porcentaje_avance' => 'Avance', 'interno' => 'Interno',
+        'area_id' => 'Área', 'user_id' => 'Responsable',
     ];
     $nombresPartes = ['campos' => 'Datos', 'objetivos' => 'Objetivos', 'controles' => 'Controles', 'planesAccion' => 'Planes', 'tareas' => 'Tareas', 'sedes' => 'Sedes', 'dimensiones' => 'Dimensiones', 'riesgos' => 'Riesgos', 'testeos' => 'Testeos', 'peis' => 'PEIS', 'contribuyentes' => 'Contribuyentes'];
     $anclas = ['campos' => 'ficha', 'objetivos' => 'objetivos', 'controles' => 'controles', 'planesAccion' => 'planes', 'tareas' => 'tareas', 'sedes' => 'ficha', 'dimensiones' => 'ficha'];
