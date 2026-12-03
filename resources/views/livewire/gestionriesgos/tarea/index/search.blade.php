@@ -1,7 +1,7 @@
-<div class="space-y-6">
+<div class="space-y-5">
 
     <x-page-header title="Tareas">
-        <x-slot:subtitle><span class="text-sm text-gray-500">{{ $tareas->count() }} tarea(s) registrada(s)</span></x-slot:subtitle>
+        <x-slot:subtitle><span class="text-sm text-gray-500">{{ $tareas->total() }} tarea(s){{ $hayFiltros ? ' con los filtros aplicados' : '' }}</span></x-slot:subtitle>
         <x-slot:actions>
             @can('create', App\Models\GestionRiesgos\Tarea::class)
                 <a href="{{ route('gestionriesgos.tareas.create') }}"
@@ -12,164 +12,70 @@
         </x-slot:actions>
     </x-page-header>
 
-    <!-- Filtros -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <!-- Búsqueda -->
-            <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-2">Buscar</label>
-                <input type="text" wire:model.live="search" placeholder="Nombre de la tarea..."
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            </div>
+    <x-gestionriesgos.filtros-listado :estados="$estados" :gerencias="$gerencias" :areas="$areas"
+        :responsables="$responsables" :hayFiltros="$hayFiltros" placeholder="Nombre de la tarea…">
+        <x-gestionriesgos.filtro-segmentado etiqueta="Vencimiento" propiedad="filtroVencimiento" :actual="$filtroVencimiento"
+            :opciones="['' => 'Todas', 'vencidas' => 'Vencidas', 'por_vencer' => 'Por vencer ('.\App\Livewire\GestionRiesgos\Tarea\Index\Search::DIAS_POR_VENCER.' días)', 'en_plazo' => 'En plazo o completas', 'sin_fecha' => 'Sin fecha']" />
+    </x-gestionriesgos.filtros-listado>
 
-            <!-- Estado -->
-            <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-2">Estado</label>
-                <select wire:model.live="filtroEstado"
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    <option value="">Todos</option>
-                    @foreach($estados as $estado)
-                        <option value="{{ $estado->id }}">{{ $estado->nombre }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <!-- Área -->
-            <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-2">Área</label>
-                <select wire:model.live="filtroArea"
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    <option value="">Todas</option>
-                    @foreach($areas as $area)
-                        <option value="{{ $area->id }}">{{ $area->nombre }}</option>
-                    @endforeach
-                </select>
-                <label class="flex items-center gap-1.5 mt-2 cursor-pointer">
-                    <input type="checkbox" wire:model.live="mostrarHijos"
-                           class="w-3.5 h-3.5 border-gray-300 rounded focus:ring-2 focus:ring-indigo-500">
-                    <span class="text-xs text-gray-500">Incluir sub-áreas</span>
-                </label>
-            </div>
-        </div>
-
-        <div class="flex justify-end pt-2 border-t border-gray-200">
-            <button wire:click="limpiarFiltros"
-                   class="px-3 py-1.5 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
-                Limpiar filtros
-            </button>
-        </div>
-    </div>
-
-    <!-- Tabla -->
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
-                <thead class="bg-gray-50 text-gray-600 font-semibold uppercase text-xs tracking-wider">
+                <thead class="bg-gray-50 text-gray-500 font-semibold uppercase text-[11px] tracking-wider">
                     <tr>
-                        <th class="px-6 py-4 text-left cursor-pointer hover:bg-gray-100 transition-colors" wire:click="ordenar('nombre')">
-                            <div class="flex items-center gap-1">
-                                Nombre
-                                @if($ordenarPor === 'nombre')
-                                    <span class="text-indigo-600">{{ $direccion === 'asc' ? '↑' : '↓' }}</span>
-                                @endif
-                            </div>
-                        </th>
-                        <th class="px-6 py-4 text-left">Estado</th>
-                        <th class="px-6 py-4 text-left">Descripción</th>
-                        <th class="px-6 py-4 text-center cursor-pointer hover:bg-gray-100 transition-colors" wire:click="ordenar('porcentaje_avance')">
-                            <div class="flex items-center justify-center gap-1">
-                                Avance
-                                @if($ordenarPor === 'porcentaje_avance')
-                                    <span class="text-indigo-600">{{ $direccion === 'asc' ? '↑' : '↓' }}</span>
-                                @endif
-                            </div>
-                        </th>
-                        <th class="px-6 py-4 text-center cursor-pointer hover:bg-gray-100 transition-colors" wire:click="ordenar('fecha')">
-                            <div class="flex items-center justify-center gap-1">
-                                Fecha
-                                @if($ordenarPor === 'fecha')
-                                    <span class="text-indigo-600">{{ $direccion === 'asc' ? '↑' : '↓' }}</span>
-                                @endif
-                            </div>
-                        </th>
-                        <th class="px-6 py-4 text-left">Planes</th>
-                        <th class="px-6 py-4 text-left">Usuario / Área</th>
-                        <th class="px-6 py-4"></th>
+                        <x-gestionriesgos.th-orden columna="nombre" :ordenarPor="$ordenarPor" :direccion="$direccion">Tarea</x-gestionriesgos.th-orden>
+                        <th class="px-4 py-3 text-left">Estado</th>
+                        <x-gestionriesgos.th-orden columna="porcentaje_avance" :ordenarPor="$ordenarPor" :direccion="$direccion" align="center">Avance</x-gestionriesgos.th-orden>
+                        <x-gestionriesgos.th-orden columna="fecha" :ordenarPor="$ordenarPor" :direccion="$direccion" align="center">Fecha límite</x-gestionriesgos.th-orden>
+                        <th class="px-4 py-3 text-left">Planes</th>
+                        <th class="px-4 py-3 text-left">Responsable / Área</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y">
-                    @php $hoy = now()->startOfDay(); @endphp
+                <tbody class="divide-y divide-gray-100">
                     @forelse ($tareas as $tarea)
-                        @php
-                            $vencida = $tarea->fecha && $tarea->fecha->lt($hoy) && $tarea->porcentaje_avance < 100;
-                            $colorMap = ['gray'=>'bg-gray-100 text-gray-700','blue'=>'bg-blue-100 text-blue-700','green'=>'bg-green-100 text-green-700','purple'=>'bg-purple-100 text-purple-700','red'=>'bg-red-100 text-red-700'];
-                            $estadoClass = $colorMap[$tarea->estado->color ?? ''] ?? 'bg-gray-100 text-gray-700';
-                        @endphp
-                        <tr class="hover:bg-indigo-50/30 transition-colors {{ $vencida ? 'border-l-4 border-l-red-400' : '' }}">
-                            <td class="px-6 py-4">
-                                <div class="flex items-center gap-2">
-                                    <a href="{{ route('gestionriesgos.tareas.show', $tarea) }}"
-                                       class="font-semibold hover:text-indigo-600 transition-colors {{ $vencida ? 'text-red-700' : 'text-gray-900' }}">
-                                        {{ $tarea->nombre }}
-                                    </a>
-                                    @if($vencida)
-                                        <span class="inline-flex items-center px-1.5 rounded text-[9px] font-extrabold uppercase bg-red-100 text-red-700 tracking-wider shrink-0">
-                                            Vencida
-                                        </span>
-                                    @endif
-                                </div>
-                            </td>
-                            <td class="px-6 py-4">
-                                @if($tarea->estado)
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize {{ $estadoClass }}">
-                                        {{ $tarea->estado->nombre }}
-                                    </span>
-                                    <x-gestionriesgos.interno-badge :activo="$tarea->interno" size="sm" class="ml-1" />
-                                @else
-                                    <span class="text-xs text-gray-400">—</span>
+                        @php $vencida = $tarea->fecha && $tarea->fecha->lt($hoy) && $tarea->porcentaje_avance < 100; @endphp
+                        <tr class="hover:bg-indigo-50/30 transition-colors align-top {{ $vencida ? 'border-l-4 border-l-red-400' : '' }}" wire:key="tarea-{{ $tarea->id }}">
+                            <td class="px-4 py-3 max-w-md">
+                                <a href="{{ route('gestionriesgos.tareas.show', $tarea) }}"
+                                   class="font-semibold hover:text-indigo-600 transition-colors {{ $vencida ? 'text-red-700' : 'text-gray-900' }}">
+                                    {{ $tarea->nombre }}
+                                </a>
+                                @if($tarea->descripcion)
+                                    <p class="text-xs text-gray-500 mt-0.5 line-clamp-2">{{ $tarea->descripcion }}</p>
                                 @endif
                             </td>
-                            <td class="px-6 py-4 text-gray-600 text-xs">
-                                {{ Str::limit($tarea->descripcion, 50) ?? '—' }}
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <x-gestionriesgos.estado-badge :estado="$tarea->estado" size="sm" />
+                                <x-gestionriesgos.interno-badge :activo="$tarea->interno" size="sm" class="ml-1" />
                             </td>
-                            <td class="px-6 py-4 text-center">
-                                <div class="flex items-center gap-2">
-                                    <div class="w-16 bg-gray-200 rounded-full h-2 overflow-hidden">
-                                        <div class="{{ $tarea->porcentaje_avance === 100 ? 'bg-green-500' : ($vencida ? 'bg-red-400' : 'bg-amber-500') }} h-2 rounded-full"
+                            <td class="px-4 py-3">
+                                <div class="flex items-center justify-center gap-2">
+                                    <div class="w-16 bg-gray-200 rounded-full h-1.5 overflow-hidden">
+                                        <div class="{{ $tarea->porcentaje_avance === 100 ? 'bg-green-500' : ($vencida ? 'bg-red-400' : 'bg-amber-500') }} h-1.5 rounded-full"
                                              style="width: {{ $tarea->porcentaje_avance }}%"></div>
                                     </div>
-                                    <span class="text-xs font-semibold w-8 {{ $tarea->porcentaje_avance === 100 ? 'text-green-600' : ($vencida ? 'text-red-600' : 'text-gray-600') }}">
+                                    <span class="text-xs font-semibold w-9 tabular-nums {{ $tarea->porcentaje_avance === 100 ? 'text-green-600' : ($vencida ? 'text-red-600' : 'text-gray-600') }}">
                                         {{ $tarea->porcentaje_avance }}%
                                     </span>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 text-center text-xs {{ $vencida ? 'text-red-600 font-semibold' : 'text-gray-600' }}">
-                                {{ $tarea->fecha?->format('d/m/Y') ?? '—' }}
+                            <td class="px-4 py-3 text-center text-xs whitespace-nowrap tabular-nums">
+                                @if($tarea->fecha)
+                                    <span class="{{ $vencida ? 'text-red-600 font-semibold' : 'text-gray-600' }}">{{ $tarea->fecha->format('d/m/Y') }}</span>
+                                    @if($vencida)
+                                        <span class="block mt-0.5 text-[9px] font-bold text-red-700 uppercase">Vencida</span>
+                                    @endif
+                                @else
+                                    <span class="text-amber-700">Sin fecha</span>
+                                @endif
                             </td>
-                            <td class="px-6 py-4 text-xs text-gray-600">
-                                @forelse($tarea->planesAccion as $plan)
-                                    {{ $plan->nombre }}@if(!$loop->last)<br>@endif
-                                @empty
-                                    <span class="text-gray-400">—</span>
-                                @endforelse
-                            </td>
-                            <td class="px-6 py-4 text-xs">
-                                <div class="space-y-1">
-                                    <div class="text-gray-600">{{ $tarea->user->realname ?? '—' }}</div>
-                                    <div class="text-gray-500">{{ $tarea->area->nombre ?? '—' }}</div>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 text-right">
-                                <a href="{{ route('gestionriesgos.tareas.show', $tarea) }}"
-                                   class="text-indigo-600 hover:text-indigo-900 font-medium text-xs bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition-colors">
-                                    Ver
-                                </a>
-                            </td>
+                            <x-gestionriesgos.celda-vinculos :items="$tarea->planesAccion" ruta="gestionriesgos.planes.show" />
+                            <x-gestionriesgos.celda-responsable :elemento="$tarea" :gerencias="$gerenciasPorArea" />
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-6 py-12 text-center text-gray-400 italic">
-                                No hay tareas registradas.
+                            <td colspan="6" class="px-6 py-12 text-center text-gray-400 italic">
+                                {{ $hayFiltros ? 'Ninguna tarea coincide con los filtros.' : 'No hay tareas registradas.' }}
                             </td>
                         </tr>
                     @endforelse

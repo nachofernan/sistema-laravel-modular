@@ -1,7 +1,7 @@
-<div class="space-y-6">
+<div class="space-y-5">
 
     <x-page-header title="Evaluación de Riesgos">
-        <x-slot:subtitle><span class="text-sm text-gray-500">{{ $riesgos->count() }} riesgo(s) registrado(s)</span></x-slot:subtitle>
+        <x-slot:subtitle><span class="text-sm text-gray-500">{{ $riesgos->total() }} riesgo(s){{ $hayFiltros ? ' con los filtros aplicados' : '' }}</span></x-slot:subtitle>
         <x-slot:actions>
             @can('create', App\Models\GestionRiesgos\Riesgo::class)
                 <a href="{{ route('gestionriesgos.riesgos.create') }}"
@@ -12,165 +12,80 @@
         </x-slot:actions>
     </x-page-header>
 
-    <!-- Filtros -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-            <!-- Búsqueda -->
-            <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-2">Buscar</label>
-                <input type="text" wire:model.live="search" placeholder="Nombre..."
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            </div>
-
-            <!-- Tipo de Riesgo -->
-            <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-2">Tipo</label>
-                <select wire:model.live="filtroTipo"
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    <option value="">Todos</option>
-                    @foreach($tiposRiesgo as $tipo)
-                        <option value="{{ $tipo->id }}">{{ $tipo->nombre }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <!-- Estado -->
-            <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-2">Estado</label>
-                <div class="flex flex-wrap gap-x-3 gap-y-1.5 pt-1">
-                    @foreach($estados as $estado)
-                        <label class="flex items-center gap-1.5 cursor-pointer">
-                            <input type="checkbox" wire:model.live="filtroEstados" value="{{ $estado->id }}"
-                                   class="w-3.5 h-3.5 border-gray-300 rounded focus:ring-2 focus:ring-indigo-500">
-                            <span class="text-xs text-gray-600 capitalize">{{ $estado->nombre }}</span>
-                        </label>
-                    @endforeach
-                </div>
-            </div>
-
-            <!-- Área -->
-            <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-2">Área</label>
-                <select wire:model.live="filtroArea"
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    <option value="">Todas</option>
-                    @foreach($areas as $area)
-                        <option value="{{ $area->id }}">{{ $area->nombre }}</option>
-                    @endforeach
-                </select>
-                <label class="flex items-center gap-1.5 mt-2 cursor-pointer">
-                    <input type="checkbox" wire:model.live="mostrarHijos"
-                           class="w-3.5 h-3.5 border-gray-300 rounded focus:ring-2 focus:ring-indigo-500">
-                    <span class="text-xs text-gray-500">Incluir sub-áreas</span>
-                </label>
-            </div>
-
-            <!-- Criticidad -->
-            <div class="flex items-end">
-                <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" wire:model.live="soloAlta"
-                           class="w-4 h-4 border-gray-300 rounded focus:ring-2 focus:ring-indigo-500">
-                    <span class="text-sm font-medium text-gray-700">Solo mayor criticidad</span>
-                </label>
+    <x-gestionriesgos.filtros-listado :estados="$estados" :gerencias="$gerencias" :areas="$areas"
+        :responsables="$responsables" :hayFiltros="$hayFiltros" placeholder="Nombre del riesgo…"
+        :conEstado="false" etiquetaResponsable="Registrado por">
+        <div class="lg:col-span-2">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Tipo</span>
+            <select wire:model.live="filtroTipo" class="h-9 px-3 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="">Todos</option>
+                @foreach($tiposRiesgo as $tipo)
+                    <option value="{{ $tipo->id }}">{{ $tipo->nombre }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Estado</span>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 h-9">
+                @foreach($estados as $estado)
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" wire:model.live="filtroEstados" value="{{ $estado->id }}"
+                               class="w-3.5 h-3.5 border-gray-300 rounded text-indigo-600 focus:ring-indigo-500">
+                        <span class="text-xs text-gray-600 capitalize">{{ $estado->nombre }}</span>
+                    </label>
+                @endforeach
             </div>
         </div>
+        <label class="flex items-center gap-2 h-9 px-3 rounded-lg border border-gray-200 cursor-pointer text-xs font-semibold text-gray-600 hover:bg-gray-50">
+            <input type="checkbox" wire:model.live="soloAlta" class="w-3.5 h-3.5 border-gray-300 rounded text-red-600 focus:ring-red-500">
+            Sólo mayor criticidad
+        </label>
+    </x-gestionriesgos.filtros-listado>
 
-        <div class="flex justify-end pt-2 border-t border-gray-200">
-            <button wire:click="limpiarFiltros"
-                   class="px-3 py-1.5 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
-                Limpiar filtros
-            </button>
-        </div>
-    </div>
+    @php $pillColorMap = ['verde' => 'bg-green-500', 'amarillo' => 'bg-yellow-500', 'rojo' => 'bg-red-500']; @endphp
 
-    <!-- Tabla -->
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
-                <thead class="bg-gray-50 text-gray-600 font-semibold uppercase text-xs tracking-wider">
+                <thead class="bg-gray-50 text-gray-500 font-semibold uppercase text-[11px] tracking-wider">
                     <tr>
-                        <th class="px-6 py-4 text-left cursor-pointer hover:bg-gray-100 transition-colors" wire:click="ordenar('nombre')">
-                            <div class="flex items-center gap-1">
-                                Nombre / Tipo
-                                @if($ordenarPor === 'nombre')
-                                    <span class="text-indigo-600">{{ $direccion === 'asc' ? '↑' : '↓' }}</span>
-                                @endif
+                        <x-gestionriesgos.th-orden columna="nombre" :ordenarPor="$ordenarPor" :direccion="$direccion">Riesgo / Tipo</x-gestionriesgos.th-orden>
+                        <x-gestionriesgos.th-orden columna="estado" :ordenarPor="$ordenarPor" :direccion="$direccion">Estado</x-gestionriesgos.th-orden>
+                        <th class="px-4 py-3 text-center">
+                            <div class="inline-flex items-center gap-2">
+                                @foreach(['valor_total' => 'Total', 'valor_residual' => 'Residual'] as $col => $texto)
+                                    @if(!$loop->first)<span class="text-gray-300">/</span>@endif
+                                    <button type="button" wire:click="ordenar('{{ $col }}')" @class(['inline-flex items-center gap-1 uppercase hover:text-indigo-600', 'text-indigo-700' => $ordenarPor === $col])>
+                                        {{ $texto }}
+                                        @if($ordenarPor === $col)<span class="text-[10px]">{{ $direccion === 'asc' ? '▲' : '▼' }}</span>@endif
+                                    </button>
+                                @endforeach
                             </div>
                         </th>
-                        <th class="px-6 py-4 text-left cursor-pointer hover:bg-gray-100 transition-colors" wire:click="ordenar('estado')">
-                            <div class="flex items-center gap-1">
-                                Estado
-                                @if($ordenarPor === 'estado')
-                                    <span class="text-indigo-600">{{ $direccion === 'asc' ? '↑' : '↓' }}</span>
-                                @endif
-                            </div>
-                        </th>
-                        <th class="px-4 py-4 text-center">
-                            <div class="flex items-center justify-center gap-2">
-                                <button type="button" wire:click="ordenar('valor_total')" class="flex items-center gap-1 hover:text-indigo-600 transition-colors">
-                                    Total
-                                    @if($ordenarPor === 'valor_total')
-                                        <span class="text-indigo-600">{{ $direccion === 'asc' ? '↑' : '↓' }}</span>
-                                    @endif
-                                </button>
-                                <span class="text-gray-300">/</span>
-                                <button type="button" wire:click="ordenar('valor_residual')" class="flex items-center gap-1 hover:text-indigo-600 transition-colors">
-                                    Residual
-                                    @if($ordenarPor === 'valor_residual')
-                                        <span class="text-indigo-600">{{ $direccion === 'asc' ? '↑' : '↓' }}</span>
-                                    @endif
-                                </button>
-                            </div>
-                        </th>
-                        <th class="px-6 py-4 text-left">Plan de acción</th>
-                        <th class="px-6 py-4 text-left">Área</th>
+                        <th class="px-4 py-3 text-left">Plan de acción</th>
+                        <th class="px-4 py-3 text-left">Registrado por / Área</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y">
+                <tbody class="divide-y divide-gray-100">
                     @forelse ($riesgos as $riesgo)
-                        @php
-                            $colorMap = [
-                                'gray'   => 'bg-gray-100 text-gray-700',
-                                'blue'   => 'bg-blue-100 text-blue-700',
-                                'green'  => 'bg-green-100 text-green-700',
-                                'purple' => 'bg-purple-100 text-purple-700',
-                                'red'    => 'bg-red-100 text-red-700',
-                            ];
-                            $estadoClass = $colorMap[$riesgo->estado->color ?? ''] ?? 'bg-gray-100 text-gray-700';
-                            $pillColorMap = [
-                                'verde'    => 'bg-green-500',
-                                'amarillo' => 'bg-yellow-500',
-                                'rojo'     => 'bg-red-500',
-                            ];
-                        @endphp
-                        <tr class="hover:bg-indigo-50/30 transition-colors {{ $riesgo->mayor_criticidad ? 'border-l-4 border-l-red-400' : '' }}">
-                            <td class="px-6 py-4">
-                                <div class="space-y-1">
-                                    <div class="flex items-center gap-2">
-                                        <a href="{{ route('gestionriesgos.riesgos.show', $riesgo) }}"
-                                           class="font-semibold text-gray-900 hover:text-indigo-600 transition-colors">
-                                            {{ $riesgo->nombre }}
-                                        </a>
-                                        @if($riesgo->mayor_criticidad)
-                                            <span class="inline-flex items-center px-1.5 rounded text-[9px] font-extrabold uppercase bg-red-100 text-red-700 tracking-wider">
-                                                Mayor criticidad
-                                            </span>
-                                        @endif
-                                    </div>
-                                    <div class="text-xs text-gray-500">{{ $riesgo->tipoRiesgo->nombre ?? '—' }}</div>
+                        <tr class="hover:bg-indigo-50/30 transition-colors align-top {{ $riesgo->mayor_criticidad ? 'border-l-4 border-l-red-400' : '' }}" wire:key="riesgo-{{ $riesgo->id }}">
+                            <td class="px-4 py-3 max-w-md">
+                                <a href="{{ route('gestionriesgos.riesgos.show', $riesgo) }}"
+                                   class="font-semibold text-gray-900 hover:text-indigo-600 transition-colors">
+                                    {{ $riesgo->nombre }}
+                                </a>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                    <span class="text-xs text-gray-500">{{ $riesgo->tipoRiesgo->nombre ?? '—' }}</span>
+                                    @if($riesgo->mayor_criticidad)
+                                        <span class="inline-flex items-center px-1.5 rounded text-[9px] font-extrabold uppercase bg-red-100 text-red-700 tracking-wider">Mayor criticidad</span>
+                                    @endif
                                 </div>
                             </td>
-                            <td class="px-6 py-4">
-                                @if($riesgo->estado)
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize {{ $estadoClass }}">
-                                        {{ $riesgo->estado->nombre }}
-                                    </span>
-                                    <x-gestionriesgos.interno-badge :activo="$riesgo->interno" size="sm" class="ml-1" />
-                                @else
-                                    <span class="text-xs text-gray-400">—</span>
-                                @endif
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <x-gestionriesgos.estado-badge :estado="$riesgo->estado" size="sm" />
+                                <x-gestionriesgos.interno-badge :activo="$riesgo->interno" size="sm" class="ml-1" />
                             </td>
-                            <td class="px-4 py-4 text-center">
+                            <td class="px-4 py-3 text-center">
                                 <div class="inline-flex items-stretch rounded-full overflow-hidden divide-x divide-white/40 shadow-sm"
                                      title="Total: {{ $riesgo->valor_total }} · Residual: {{ $riesgo->valor_residual }}">
                                     <span class="{{ $pillColorMap[$riesgo->clasificacion_total['color']] }} text-white text-xs font-extrabold px-3 py-1 flex items-center justify-center">
@@ -181,7 +96,7 @@
                                     </span>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 text-xs">
+                            <td class="px-4 py-3 text-xs">
                                 @forelse($riesgo->planesAccion as $plan)
                                     <div class="flex items-center gap-2 {{ !$loop->last ? 'mb-1' : '' }}">
                                         <button type="button"
@@ -190,23 +105,21 @@
                                                 class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $plan->avance === 100 ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700' }} hover:opacity-75 transition-opacity">
                                             {{ $plan->avance !== null ? $plan->avance.'%' : '—' }}
                                         </button>
-                                        <span class="text-gray-600 truncate">{{ $plan->nombre }}</span>
+                                        <span class="text-gray-600 truncate max-w-[14rem]">{{ $plan->nombre }}</span>
                                         @if($plan->vencimiento)
-                                            <span class="{{ $plan->esta_vencido ? 'text-red-500 font-semibold' : 'text-gray-400' }} shrink-0">{{ $plan->vencimiento->format('d/m/Y') }}</span>
+                                            <span class="{{ $plan->esta_vencido ? 'text-red-500 font-semibold' : 'text-gray-400' }} shrink-0 tabular-nums">{{ $plan->vencimiento->format('d/m/Y') }}</span>
                                         @endif
                                     </div>
                                 @empty
                                     <span class="text-gray-400">Sin plan</span>
                                 @endforelse
                             </td>
-                            <td class="px-6 py-4 text-xs text-gray-600">
-                                {{ $riesgo->area->nombre ?? '—' }}
-                            </td>
+                            <x-gestionriesgos.celda-responsable :elemento="$riesgo" :gerencias="$gerenciasPorArea" etiquetaVacia="—" />
                         </tr>
                     @empty
                         <tr>
                             <td colspan="5" class="px-6 py-12 text-center text-gray-400 italic">
-                                No hay riesgos registrados.
+                                {{ $hayFiltros ? 'Ningún riesgo coincide con los filtros.' : 'No hay riesgos registrados.' }}
                             </td>
                         </tr>
                     @endforelse

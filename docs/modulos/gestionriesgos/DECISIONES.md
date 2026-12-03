@@ -2307,3 +2307,31 @@ Fuente: sesión 2026-12-03, con el usuario presente.
 Tests: `CambioAreaTest`.
 
 Fuente: sesión 2026-12-03, con el usuario presente.
+
+## D-065 — Los listados arrancan sin filtro de área y comparten filtros (2026-12-03)
+
+**Decisión.**
+- Los cinco listados (riesgos, controles, objetivos, planes, tareas) comparten el trait
+  `FiltraListado` y la barra `x-gestionriesgos.filtros-listado`: búsqueda, **gerencia**, área (con
+  sub-áreas), **responsable** (en riesgos, quién lo registró) y estado, todo en la URL (`#[Url]`).
+- **Arrancan sin filtro de área**: muestran todo lo que el usuario puede ver. Antes arrancaban en el
+  área del usuario y por eso no se veían los PEIS (área FC) ni lo aprobado de otras gerencias.
+- El orden sólo acepta columnas de una lista blanca por listado (`ordenarPor` venía de la URL directo
+  al `orderBy`).
+- Filtros propios: riesgos (tipo, estados, mayor criticidad), controles (eje que mitiga), objetivos
+  (clasificación: PEIS / contribuyen a un PEIS / estratégicos / otros), planes (sin tareas), tareas
+  (vencidas / por vencer a 30 días / en plazo / sin fecha).
+- Tabla: el total real (`total()`, antes contaba la página), descripción bajo el nombre, badge de
+  estado común, riesgos/planes asociados con vínculo (3 y «y N más»), responsable, área y gerencia.
+  Objetivos muestra a qué PEIS contribuye cada uno y cuántos contribuyen a cada PEIS.
+- Riesgos ordenados por valor (calculado en PHP) pagina con `LengthAwarePaginator` y la página de
+  Livewire (antes leía `request()->query('page')`, que en un update de Livewire no existe).
+
+**Motivo.** El usuario sentía los listados «medio pelo»: filtros duplicados y pobres, y en objetivos
+no se veían los PEIS.
+
+**Descartado.** Recordar los filtros por usuario en la base: alcanza con la URL.
+
+Tests: `ListadosTest`.
+
+Fuente: sesión 2026-12-03, con el usuario presente.

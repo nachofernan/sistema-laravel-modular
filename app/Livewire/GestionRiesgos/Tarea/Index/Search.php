@@ -2,93 +2,47 @@
 
 namespace App\Livewire\GestionRiesgos\Tarea\Index;
 
-use App\Models\GestionRiesgos\Area;
+use App\Livewire\GestionRiesgos\Concerns\FiltraListado;
 use App\Models\GestionRiesgos\Estado;
 use App\Models\GestionRiesgos\Tarea;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 /**
- * Listado/búsqueda de Tareas con filtros por nombre, estado y área (con
- * opción de incluir sub-áreas) y orden por columna.
+ * Listado de Tareas: filtros comunes (FiltraListado, D-065) más el vencimiento (vencidas, por
+ * vencer en los próximos DIAS_POR_VENCER días, en plazo, sin fecha), con el mismo criterio que
+ * la pantalla de Vencimientos: una tarea al 100% no vence.
  */
 class Search extends Component
 {
-    use WithPagination;
+    use FiltraListado;
 
-    public string $search = '';
+    private const ORDEN_DEFAULT = 'nombre';
 
-    public ?int $filtroEstado = null;
+    public const DIAS_POR_VENCER = 30;
 
-    public ?int $filtroArea = null;
+    #[Url(except: self::ORDEN_DEFAULT)]
+    public string $ordenarPor = self::ORDEN_DEFAULT;
 
-    public bool $mostrarHijos = true;
+    /** '' | vencidas | por_vencer | en_plazo | sin_fecha */
+    #[Url(except: '')]
+    public string $filtroVencimiento = '';
 
-    public string $ordenarPor = 'nombre';
-
-    public string $direccion = 'asc';
-
-    protected $queryString = [
-        'search' => ['except' => ''],
-        'filtroEstado' => ['except' => null],
-        'filtroArea' => ['except' => null],
-        'mostrarHijos' => ['except' => true],
-        'ordenarPor' => ['except' => 'nombre'],
-        'direccion' => ['except' => 'asc'],
-    ];
-
-    public function mount(): void
+    protected function columnasOrdenables(): array
     {
-        if ($area = Auth::user()->area) {
-            $this->filtroArea = $area->id;
-        }
+        return ['nombre', 'porcentaje_avance', 'fecha'];
     }
 
-    public function updatingSearch(): void
+    protected function filtrosPropios(): array
     {
-        $this->resetPage();
-    }
-
-    public function updatingFiltroEstado(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingFiltroArea(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingMostrarHijos(): void
-    {
-        $this->resetPage();
-    }
-
-    public function ordenar(string $columna): void
-    {
-        if ($this->ordenarPor === $columna) {
-            $this->direccion = $this->direccion === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->ordenarPor = $columna;
-            $this->direccion = 'asc';
-        }
-    }
-
-    public function limpiarFiltros(): void
-    {
-        $this->search = '';
-        $this->filtroEstado = null;
-        $this->filtroArea = Auth::user()->area?->id;
-        $this->mostrarHijos = true;
-        $this->ordenarPor = 'nombre';
-        $this->direccion = 'asc';
-        $this->resetPage();
+        return ['filtroVencimiento'];
     }
 
     public function render()
     {
         $user = Auth::user();
+        $hoy = today();
 
         // planesAccion filtrados por visibilidad: un borrador de otra gerencia no
         // debe aparecer en la columna "Planes" del listado (axioma 1 +
@@ -100,33 +54,29 @@ class Search extends Component
             ])
             ->visiblePara($user);
 
-        if ($this->search) {
-            $query->where('tareas.nombre', 'like', '%'.$this->search.'%');
-        }
+        $this->filtrarComunes($query, 'tareas');
 
-        if ($this->filtroEstado) {
-            $query->where('estado_id', $this->filtroEstado);
-        }
-
-        if ($this->filtroArea) {
-            $area = Area::find($this->filtroArea);
-            if ($area) {
-                $areaIds = $this->mostrarHijos ? $area->obtenerIdsSubarbol() : [$this->filtroArea];
-                $query->whereIn('area_id', $areaIds);
-            }
-        }
+        match ($this->filtroVencimiento) {
+            'vencidas' => $query->where('tareas.fecha', '<', $hoy)->where('tareas.porcentaje_avance', '<', 100),
+            'por_vencer' => $query->whereBetween('tareas.fecha', [$hoy, $hoy->copy()->addDays(self::DIAS_POR_VENCER)])->where('tareas.porcentaje_avance', '<', 100),
+            'en_plazo' => $query->where(fn ($q) => $q->where('tareas.fecha', '>', $hoy->copy()->addDays(self::DIAS_POR_VENCER))->orWhere('tareas.porcentaje_avance', '>=', 100)),
+            'sin_fecha' => $query->whereNull('tareas.fecha'),
+            default => null,
+        };
 
         // El estado manda siempre como criterio primario (aprobado, validado,
         // borrador, borrado); la columna elegida por el usuario es secundaria.
         $query->join('estados', 'estados.id', '=', 'tareas.estado_id')
             ->select('tareas.*')
             ->orderByRaw(Estado::ordenSql().' asc')
-            ->orderBy('tareas.'.$this->ordenarPor, $this->direccion);
+            ->orderBy('tareas.'.$this->columnaOrden(), $this->direccionOrden());
+
+        $tareas = $query->paginate(15);
 
         return view('livewire.gestionriesgos.tarea.index.search', [
-            'tareas' => $query->paginate(15),
-            'estados' => Estado::todosOrdenados(),
-            'areas' => Area::all(),
-        ]);
+            'tareas' => $tareas,
+            'hoy' => $hoy,
+            'gerenciasPorArea' => $this->gerenciasDe($tareas->getCollection()),
+        ] + $this->opcionesComunes(Tarea::class));
     }
 }

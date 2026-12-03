@@ -2,88 +2,37 @@
 
 namespace App\Livewire\GestionRiesgos\Control\Index;
 
-use App\Models\GestionRiesgos\Area;
+use App\Livewire\GestionRiesgos\Concerns\FiltraListado;
 use App\Models\GestionRiesgos\Control;
 use App\Models\GestionRiesgos\Estado;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 /**
- * Listado/búsqueda de Controles con filtros por nombre, estado y área (con
- * opción de incluir sub-áreas) y orden por columna.
+ * Listado de Controles: filtros comunes (FiltraListado, D-065) más el eje que mitiga.
  */
 class Search extends Component
 {
-    use WithPagination;
+    use FiltraListado;
 
-    public string $search = '';
+    private const ORDEN_DEFAULT = 'nombre';
 
-    public ?int $filtroEstado = null;
+    #[Url(except: self::ORDEN_DEFAULT)]
+    public string $ordenarPor = self::ORDEN_DEFAULT;
 
-    public ?int $filtroArea = null;
+    /** '' | una clave de Control::EJES | sin_eje */
+    #[Url(except: '')]
+    public string $filtroEje = '';
 
-    public bool $mostrarHijos = true;
-
-    public string $ordenarPor = 'nombre';
-
-    public string $direccion = 'asc';
-
-    protected $queryString = [
-        'search' => ['except' => ''],
-        'filtroEstado' => ['except' => null],
-        'filtroArea' => ['except' => null],
-        'mostrarHijos' => ['except' => true],
-        'ordenarPor' => ['except' => 'nombre'],
-        'direccion' => ['except' => 'asc'],
-    ];
-
-    public function mount(): void
+    protected function columnasOrdenables(): array
     {
-        if ($area = Auth::user()->area) {
-            $this->filtroArea = $area->id;
-        }
+        return ['nombre', 'mitigacion_default'];
     }
 
-    public function updatingSearch(): void
+    protected function filtrosPropios(): array
     {
-        $this->resetPage();
-    }
-
-    public function updatingFiltroEstado(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingFiltroArea(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingMostrarHijos(): void
-    {
-        $this->resetPage();
-    }
-
-    public function ordenar(string $columna): void
-    {
-        if ($this->ordenarPor === $columna) {
-            $this->direccion = $this->direccion === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->ordenarPor = $columna;
-            $this->direccion = 'asc';
-        }
-    }
-
-    public function limpiarFiltros(): void
-    {
-        $this->search = '';
-        $this->filtroEstado = null;
-        $this->filtroArea = Auth::user()->area?->id;
-        $this->mostrarHijos = true;
-        $this->ordenarPor = 'nombre';
-        $this->direccion = 'asc';
-        $this->resetPage();
+        return ['filtroEje'];
     }
 
     public function render()
@@ -100,20 +49,12 @@ class Search extends Component
             ])
             ->visiblePara($user);
 
-        if ($this->search) {
-            $query->where('controles.nombre', 'like', '%'.$this->search.'%');
-        }
+        $this->filtrarComunes($query, 'controles');
 
-        if ($this->filtroEstado) {
-            $query->where('estado_id', $this->filtroEstado);
-        }
-
-        if ($this->filtroArea) {
-            $area = Area::find($this->filtroArea);
-            if ($area) {
-                $areaIds = $this->mostrarHijos ? $area->obtenerIdsSubarbol() : [$this->filtroArea];
-                $query->whereIn('area_id', $areaIds);
-            }
+        if ($this->filtroEje === 'sin_eje') {
+            $query->whereNull('controles.eje');
+        } elseif (isset(Control::EJES[$this->filtroEje])) {
+            $query->where('controles.eje', $this->filtroEje);
         }
 
         // El estado manda siempre como criterio primario (aprobado, validado,
@@ -121,12 +62,13 @@ class Search extends Component
         $query->join('estados', 'estados.id', '=', 'controles.estado_id')
             ->select('controles.*')
             ->orderByRaw(Estado::ordenSql().' asc')
-            ->orderBy('controles.'.$this->ordenarPor, $this->direccion);
+            ->orderBy('controles.'.$this->columnaOrden(), $this->direccionOrden());
+
+        $controles = $query->paginate(15);
 
         return view('livewire.gestionriesgos.control.index.search', [
-            'controles' => $query->paginate(15),
-            'estados' => Estado::todosOrdenados(),
-            'areas' => Area::all(),
-        ]);
+            'controles' => $controles,
+            'gerenciasPorArea' => $this->gerenciasDe($controles->getCollection()),
+        ] + $this->opcionesComunes(Control::class));
     }
 }

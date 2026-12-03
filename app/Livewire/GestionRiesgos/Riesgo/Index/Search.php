@@ -2,117 +2,73 @@
 
 namespace App\Livewire\GestionRiesgos\Riesgo\Index;
 
-use App\Models\GestionRiesgos\Area;
+use App\Livewire\GestionRiesgos\Concerns\FiltraListado;
 use App\Models\GestionRiesgos\Estado;
 use App\Models\GestionRiesgos\Riesgo;
 use App\Models\GestionRiesgos\TipoRiesgo;
-use Illuminate\Pagination\Paginator;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 /**
- * Listado/búsqueda de Riesgos con filtros por nombre, tipo, estado, área (con
- * opción de incluir sub-áreas) y "sólo alta criticidad", y orden por columna
- * (incluye ordenar por los accessors calculados valor_total/valor_residual).
+ * Listado de Riesgos: filtros comunes (FiltraListado, D-065; el «responsable» es quien lo
+ * registró) más tipo, estados (varios a la vez) y «sólo mayor criticidad». Ordena también por
+ * los accessors calculados valor_total/valor_residual.
  */
 class Search extends Component
 {
-    use WithPagination;
+    use FiltraListado {
+        limpiarFiltros as limpiarFiltrosComunes;
+    }
 
-    public string $search = '';
+    private const ORDEN_DEFAULT = 'estado';
 
-    public ?int $filtroTipo = null;
+    private const POR_PAGINA = 15;
 
-    /** @var array<int, int> IDs de estados tildados en el filtro; "borrado" arranca destildado. */
+    #[Url(except: self::ORDEN_DEFAULT)]
+    public string $ordenarPor = self::ORDEN_DEFAULT;
+
+    #[Url(except: '')]
+    public string $filtroTipo = '';
+
+    /** @var array<int, int|string> IDs de estados tildados; "borrado" arranca destildado. */
+    #[Url]
     public array $filtroEstados = [];
 
-    public ?int $filtroArea = null;
-
+    #[Url(except: false)]
     public bool $soloAlta = false;
 
-    public bool $mostrarHijos = true;
+    protected function columnasOrdenables(): array
+    {
+        return ['estado', 'nombre', 'valor_total', 'valor_residual'];
+    }
 
-    public string $ordenarPor = 'estado';
-
-    public string $direccion = 'asc';
-
-    protected $queryString = [
-        'search' => ['except' => ''],
-        'filtroTipo' => ['except' => null],
-        'filtroEstados' => [],
-        'filtroArea' => ['except' => null],
-        'soloAlta' => ['except' => false],
-        'mostrarHijos' => ['except' => true],
-        'ordenarPor' => ['except' => 'estado'],
-        'direccion' => ['except' => 'asc'],
-    ];
+    protected function filtrosPropios(): array
+    {
+        return ['filtroTipo', 'soloAlta'];
+    }
 
     /**
-     * Arranca con todos los estados tildados salvo "borrado": un riesgo borrado no
-     * interesa en el listado por defecto, pero el filtro lo deja disponible para
-     * quien lo necesite.
+     * Arranca con todos los estados tildados salvo "borrado" (si la URL no trae otros): un
+     * riesgo borrado no interesa por defecto, pero el filtro lo deja disponible.
      */
     public function mount(): void
     {
-        $this->filtroEstados = Estado::where('nombre', '!=', 'borrado')->pluck('id')->all();
-
-        if ($area = Auth::user()->area) {
-            $this->filtroArea = $area->id;
+        if ($this->filtroEstados === []) {
+            $this->filtroEstados = $this->estadosPorDefecto();
         }
     }
 
-    public function updatingSearch(): void
+    private function estadosPorDefecto(): array
     {
-        $this->resetPage();
-    }
-
-    public function updatingFiltroTipo(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingFiltroEstados(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingFiltroArea(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingSoloAlta(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingMostrarHijos(): void
-    {
-        $this->resetPage();
-    }
-
-    public function ordenar(string $columna): void
-    {
-        if ($this->ordenarPor === $columna) {
-            $this->direccion = $this->direccion === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->ordenarPor = $columna;
-            $this->direccion = 'asc';
-        }
+        return Estado::where('nombre', '!=', 'borrado')->pluck('id')->all();
     }
 
     public function limpiarFiltros(): void
     {
-        $this->search = '';
-        $this->filtroTipo = null;
-        $this->filtroEstados = Estado::where('nombre', '!=', 'borrado')->pluck('id')->all();
-        $this->filtroArea = Auth::user()->area?->id;
-        $this->soloAlta = false;
-        $this->mostrarHijos = true;
-        $this->ordenarPor = 'estado';
-        $this->direccion = 'asc';
-        $this->resetPage();
+        $this->limpiarFiltrosComunes();
+        $this->filtroEstados = $this->estadosPorDefecto();
     }
 
     public function render()
@@ -127,7 +83,7 @@ class Search extends Component
         // "Plan de acción".
         $query = Riesgo::query()
             ->with([
-                'tipoRiesgo', 'estado', 'area',
+                'tipoRiesgo', 'estado', 'area', 'user',
                 'controles.estado',
                 'planesAccion' => fn ($q) => $q->whereNot('estado_id', Estado::borrado()->id),
                 'planesAccion.estado', 'planesAccion.tareas.estado',
@@ -136,80 +92,55 @@ class Search extends Component
             ->leftJoin('estados', 'estados.id', '=', 'riesgos.estado_id')
             ->select('riesgos.*');
 
-        // Búsqueda por nombre
-        if ($this->search) {
-            $query->where('riesgos.nombre', 'like', '%'.$this->search.'%');
-        }
+        $this->filtrarComunes($query, 'riesgos', conEstado: false);
 
-        // Filtro por tipo de riesgo
-        if ($this->filtroTipo) {
-            $query->where('tipo_riesgo_id', $this->filtroTipo);
+        if ($this->filtroTipo !== '') {
+            $query->where('riesgos.tipo_riesgo_id', (int) $this->filtroTipo);
         }
 
         // Filtro por estado: ningún checkbox tildado = ningún resultado, no "todos".
-        $query->whereIn('riesgos.estado_id', $this->filtroEstados ?: [0]);
-
-        // Filtro por área
-        if ($this->filtroArea) {
-            $area = Area::find($this->filtroArea);
-            if ($area) {
-                $areaIds = $this->mostrarHijos ? $area->obtenerIdsSubarbol() : [$this->filtroArea];
-                $query->whereIn('riesgos.area_id', $areaIds);
-            }
-        }
+        $query->whereIn('riesgos.estado_id', array_map('intval', $this->filtroEstados) ?: [0]);
 
         if ($this->soloAlta) {
-            $query->where('mayor_criticidad', true);
+            $query->where('riesgos.mayor_criticidad', true);
         }
 
         // El estado manda siempre como criterio primario (aprobado, validado,
         // borrador, borrado) salvo que el usuario esté ordenando explícitamente
         // por la columna "Estado", donde el toggle asc/desc invierte ese orden.
-        $direccion = $this->direccion === 'desc' ? 'desc' : 'asc';
+        $columna = $this->columnaOrden();
+        $direccion = $this->direccionOrden();
 
         // valor_total/valor_residual son accessors calculados en PHP, no columnas:
         // no se pueden ordenar en SQL, así que se trae todo el resultado filtrado,
         // se ordena en memoria (estado primero, valor como criterio secundario) y
-        // se pagina a mano con Paginator.
-        if (in_array($this->ordenarPor, ['valor_total', 'valor_residual'])) {
-            $riesgos = $query->orderBy('nombre')->get();
+        // se pagina a mano.
+        if (in_array($columna, ['valor_total', 'valor_residual'], true)) {
+            $todos = $query->orderBy('riesgos.nombre')->get()
+                ->sortBy([
+                    [fn ($r) => Estado::peso($r->estado), 'asc'],
+                    [fn ($r) => $r->$columna, $direccion],
+                ])->values();
 
-            $criterioValor = $this->ordenarPor === 'valor_total'
-                ? fn ($r) => $r->valor_total
-                : fn ($r) => $r->valor_residual;
-
-            $riesgos = $riesgos->sortBy([
-                [fn ($r) => Estado::peso($r->estado), 'asc'],
-                [$criterioValor, $direccion],
-            ])->values();
-
-            // Paginar manualmente
-            $page = request()->query('page', 1);
-            $perPage = 15;
-            $items = $riesgos->slice(($page - 1) * $perPage, $perPage)->values();
-            $riesgos = new Paginator(
-                $items,
-                $perPage,
-                $page,
-                [
-                    'path' => request()->url(),
-                    'query' => request()->query(),
-                ]
+            $pagina = $this->getPage();
+            $riesgos = new LengthAwarePaginator(
+                $todos->forPage($pagina, self::POR_PAGINA)->values(),
+                $todos->count(),
+                self::POR_PAGINA,
+                $pagina,
             );
-        } elseif ($this->ordenarPor === 'estado') {
-            $query->orderByRaw(Estado::ordenSql().' '.$direccion);
-            $riesgos = $query->paginate(15);
+        } elseif ($columna === 'estado') {
+            $riesgos = $query->orderByRaw(Estado::ordenSql().' '.$direccion)->orderBy('riesgos.nombre')->paginate(self::POR_PAGINA);
         } else {
-            $query->orderByRaw(Estado::ordenSql().' asc')
-                ->orderBy('riesgos.'.$this->ordenarPor, $direccion);
-            $riesgos = $query->paginate(15);
+            $riesgos = $query->orderByRaw(Estado::ordenSql().' asc')
+                ->orderBy('riesgos.'.$columna, $direccion)
+                ->paginate(self::POR_PAGINA);
         }
 
         return view('livewire.gestionriesgos.riesgo.index.search', [
             'riesgos' => $riesgos,
-            'tiposRiesgo' => TipoRiesgo::all(),
-            'estados' => Estado::todosOrdenados(),
-            'areas' => Area::all(),
-        ]);
+            'tiposRiesgo' => TipoRiesgo::orderBy('nombre')->get(),
+            'gerenciasPorArea' => $this->gerenciasDe($riesgos->getCollection()),
+        ] + $this->opcionesComunes(Riesgo::class));
     }
 }

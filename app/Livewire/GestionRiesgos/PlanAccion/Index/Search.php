@@ -2,88 +2,36 @@
 
 namespace App\Livewire\GestionRiesgos\PlanAccion\Index;
 
-use App\Models\GestionRiesgos\Area;
+use App\Livewire\GestionRiesgos\Concerns\FiltraListado;
 use App\Models\GestionRiesgos\Estado;
 use App\Models\GestionRiesgos\PlanAccion;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 /**
- * Listado/búsqueda de Planes de Acción con filtros por nombre/código, estado y
- * área (con opción de incluir sub-áreas) y orden por columna.
+ * Listado de Planes de Acción: filtros comunes (FiltraListado, D-065) más «sin tareas».
  */
 class Search extends Component
 {
-    use WithPagination;
+    use FiltraListado;
 
-    public string $search = '';
+    private const ORDEN_DEFAULT = 'nombre';
 
-    public ?int $filtroEstado = null;
+    #[Url(except: self::ORDEN_DEFAULT)]
+    public string $ordenarPor = self::ORDEN_DEFAULT;
 
-    public ?int $filtroArea = null;
+    #[Url(except: false)]
+    public bool $soloSinTareas = false;
 
-    public bool $mostrarHijos = true;
-
-    public string $ordenarPor = 'nombre';
-
-    public string $direccion = 'asc';
-
-    protected $queryString = [
-        'search' => ['except' => ''],
-        'filtroEstado' => ['except' => null],
-        'filtroArea' => ['except' => null],
-        'mostrarHijos' => ['except' => true],
-        'ordenarPor' => ['except' => 'nombre'],
-        'direccion' => ['except' => 'asc'],
-    ];
-
-    public function mount(): void
+    protected function columnasOrdenables(): array
     {
-        if ($area = Auth::user()->area) {
-            $this->filtroArea = $area->id;
-        }
+        return ['nombre'];
     }
 
-    public function updatingSearch(): void
+    protected function filtrosPropios(): array
     {
-        $this->resetPage();
-    }
-
-    public function updatingFiltroEstado(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingFiltroArea(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingMostrarHijos(): void
-    {
-        $this->resetPage();
-    }
-
-    public function ordenar(string $columna): void
-    {
-        if ($this->ordenarPor === $columna) {
-            $this->direccion = $this->direccion === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->ordenarPor = $columna;
-            $this->direccion = 'asc';
-        }
-    }
-
-    public function limpiarFiltros(): void
-    {
-        $this->search = '';
-        $this->filtroEstado = null;
-        $this->filtroArea = Auth::user()->area?->id;
-        $this->mostrarHijos = true;
-        $this->ordenarPor = 'nombre';
-        $this->direccion = 'asc';
-        $this->resetPage();
+        return ['soloSinTareas'];
     }
 
     public function render()
@@ -100,20 +48,10 @@ class Search extends Component
             ])
             ->visiblePara($user);
 
-        if ($this->search) {
-            $query->where('planes_accion.nombre', 'like', '%'.$this->search.'%');
-        }
+        $this->filtrarComunes($query, 'planes_accion');
 
-        if ($this->filtroEstado) {
-            $query->where('estado_id', $this->filtroEstado);
-        }
-
-        if ($this->filtroArea) {
-            $area = Area::find($this->filtroArea);
-            if ($area) {
-                $areaIds = $this->mostrarHijos ? $area->obtenerIdsSubarbol() : [$this->filtroArea];
-                $query->whereIn('area_id', $areaIds);
-            }
+        if ($this->soloSinTareas) {
+            $query->whereDoesntHave('tareas', fn ($q) => $q->whereNot('estado_id', Estado::borrado()->id));
         }
 
         // El estado manda siempre como criterio primario (aprobado, validado,
@@ -121,12 +59,13 @@ class Search extends Component
         $query->join('estados', 'estados.id', '=', 'planes_accion.estado_id')
             ->select('planes_accion.*')
             ->orderByRaw(Estado::ordenSql().' asc')
-            ->orderBy('planes_accion.'.$this->ordenarPor, $this->direccion);
+            ->orderBy('planes_accion.'.$this->columnaOrden(), $this->direccionOrden());
+
+        $planes = $query->paginate(15);
 
         return view('livewire.gestionriesgos.plan-accion.index.search', [
-            'planes' => $query->paginate(15),
-            'estados' => Estado::todosOrdenados(),
-            'areas' => Area::all(),
-        ]);
+            'planes' => $planes,
+            'gerenciasPorArea' => $this->gerenciasDe($planes->getCollection()),
+        ] + $this->opcionesComunes(PlanAccion::class));
     }
 }

@@ -11,6 +11,12 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-03
 
+### Gestión de Riesgos — fecha de tarea, nombre real, cambio de área y listados
+La tarea tiene fecha obligatoria (error en la revisión inicial); el módulo muestra y graba `realname` (migración de datos que además
+destraba propuestas aplicadas que figuraban pendientes); el área/gerencia de cualquier elemento se cambia por propuesta; los listados
+comparten filtros (gerencia, área, responsable), arrancan sin filtro de área y muestran los PEIS. D-062 a D-065,
+`docs/updates/2026-12-03_gestion-riesgos-mejoras.md`.
+
 ### Gestión de Riesgos — renombre del módulo Auditoría
 El módulo Auditoría pasa a llamarse Gestión de Riesgos en todas las capas: namespaces, permisos y roles (`GestionRiesgos/...`), conexión,
 base (`gestionriesgos`), rutas y URL (`/gestionriesgos`), vistas, comando (`gestionriesgos:instalar`) y grupos de tests. El rol Auditor
