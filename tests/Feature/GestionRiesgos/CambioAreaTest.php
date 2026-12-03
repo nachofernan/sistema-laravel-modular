@@ -18,9 +18,10 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Cambio de área de un elemento fuera de borrador (D-064): propuesta de `area_id` (y
+ * Cambio de área de un elemento fuera de borrador (D-064, D-066): propuesta de `area_id` (y
  * `user_id`) por el circuito de siempre. Valida el responsable primario del área de origen,
- * aprueba el comité; el destino puede ser otra gerencia.
+ * aprueba el comité. Se mueve dentro de su gerencia o al tope de otra, y ahí el responsable
+ * pasa a ser el gerente de destino.
  */
 #[Group('gestionriesgos-flujo')]
 class CambioAreaTest extends TestCase
@@ -28,6 +29,8 @@ class CambioAreaTest extends TestCase
     private Area $origen;
 
     private Area $destino;
+
+    private Area $sectorOrigen;
 
     private User $colaborador;
 
@@ -48,6 +51,7 @@ class CambioAreaTest extends TestCase
 
         $this->origen = Area::factory()->gerencia()->create(['nombre' => 'Gerencia Producción']);
         $this->destino = Area::factory()->gerencia()->create(['nombre' => 'Gerencia Legales']);
+        $this->sectorOrigen = Area::factory()->create(['nombre' => 'Sector Planta', 'area_id' => $this->origen->id]);
         $this->colaborador = User::factory()->colaborador()->create(['area_id' => $this->origen->id]);
         $this->gerenteOrigen = User::factory()->responsablePrimario()->create(['area_id' => $this->origen->id]);
         $this->gerenteDestino = User::factory()->responsablePrimario()->create(['area_id' => $this->destino->id]);
@@ -83,12 +87,13 @@ class CambioAreaTest extends TestCase
 
         $propuesta = $this->control->actualizaciones()->propuestasPendientes('campos')->sole();
         $this->assertSame('borrador', $propuesta->estado->nombre);
-        $this->assertEquals(['area_id' => $this->destino->id, 'user_id' => $this->miembroDestino->id], $propuesta->data['campos']);
+        // El responsable elegido se ignora: hacia otra gerencia pasa a ser su gerente.
+        $this->assertEquals(['area_id' => $this->destino->id, 'user_id' => $this->gerenteDestino->id], $propuesta->data['campos']);
         $this->assertSame($this->origen->id, $this->control->fresh()->area_id);
 
         $lineas = $propuesta->lineasDeCambio();
         $this->assertContains('Área: Gerencia Producción → Gerencia Legales', $lineas);
-        $this->assertContains("Responsable: {$this->colaborador->realname} → Laura Legales", $lineas);
+        $this->assertContains("Responsable: {$this->colaborador->realname} → {$this->gerenteDestino->realname}", $lineas);
     }
 
     #[Test]
@@ -111,7 +116,7 @@ class CambioAreaTest extends TestCase
 
         $control = $this->control->fresh();
         $this->assertSame($this->destino->id, $control->area_id);
-        $this->assertSame($this->miembroDestino->id, $control->user_id);
+        $this->assertSame($this->gerenteDestino->id, $control->user_id);
         $this->assertCount(0, $control->actualizaciones()->propuestasPendientes()->get());
     }
 
@@ -119,11 +124,50 @@ class CambioAreaTest extends TestCase
     public function el_responsable_tiene_que_poder_serlo_del_area_de_destino(): void
     {
         $this->proponer($this->colaborador, $this->control, 'control', [
-            'areaId' => (string) $this->destino->id,
-            'responsableId' => (string) $this->gerenteOrigen->id,
+            'areaId' => (string) $this->sectorOrigen->id,
+            'responsableId' => (string) $this->miembroDestino->id,
         ])->assertHasErrors('responsableId');
 
         $this->assertCount(0, $this->control->actualizaciones()->get());
+    }
+
+    #[Test]
+    public function dentro_de_su_gerencia_se_elige_el_area_y_el_responsable(): void
+    {
+        $miembroSector = User::factory()->colaborador()->create(['area_id' => $this->sectorOrigen->id]);
+
+        $this->proponer($this->colaborador, $this->control, 'control', [
+            'areaId' => (string) $this->sectorOrigen->id,
+            'responsableId' => (string) $miembroSector->id,
+        ])->assertHasNoErrors();
+
+        $propuesta = $this->control->actualizaciones()->propuestasPendientes('campos')->sole();
+        $this->assertEquals(['area_id' => $this->sectorOrigen->id, 'user_id' => $miembroSector->id], $propuesta->data['campos']);
+    }
+
+    #[Test]
+    public function a_otra_gerencia_se_manda_a_la_gerencia_y_no_a_sus_sectores(): void
+    {
+        $sectorDestino = Area::factory()->create(['nombre' => 'Sector Contratos', 'area_id' => $this->destino->id]);
+
+        $this->proponer($this->colaborador, $this->control, 'control', ['areaId' => (string) $sectorDestino->id])
+            ->assertHasErrors(['areaId' => 'in']);
+
+        $this->assertCount(0, $this->control->actualizaciones()->get());
+    }
+
+    #[Test]
+    public function al_pasar_a_otra_gerencia_el_responsable_es_su_gerente(): void
+    {
+        // Con responsable cargado en el organigrama, manda ése aunque haya otro responsable primario.
+        $this->destino->update(['responsable_id' => $this->miembroDestino->id]);
+        $this->assertTrue(CambioArea::gerenteDe($this->destino->fresh())->is($this->miembroDestino));
+
+        // Sin organigrama: el único responsable primario del área; con dos, no se sabe.
+        $this->destino->update(['responsable_id' => null]);
+        $this->assertTrue(CambioArea::gerenteDe($this->destino->fresh())->is($this->gerenteDestino));
+        User::factory()->responsablePrimario()->create(['area_id' => $this->destino->id]);
+        $this->assertNull(CambioArea::gerenteDe($this->destino->fresh()));
     }
 
     #[Test]
@@ -198,7 +242,7 @@ class CambioAreaTest extends TestCase
 
         $control = $this->control->fresh();
         $this->assertSame($this->destino->id, $control->area_id);
-        $this->assertNull($control->user_id);
+        $this->assertSame($this->gerenteDestino->id, $control->user_id);
         $this->assertInstanceOf(Actualizacion::class, $control->actualizaciones()->sole());
     }
 }

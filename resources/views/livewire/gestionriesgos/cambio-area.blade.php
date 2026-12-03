@@ -30,6 +30,11 @@
                 <dt class="text-gray-500">Responsable</dt>
                 <dd class="text-gray-800 truncate">{{ $entidad->user->realname ?? 'Sin asignar' }}</dd>
             </div>
+        @else
+            <div class="flex items-center justify-between gap-3 py-1.5">
+                <dt class="text-gray-500">Registrado por</dt>
+                <dd class="text-gray-800 truncate">{{ $entidad->user->realname ?? '—' }}</dd>
+            </div>
         @endif
     </dl>
 
@@ -64,14 +69,35 @@
                         <label class="{{ $label }}">Área de destino *</label>
                         <select wire:model.live="areaId" class="{{ $input }}">
                             <option value="">— Elegí un área —</option>
-                            @foreach($areas as $area)
-                                <option value="{{ $area->id }}" wire:key="area-{{ $area->id }}">{{ $area->nombre }}</option>
-                            @endforeach
+                            @if($areasPropias->isNotEmpty())
+                                <optgroup label="En esta gerencia ({{ $gerencia?->nombre }})">
+                                    @foreach($areasPropias as $area)
+                                        <option value="{{ $area->id }}" wire:key="area-{{ $area->id }}">{{ $area->nombre }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endif
+                            <optgroup label="A otra gerencia">
+                                @foreach($otrasGerencias as $area)
+                                    <option value="{{ $area->id }}" wire:key="area-{{ $area->id }}">{{ $area->nombre }}</option>
+                                @endforeach
+                            </optgroup>
                         </select>
+                        <p class="text-[11px] text-gray-500 mt-1">A otra gerencia se manda a la gerencia misma: una vez allí, ella define a qué área va.</p>
                         @error('areaId') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                     </div>
 
-                    @if($cambiaResponsable)
+                    @if($cambiaResponsable && $otraGerencia)
+                        <div class="rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 text-sm">
+                            <span class="{{ $label }}">Responsable</span>
+                            @if($gerenteDestino)
+                                <span class="text-gray-800">{{ $gerenteDestino->realname }}</span>
+                                <span class="text-xs text-gray-500">— gerente de la gerencia destino</span>
+                            @else
+                                <span class="text-amber-700">Sin asignar: la gerencia destino no tiene un gerente definido.</span>
+                            @endif
+                            <p class="text-[11px] text-gray-500 mt-1">Una vez aprobado el cambio, la gerencia destino puede asignar otro responsable.</p>
+                        </div>
+                    @elseif($cambiaResponsable)
                         <div>
                             <label class="{{ $label }}">Responsable</label>
                             <select wire:model="responsableId" class="{{ $input }}">

@@ -6,6 +6,7 @@ use App\Livewire\GestionRiesgos\Riesgo\Show\Concerns\PropuestasEnBloque;
 use App\Models\GestionRiesgos\Actualizacion;
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Control;
+use App\Models\GestionRiesgos\Gerencia;
 use App\Models\GestionRiesgos\Objetivo;
 use App\Models\GestionRiesgos\PlanAccion;
 use App\Models\GestionRiesgos\Riesgo;
@@ -19,13 +20,15 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
- * Cambio de área (y con ella de gerencia) de un elemento fuera de borrador (D-064). Es una
- * propuesta de campos más (`area_id` y, salvo en el riesgo, `user_id`) por
+ * Cambio de área (y con ella de gerencia) de un elemento fuera de borrador (D-064, D-066). Es
+ * una propuesta de campos más (`area_id` y, salvo en el riesgo, `user_id`) por
  * Actualizacion::registrarCambioCampos(): la valida el responsable primario del área de
- * origen —la vigente— y la aprueba el comité. El destino puede ser cualquier área, también de
- * otra gerencia; el responsable tiene que poder serlo del área de destino. En el riesgo
- * `user_id` es quien lo registró, así que sólo se cambia el área. En borrador el área se
- * edita con el formulario completo.
+ * origen —la vigente— y la aprueba el comité.
+ * Destino (D-066): cualquier área de la gerencia donde está, o el tope de otra gerencia —no sus
+ * sectores: una vez allí, esa gerencia decide a qué área va—. Al pasar a otra gerencia el
+ * responsable pasa a ser su gerente (gerenteDe()); dentro de la misma se elige entre los que
+ * pueden serlo del área. En el riesgo `user_id` es quien lo registró, así que sólo se cambia el
+ * área. En borrador el área se edita con el formulario completo.
  * Tests: CambioAreaTest.
  */
 class CambioArea extends Component
@@ -104,6 +107,39 @@ class CambioArea extends Component
         }
     }
 
+    /** Ids de las áreas de la gerencia donde está hoy el elemento (vacío si no tiene gerencia). */
+    private function idsGerenciaActual(Model $entidad): array
+    {
+        return $entidad->area?->gerencia()?->obtenerIdsSubarbol() ?? [];
+    }
+
+    /** Destinos posibles: las áreas de su gerencia o el tope de otra gerencia (D-066). */
+    private function areasDestino(Model $entidad): array
+    {
+        return array_values(array_unique([...$this->idsGerenciaActual($entidad), ...Gerencia::pluck('area_id')->all()]));
+    }
+
+    private function vaAOtraGerencia(Model $entidad): bool
+    {
+        return $this->areaId !== '' && ! in_array((int) $this->areaId, $this->idsGerenciaActual($entidad), true);
+    }
+
+    /**
+     * El gerente de una gerencia: el responsable del área en el organigrama o, si no está
+     * cargado, el único responsable primario de esa área. Si no se puede saber, null (queda sin
+     * asignar y lo define la gerencia destino).
+     * Test: al_pasar_a_otra_gerencia_el_responsable_es_su_gerente.
+     */
+    public static function gerenteDe(Area $gerencia): ?User
+    {
+        if ($gerencia->responsable_id) {
+            return User::find($gerencia->responsable_id);
+        }
+        $responsables = User::role(User::ROL_GESTIONRIESGOS_RESPONSABLE_PRIMARIO)->where('area_id', $gerencia->id)->get();
+
+        return $responsables->count() === 1 ? $responsables->first() : null;
+    }
+
     /**
      * Los responsables posibles del área elegida y, si el área no cambia, el actual aunque
      * quede fuera de la regla (como en la edición: abrir y guardar no lo pierde).
@@ -134,6 +170,7 @@ class CambioArea extends Component
      * Tests: un_colaborador_propone_mover_un_control_a_otra_gerencia_y_queda_en_borrador,
      * el_responsable_primario_de_origen_valida_y_el_comite_aprueba_el_cambio_de_area,
      * el_responsable_tiene_que_poder_serlo_del_area_de_destino,
+     * a_otra_gerencia_se_manda_a_la_gerencia_y_no_a_sus_sectores,
      * quien_no_opera_en_el_area_de_origen_no_puede_proponer_el_cambio.
      */
     public function guardar(): void
@@ -142,12 +179,16 @@ class CambioArea extends Component
         $this->authorize('update', $entidad);
         abort_if($entidad->estado?->nombre === 'borrador', 403);
 
+        $otraGerencia = $this->vaAOtraGerencia($entidad);
+
         $this->validate([
-            'areaId' => ['required', Rule::exists('usuarios.areas', 'id')],
-            'responsableId' => ['nullable', Rule::in(array_map('strval', $this->responsablesPermitidos($entidad)))],
+            'areaId' => ['required', Rule::in(array_map('strval', $this->areasDestino($entidad)))],
+            // Hacia otra gerencia el responsable no se elige: pasa a ser su gerente.
+            'responsableId' => $otraGerencia ? [] : ['nullable', Rule::in(array_map('strval', $this->responsablesPermitidos($entidad)))],
             'mensaje' => 'required|string|min:3',
         ], [
             'areaId.required' => 'Elegí el área de destino.',
+            'areaId.in' => 'A otra gerencia se manda a la gerencia misma; después ella define el área.',
             'responsableId.in' => 'El responsable tiene que pertenecer al área elegida, a una de sus sub-áreas o a un área superior de su gerencia.',
             'mensaje.required' => 'Contá brevemente por qué se cambia.',
         ]);
@@ -163,7 +204,9 @@ class CambioArea extends Component
             $campos['area_id'] = (int) $this->areaId;
         }
         if ($this->cambiaResponsable()) {
-            $responsable = $this->responsableId !== '' ? (int) $this->responsableId : null;
+            $responsable = $otraGerencia
+                ? self::gerenteDe(Area::find($this->areaId))?->id
+                : ($this->responsableId !== '' ? (int) $this->responsableId : null);
             if ($responsable !== $entidad->user_id) {
                 $campos['user_id'] = $responsable;
             }
@@ -211,7 +254,12 @@ class CambioArea extends Component
             'modo' => $this->modoCambio(),
             'propuestas' => $propuestas,
             'cambiaResponsable' => $this->cambiaResponsable(),
-            'areas' => $this->abierto ? Area::orderBy('nombre')->get(['id', 'nombre']) : collect(),
+            'areasPropias' => $this->abierto ? Area::whereIn('id', $this->idsGerenciaActual($entidad))->orderBy('nombre')->get(['id', 'nombre']) : collect(),
+            'otrasGerencias' => $this->abierto
+                ? Area::whereIn('id', array_diff($this->areasDestino($entidad), $this->idsGerenciaActual($entidad)))->orderBy('nombre')->get(['id', 'nombre'])
+                : collect(),
+            'otraGerencia' => $this->abierto && $this->vaAOtraGerencia($entidad),
+            'gerenteDestino' => $this->abierto && $this->vaAOtraGerencia($entidad) ? self::gerenteDe(Area::find($this->areaId)) : null,
             'responsables' => $this->abierto
                 ? User::whereIn('id', $this->responsablesPermitidos($entidad))->orderBy('realname')->get(['id', 'realname'])
                 : collect(),

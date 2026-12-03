@@ -2335,3 +2335,28 @@ no se veían los PEIS.
 Tests: `ListadosTest`.
 
 Fuente: sesión 2026-12-03, con el usuario presente.
+
+## D-066 — A otra gerencia se manda a la gerencia; el responsable pasa a ser su gerente (2026-12-03)
+
+**Reemplaza** el «destino: cualquier área» de D-064.
+
+**Decisión.**
+- El destino de un cambio de área es **cualquier área de la gerencia donde está el elemento**, o
+  **el tope de otra gerencia**, no sus sectores. Una vez en la gerencia destino, ella define a qué
+  área va, con un nuevo cambio dentro de su gerencia. La regla vale para todos, también el admin.
+- Al pasar a otra gerencia el responsable no se elige: pasa a ser **el gerente de destino**
+  (`CambioArea::gerenteDe()`). Es el responsable del área en el organigrama (`areas.responsable_id`)
+  o, si no está cargado, el único responsable primario con esa área. Si no se puede determinar,
+  queda sin asignar. Después de aprobado, la gerencia destino puede asignar otro.
+- Dentro de la misma gerencia se elige área y responsable como hasta ahora.
+- En el bloque «Área y gerencia» del riesgo se muestra «Registrado por», porque el riesgo no tiene
+  responsable elegible (D-022).
+
+**Motivo.** El gerente de origen no conoce la estructura de la otra gerencia. Por ejemplo,
+Producción no sabe si algo va a Tesorería: lo manda a Administración y Finanzas, y ahí lo ubican.
+
+Tests: `a_otra_gerencia_se_manda_a_la_gerencia_y_no_a_sus_sectores`,
+`al_pasar_a_otra_gerencia_el_responsable_es_su_gerente`,
+`dentro_de_su_gerencia_se_elige_el_area_y_el_responsable`.
+
+Fuente: sesión 2026-12-03, con el usuario presente.

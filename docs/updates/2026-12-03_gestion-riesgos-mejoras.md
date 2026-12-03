@@ -21,6 +21,8 @@ Cuatro cambios, uno por commit. Decisiones en `docs/modulos/gestionriesgos/DECIS
   `area_id` y responsable hacia cualquier área. Valida el responsable primario de origen y aprueba el
   comité; quien igual lo aplicaría lo cambia en el acto.
 - `diffLegible()` y el modal de actividad muestran área y responsable por nombre.
+- D-066 (ajuste): a otra gerencia se manda a la gerencia (no a sus sectores) y el responsable pasa a
+  ser su gerente; dentro de la gerencia se elige área y responsable.
 
 ## 4. Listados (D-065)
 - Trait `App\Livewire\GestionRiesgos\Concerns\FiltraListado` y componentes Blade
