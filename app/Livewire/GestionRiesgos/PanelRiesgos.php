@@ -233,13 +233,8 @@ class PanelRiesgos extends Component
                 $entidades += $query->count();
             }
 
-            return $entidades + Actualizacion::whereHas('estado', fn ($q) => $q->where('nombre', $estado))
-                ->whereHasMorph('actualizable', $modelos, function ($q) use ($areaIds) {
-                    if ($areaIds !== null) {
-                        $q->whereIn('area_id', $areaIds);
-                    }
-                })
-                ->count();
+            // Las mismas propuestas que lista Pendientes (D-068: a otra gerencia, las del destino).
+            return $entidades + Actualizacion::propuestasEn($estado, $modelos, $areaIds)->count();
         };
 
         // Con doble rol (D-052) suma lo que valida como gerente y lo que aprueba como comité.

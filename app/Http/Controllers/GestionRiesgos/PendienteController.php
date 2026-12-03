@@ -155,20 +155,10 @@ class PendienteController extends Controller
 
     private function buscarActualizaciones(string $estadoNombre, array $morphClases, ?array $areaIds)
     {
-        // Sólo propuestas ('cambio'): los registros de historial (creacion, edicion…)
-        // también nacen en borrador y se sellan a validado junto con su elemento,
-        // pero ya están aplicados y no hay nada que decidir sobre ellos.
-        // Test: los_registros_de_historial_no_aparecen_como_cambios_propuestos_ni_antes_ni_despues_de_validar.
-        $query = Actualizacion::where('data->tipo', 'cambio')
-            ->whereHas('estado', fn ($q) => $q->where('nombre', $estadoNombre))
-            ->whereHasMorph('actualizable', $morphClases, function ($q) use ($areaIds) {
-                if ($areaIds !== null) {
-                    $q->whereIn('area_id', $areaIds);
-                }
-            })
-            ->with(['actualizable.area', 'actualizable.estado', 'user', 'estado']);
-
-        return $query->latest('created_at')->get();
+        // Sólo propuestas; un cambio a otra gerencia le aparece al destino (D-068).
+        // Tests: los_registros_de_historial_no_aparecen_como_cambios_propuestos_ni_antes_ni_despues_de_validar,
+        // el_cambio_a_otra_gerencia_aparece_en_pendientes_del_destino.
+        return Actualizacion::propuestasEn($estadoNombre, $morphClases, $areaIds);
     }
 
     /**

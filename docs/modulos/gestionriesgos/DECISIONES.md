@@ -2390,3 +2390,38 @@ saltaban recién después de elegir el rol, en el modal de atrás.
 Tests: `el_formulario_se_valida_antes_de_preguntar_el_rol`.
 
 Fuente: sesión 2026-12-03, con el usuario presente.
+
+## D-068 — Un cambio a otra gerencia lo valida el destino (2026-12-03)
+
+**Reemplaza** el «la valida el responsable primario del área de origen» de D-064 para los cambios a
+otra gerencia, que D-064 había descartado.
+
+**Decisión.**
+- Una propuesta que lleva un elemento a **otra gerencia** la valida (y la rechaza) quien gestiona el
+  **área de destino**, no el origen. Vale para todos los elementos y todos los roles. Dentro de la
+  misma gerencia nada cambia: valida el origen.
+- Regla única: `Actualizacion::areaQueValida()` (destino si `campos.area_id` es de otra gerencia,
+  si no el área del elemento), que usan `ActualizacionPolicy::validar()`/`rechazar()` y
+  `Actualizacion::propuestasEn()` (Pendientes y el contador del Panel).
+- Por eso un cambio a otra gerencia **nace en borrador** aunque lo proponga el responsable primario
+  de origen: ya no lo aplica en el acto sobre un elemento validado. Lo saltea quien gestiona el
+  destino como responsable primario, y el comité como siempre (validado, o aprobado si lo establece
+  como comité sobre algo aprobado). `estadoInicialParaCambio()` recibe el área de destino.
+- Sobre lo aprobado, después de la validación lo aprueba el comité, como cualquier propuesta.
+
+**Motivo.** Quien recibe el elemento es quien tiene que aceptarlo. Surgió con el Oficial de
+Cumplimiento (D-069): el plan que arma lo tiene que aceptar el dueño del riesgo, no el jefe del oficial.
+El usuario eligió aplicarlo a todo cambio a otra gerencia, no sólo a los del oficial.
+
+**Descartado.** (1) La excepción sólo para las propuestas del oficial: dos reglas para lo mismo.
+(2) Que puedan validar origen o destino: el destino quedaría salteable.
+
+**Efecto en cascada anotado.** El contador de pendientes del Panel pasa a contar sólo propuestas
+(`tipo = cambio`), como ya hacía Pendientes: antes contaba también registros de historial en borrador.
+
+Tests: `el_cambio_a_otra_gerencia_lo_valida_el_destino_y_no_el_origen`,
+`el_responsable_primario_de_origen_ya_no_aplica_el_cambio_a_otra_gerencia`,
+`dentro_de_su_gerencia_valida_el_origen_como_siempre`,
+`el_cambio_a_otra_gerencia_aparece_en_pendientes_del_destino`.
+
+Fuente: sesión 2026-12-03, con el usuario presente.

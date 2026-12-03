@@ -19,7 +19,8 @@ use Tests\TestCase;
 
 /**
  * Cambio de área de un elemento fuera de borrador (D-064, D-066): propuesta de `area_id` (y
- * `user_id`) por el circuito de siempre. Valida el responsable primario del área de origen,
+ * `user_id`) por el circuito de siempre. Valida el responsable primario del área de origen (o el
+ * de destino si va a otra gerencia, D-068),
  * aprueba el comité. Se mueve dentro de su gerencia o al tope de otra, y ahí el responsable
  * pasa a ser el gerente de destino.
  */
@@ -97,7 +98,7 @@ class CambioAreaTest extends TestCase
     }
 
     #[Test]
-    public function el_responsable_primario_de_origen_valida_y_el_comite_aprueba_el_cambio_de_area(): void
+    public function el_cambio_a_otra_gerencia_lo_valida_el_destino_y_no_el_origen(): void
     {
         $this->proponer($this->colaborador, $this->control, 'control', [
             'areaId' => (string) $this->destino->id,
@@ -105,10 +106,12 @@ class CambioAreaTest extends TestCase
         ]);
         $propuesta = $this->control->actualizaciones()->propuestasPendientes('campos')->sole();
 
-        $this->assertFalse($this->gerenteDestino->can('validar', $propuesta));
-        $this->assertTrue($this->gerenteOrigen->can('validar', $propuesta));
+        // D-068 (reemplaza a D-064): lo valida quien lo va a recibir.
+        $this->assertFalse($this->gerenteOrigen->can('validar', $propuesta));
+        $this->assertFalse($this->gerenteOrigen->can('rechazar', $propuesta));
+        $this->assertTrue($this->gerenteDestino->can('validar', $propuesta));
 
-        $propuesta->marcarValidada($this->gerenteOrigen);
+        $propuesta->marcarValidada($this->gerenteDestino);
         $this->assertSame($this->origen->id, $this->control->fresh()->area_id, 'Sobre lo aprobado, validar no la aplica.');
 
         $this->assertTrue($this->comite->can('aprobar', $propuesta->fresh()));
@@ -118,6 +121,47 @@ class CambioAreaTest extends TestCase
         $this->assertSame($this->destino->id, $control->area_id);
         $this->assertSame($this->gerenteDestino->id, $control->user_id);
         $this->assertCount(0, $control->actualizaciones()->propuestasPendientes()->get());
+    }
+
+    #[Test]
+    public function el_responsable_primario_de_origen_ya_no_aplica_el_cambio_a_otra_gerencia(): void
+    {
+        // Sobre un elemento validado, antes el gerente de origen lo aplicaba en el acto.
+        $this->control->update(['estado_id' => Estado::validado()->id]);
+
+        $this->proponer($this->gerenteOrigen, $this->control, 'control', ['areaId' => (string) $this->destino->id])
+            ->assertHasNoErrors();
+
+        $propuesta = $this->control->actualizaciones()->propuestasPendientes('campos')->sole();
+        $this->assertSame('borrador', $propuesta->estado->nombre);
+        $this->assertSame($this->origen->id, $this->control->fresh()->area_id);
+
+        $propuesta->marcarValidada($this->gerenteDestino);
+        $this->assertSame($this->destino->id, $this->control->fresh()->area_id, 'Sobre lo validado, validar la aplica.');
+    }
+
+    #[Test]
+    public function dentro_de_su_gerencia_valida_el_origen_como_siempre(): void
+    {
+        $this->proponer($this->colaborador, $this->control, 'control', ['areaId' => (string) $this->sectorOrigen->id]);
+        $propuesta = $this->control->actualizaciones()->propuestasPendientes('campos')->sole();
+
+        $this->assertTrue($this->gerenteOrigen->can('validar', $propuesta));
+        $this->assertFalse($this->gerenteDestino->can('validar', $propuesta));
+    }
+
+    #[Test]
+    public function el_cambio_a_otra_gerencia_aparece_en_pendientes_del_destino(): void
+    {
+        $this->proponer($this->colaborador, $this->control, 'control', ['areaId' => (string) $this->destino->id]);
+        $propuesta = $this->control->actualizaciones()->propuestasPendientes('campos')->sole();
+        $modelos = [Control::class];
+
+        $this->assertTrue(Actualizacion::propuestasEn('borrador', $modelos, $this->gerenteDestino->idsSubarbolPropio())->contains($propuesta));
+        $this->assertFalse(Actualizacion::propuestasEn('borrador', $modelos, $this->gerenteOrigen->idsSubarbolPropio())->contains($propuesta));
+
+        $this->actingAs($this->gerenteDestino)->get(route('gestionriesgos.pendientes.index'))
+            ->assertOk()->assertSee('Pasa a Legales');
     }
 
     #[Test]

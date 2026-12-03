@@ -288,22 +288,91 @@ class Actualizacion extends Model implements HasMedia
      * subárbol ($areaId) elige: $comoComite lo establece, si no es una propuesta
      * de gerente. Fuera de su subárbol sólo puede actuar como comité. Un
      * $comoComite de quien no tiene el rol se ignora.
+     * Un cambio a otra gerencia ($areaDestino, D-068) lo valida el destino: el gerente lo
+     * saltea sólo si gestiona el área de destino; si no, nace en borrador.
      * Tests: con_doble_rol_propone_sobre_lo_aprobado_de_su_area,
      * con_doble_rol_establece_como_comite_y_queda_con_los_datos_del_comite,
-     * un_gerente_que_manda_como_comite_sigue_proponiendo.
+     * un_gerente_que_manda_como_comite_sigue_proponiendo,
+     * el_responsable_primario_de_origen_ya_no_aplica_el_cambio_a_otra_gerencia.
      */
-    public static function estadoInicialParaCambio(User $usuario, ?string $estadoEntidad, ?int $areaId = null, bool $comoComite = false): int
+    public static function estadoInicialParaCambio(User $usuario, ?string $estadoEntidad, ?int $areaId = null, bool $comoComite = false, ?int $areaDestino = null): int
     {
         if ($estadoEntidad === 'aprobado' && $usuario->esComite()
             && ($comoComite || ! $usuario->actuaComoResponsablePrimarioEn($areaId))) {
             return Estado::aprobado()->id;
         }
 
-        if ($usuario->esResponsablePrimario() || $usuario->esComite()) {
+        if ($usuario->esComite()) {
+            return Estado::validado()->id;
+        }
+
+        if ($usuario->esResponsablePrimario() && ($areaDestino === null || $usuario->puedeGestionarArea($areaDestino))) {
             return Estado::validado()->id;
         }
 
         return Estado::borrador()->id;
+    }
+
+    /**
+     * Si llevar la entidad al área dada la saca de su gerencia (D-066). Sin gerencia vigente
+     * (sin área), cualquier destino cuenta como otra.
+     */
+    public static function esOtraGerencia(Model $entidad, mixed $areaDestino): bool
+    {
+        return $areaDestino !== null
+            && ! in_array((int) $areaDestino, $entidad->area?->gerencia()?->obtenerIdsSubarbol() ?? [], true);
+    }
+
+    /** El área de destino si la propuesta lleva la entidad a otra gerencia; si no, null. */
+    public function areaDestinoOtraGerencia(): ?int
+    {
+        $destino = $this->data['campos']['area_id'] ?? null;
+
+        return ($this->data['tipo'] ?? null) === 'cambio' && $this->actualizable
+            && static::esOtraGerencia($this->actualizable, $destino) ? (int) $destino : null;
+    }
+
+    /**
+     * Área de quien valida la propuesta (D-068): la de la entidad o, si la lleva a otra
+     * gerencia, la de destino, que es quien la va a recibir. La usan ActualizacionPolicy
+     * (validar/rechazar) y propuestasEn() (Pendientes, contador del Panel).
+     * Tests: el_cambio_a_otra_gerencia_lo_valida_el_destino_y_no_el_origen,
+     * el_cambio_a_otra_gerencia_aparece_en_pendientes_del_destino.
+     */
+    public function areaQueValida(): ?int
+    {
+        return $this->areaDestinoOtraGerencia() ?? $this->actualizable?->area_id;
+    }
+
+    /**
+     * Propuestas (tipo cambio) en el estado dado sobre los modelos dados, la más nueva primero.
+     * Con $areaIds, sólo las que valida alguien de esas áreas (areaQueValida()). Lo usan
+     * PendienteController y el contador del Panel, para que digan lo mismo.
+     *
+     * @param  list<class-string>  $morphClases
+     * @param  list<int>|null  $areaIds  null = sin restricción de área
+     */
+    public static function propuestasEn(string $estadoNombre, array $morphClases, ?array $areaIds): \Illuminate\Support\Collection
+    {
+        // Sólo propuestas ('cambio'): los registros de historial (creacion, edicion…) también nacen
+        // en borrador y se sellan a validado junto con su elemento, pero ya están aplicados.
+        $query = static::where('data->tipo', 'cambio')
+            ->whereHas('estado', fn ($q) => $q->where('nombre', $estadoNombre))
+            ->whereHasMorph('actualizable', $morphClases)
+            ->with(['actualizable.area', 'actualizable.estado', 'user', 'estado']);
+
+        if ($areaIds !== null) {
+            // Prefiltro en SQL (área vigente o de destino) y la regla exacta en PHP.
+            $query->where(fn ($q) => $q
+                ->whereHasMorph('actualizable', $morphClases, fn ($e) => $e->whereIn('area_id', $areaIds))
+                ->orWhereIn('data->campos->area_id', $areaIds));
+        }
+
+        $propuestas = $query->latest('created_at')->get();
+
+        return $areaIds === null
+            ? $propuestas
+            : $propuestas->filter(fn (self $p) => in_array($p->areaQueValida(), $areaIds))->values();
     }
 
     /**
@@ -357,7 +426,8 @@ class Actualizacion extends Model implements HasMedia
     public static function registrarCambioCampos(Model $entidad, User $usuario, string $mensaje, array $campos, ?array $comoComite = null): self
     {
         $estadoEntidad = $entidad->estado?->nombre;
-        $estadoId = static::estadoInicialParaCambio($usuario, $estadoEntidad, static::areaDe($entidad), $comoComite !== null);
+        $areaDestino = static::esOtraGerencia($entidad, $campos['area_id'] ?? null) ? (int) $campos['area_id'] : null;
+        $estadoId = static::estadoInicialParaCambio($usuario, $estadoEntidad, static::areaDe($entidad), $comoComite !== null, $areaDestino);
         $columnasComite = static::columnasComiteSiAplica($estadoId, $comoComite);
 
         $diff = [];

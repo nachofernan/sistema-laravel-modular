@@ -23,7 +23,7 @@ use Livewire\Component;
  * Cambio de área (y con ella de gerencia) de un elemento fuera de borrador (D-064, D-066). Es
  * una propuesta de campos más (`area_id` y, salvo en el riesgo, `user_id`) por
  * Actualizacion::registrarCambioCampos(): la valida el responsable primario del área de
- * origen —la vigente— y la aprueba el comité.
+ * origen —la vigente— o, si va a otra gerencia, el de destino (D-068), y la aprueba el comité.
  * Destino (D-066): cualquier área de la gerencia donde está, o el tope de otra gerencia —no sus
  * sectores: una vez allí, esa gerencia decide a qué área va—. Al pasar a otra gerencia el
  * responsable pasa a ser su gerente (gerenteDe()); dentro de la misma se elige entre los que
@@ -121,7 +121,19 @@ class CambioArea extends Component
 
     private function vaAOtraGerencia(Model $entidad): bool
     {
-        return $this->areaId !== '' && ! in_array((int) $this->areaId, $this->idsGerenciaActual($entidad), true);
+        return $this->areaId !== '' && Actualizacion::esOtraGerencia($entidad, $this->areaId);
+    }
+
+    /**
+     * Pisa el de EligeRol: un cambio a otra gerencia lo valida el destino (D-068), así que el
+     * modo («directo» o «propuesta») depende también del área elegida.
+     */
+    private function estadoParaActualizacion(): int
+    {
+        $entidad = $this->entidad();
+        $destino = $this->vaAOtraGerencia($entidad) ? (int) $this->areaId : null;
+
+        return Actualizacion::estadoInicialParaCambio(Auth::user(), $this->estadoModelo, $this->areaModelo, $this->comoComite, $destino);
     }
 
     /**

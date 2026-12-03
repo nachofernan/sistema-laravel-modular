@@ -27,11 +27,16 @@ class ActualizacionPolicy
         Tarea::class => 'GestionRiesgos/Tareas',
     ];
 
-    /** Quien valida la entidad relacionada, que gestione su área, y sólo si sigue en borrador. */
+    /**
+     * Quien valida la entidad relacionada, que gestione su área —o la de destino si la
+     * propuesta la lleva a otra gerencia (Actualizacion::areaQueValida(), D-068)—, y sólo
+     * si sigue en borrador.
+     * Test: el_cambio_a_otra_gerencia_lo_valida_el_destino_y_no_el_origen.
+     */
     public function validar(User $user, Actualizacion $actualizacion): bool
     {
         return $this->puede($user, $actualizacion->actualizable, 'Validar')
-            && $user->puedeGestionarArea($actualizacion->actualizable?->area_id)
+            && $user->puedeGestionarArea($actualizacion->areaQueValida())
             && $actualizacion->estado?->nombre === 'borrador';
     }
 
