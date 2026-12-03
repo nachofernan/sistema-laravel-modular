@@ -222,6 +222,10 @@ filtra el Responsable con Alpine al cambiar el Área. Tests: `AltaAreaResponsabl
 
 ### `PendienteController` (Pendientes, D-059)
 
+El armado vive en `App\Services\GestionRiesgos\PendientesService` (`paraUsuario()`), que comparte con
+el orden del día de las reuniones de comité (`ordenDelDia()`, D-070); el controlador sólo autoriza y
+pinta.
+
 - **`index`**: lo que el usuario tiene que validar (gerente, su subárbol) o aprobar (comité, todas las
   áreas). `detalles()` arma un payload por fila con los permisos resueltos contra las Policies y su
   `naturaleza`: `alta` (elemento en borrador/validado), `cambio` (propuesta sobre algo aprobado) o
@@ -233,6 +237,19 @@ filtra el Responsable con Alpine al cambiar el Área. Tests: `AltaAreaResponsabl
   revisión inicial»), sincronizados en la query string. Los botones disparan los mismos flujos de
   siempre (`ValidacionCascadaModal`, `AccionActualizacionModal`, rechazar con motivo).
 - **`pdf`**: el mismo agrupamiento, sin acciones.
+
+### `ReunionComiteController` (Reuniones de comité, D-061, D-070)
+
+- **`index`**: la próxima reunión destacada con el conteo de su orden del día y, abajo, las demás con
+  lo resuelto en cada una (altas / cambios / bajas).
+- **`show`**: lo resuelto (`ReunionComite::resueltoPorNaturaleza()`, filas de `filaResuelta()`) y, si
+  es la próxima (`ReunionComite::proxima()`), el orden del día (`PendientesService::ordenDelDia()`, la
+  cola de aprobar sin flags de acción). Vista `reunion-comite/show` + `partials/fila`; la vista rápida
+  del orden del día reutiliza el modal de Pendientes.
+- **`ordenDelDia`**: PDF del orden del día, sólo para la próxima (si no, 404).
+- La fecha puede ser futura. `ReunionComite::opciones()` y `Actualizacion::reglasComite()` sólo
+  aceptan reuniones de hoy o pasadas. Ver: `GestionRiesgos/Riesgos/Ver`; ABM:
+  `GestionRiesgos/Comites/Gestionar`.
 
 ---
 

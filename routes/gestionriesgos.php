@@ -133,8 +133,11 @@ Route::prefix('gestionriesgos')->name('gestionriesgos.')->middleware(['role:Gest
         ->name('actualizaciones.adjuntos.download');
 
     // -------------------------------------------------------------------
-    // Reuniones del comité (D-061): ABM y ficha con lo resuelto en cada una
+    // Reuniones del comité (D-061): ABM y ficha con lo resuelto en cada una;
+    // la próxima arma su orden del día desde Pendientes (D-070)
     // -------------------------------------------------------------------
+    Route::get('reuniones-comite/{reunion}/orden-del-dia', [ReunionComiteController::class, 'ordenDelDia'])
+        ->name('reuniones-comite.orden-del-dia');
     Route::resource('reuniones-comite', ReunionComiteController::class)
         ->parameters(['reuniones-comite' => 'reunion']);
 

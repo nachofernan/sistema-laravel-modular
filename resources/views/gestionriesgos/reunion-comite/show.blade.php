@@ -1,27 +1,85 @@
 @extends('layouts.gestionriesgos')
 @section('title', 'Reunión de comité N° '.$reunion->numero)
 
+{{--
+    Ficha de una reunión de comité, hermana de Pendientes (D-070). Dos vistas:
+    - Resuelto: lo que se aprobó/estableció en la reunión, en altas / cambios / bajas.
+    - Orden del día (sólo la próxima reunión): la cola «Me toca aprobar» de Pendientes, en solo
+      lectura. Las acciones se hacen desde Pendientes.
+    Todo se pinta en Blade; Alpine sólo elige vista, pestaña y tipo (en la query string).
+--}}
 @php
-    // Tipo de elemento (actualizable_type) => [título del grupo, ruta de su ficha].
-    $tipos = [
-        App\Models\GestionRiesgos\Objetivo::class => ['Objetivos', 'gestionriesgos.objetivos.show'],
-        App\Models\GestionRiesgos\Riesgo::class => ['Riesgos', 'gestionriesgos.riesgos.show'],
-        App\Models\GestionRiesgos\Control::class => ['Controles', 'gestionriesgos.controles.show'],
-        App\Models\GestionRiesgos\PlanAccion::class => ['Planes de acción', 'gestionriesgos.planes.show'],
-        App\Models\GestionRiesgos\Tarea::class => ['Tareas', 'gestionriesgos.tareas.show'],
+    $naturalezas = [
+        'alta' => ['label' => 'Altas', 'ayuda' => 'Elementos nuevos aprobados'],
+        'cambio' => ['label' => 'Cambios', 'ayuda' => 'Propuestas sobre algo aprobado'],
+        'baja' => ['label' => 'Bajas', 'ayuda' => 'Elementos eliminados'],
     ];
+
+    $secciones = ['resuelto' => $resuelto];
+    if ($ordenDelDia) {
+        $secciones = ['orden' => array_map(
+            fn ($claves) => array_map(fn ($clave) => $ordenDelDia['detalles'][$clave], $claves),
+            $ordenDelDia['colas'],
+        )] + $secciones;
+    }
+    $conteos = array_map(fn ($porNaturaleza) => array_map('count', $porNaturaleza), $secciones);
+    $totales = array_map('array_sum', $conteos);
+
+    $tiposPresentes = collect($secciones)->flatMap(fn ($s) => collect($s)->flatten(1)->pluck('tipo'))->filter()->unique();
+    $tiposPresentes = collect($tipos)->only($tiposPresentes->all());
+
+    $situacion = $reunion->situacion;
+    $badge = [
+        'realizada' => ['Realizada', 'bg-gray-100 text-gray-600'],
+        'hoy' => ['Es hoy', 'bg-emerald-100 text-emerald-700'],
+        'proxima' => ['Próxima', 'bg-violet-100 text-violet-700'],
+        'programada' => ['Programada', 'bg-sky-100 text-sky-700'],
+    ][$situacion];
+    $cuando = match ($situacion) {
+        'hoy' => 'Se hace hoy',
+        'realizada' => 'Fue '.$reunion->fecha->locale('es')->diffForHumans(),
+        default => ($dias = (int) today()->diffInDays($reunion->fecha)) === 1 ? 'Falta 1 día' : "Faltan {$dias} días",
+    };
 @endphp
 
 @section('gestionriesgos')
-<div class="space-y-6">
+<div class="space-y-6"
+     x-data="{
+        conteos: @js($conteos),
+        vista: null, tab: null, tipo: '',
+        init() {
+            const p = new URLSearchParams(location.search);
+            const vistas = Object.keys(this.conteos);
+            this.vista = vistas.includes(p.get('vista')) ? p.get('vista') : vistas[0];
+            this.tipo = p.get('tipo') ?? '';
+            this.tab = ['alta', 'cambio', 'baja'].includes(p.get('tab')) ? p.get('tab') : this.primeraPestana();
+            ['vista', 'tab', 'tipo'].forEach(k => this.$watch(k, () => this.sincronizar()));
+        },
+        primeraPestana() {
+            return ['alta', 'cambio', 'baja'].find(n => this.conteos[this.vista][n] > 0) ?? 'alta';
+        },
+        elegirVista(v) { this.vista = v; this.tab = this.primeraPestana(); },
+        sincronizar() {
+            const p = new URLSearchParams();
+            p.set('vista', this.vista);
+            p.set('tab', this.tab);
+            if (this.tipo) p.set('tipo', this.tipo);
+            history.replaceState(null, '', location.pathname + '?' + p.toString());
+        },
+     }">
 
     <x-page-header title="Reunión de comité N° {{ $reunion->numero }}">
-        <x-slot:subtitle><span class="text-sm text-gray-500">{{ $reunion->fecha->format('d/m/Y') }}</span></x-slot:subtitle>
         <x-slot:actions>
             <a href="{{ route('gestionriesgos.reuniones-comite.index') }}"
-               class="px-3 py-1.5 bg-gray-500 hover:bg-gray-600 text-white text-sm rounded-md transition-colors">
+               class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm rounded-md transition-colors">
                 Volver al listado
             </a>
+            @if($ordenDelDia)
+                <a href="{{ route('gestionriesgos.reuniones-comite.orden-del-dia', $reunion) }}"
+                   class="px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-sm rounded-md transition-colors">
+                    Descargar orden del día
+                </a>
+            @endif
             @can('update', $reunion)
                 <a href="{{ route('gestionriesgos.reuniones-comite.edit', $reunion) }}"
                    class="px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-md transition-colors">
@@ -40,40 +98,131 @@
         </x-slot:actions>
     </x-page-header>
 
-    <div class="w-full max-w-7xl mx-auto space-y-6">
-        @foreach($tipos as $clase => [$titulo, $ruta])
-            @continue(! $porTipo->has($clase))
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                <div class="px-4 py-3 border-b border-gray-100 bg-gray-50">
-                    <h3 class="text-sm font-bold text-gray-700">{{ $titulo }} <span class="font-normal text-gray-500">({{ $porTipo[$clase]->count() }})</span></h3>
-                </div>
-                <ul class="divide-y divide-gray-100">
-                    @foreach($porTipo[$clase] as $actualizacion)
-                        <li class="px-4 py-3 text-sm">
-                            <div class="flex flex-wrap items-baseline justify-between gap-2">
-                                @if($actualizacion->actualizable)
-                                    <a href="{{ route($ruta, $actualizacion->actualizable) }}" class="font-medium text-indigo-600 hover:underline">
-                                        {{ $actualizacion->actualizable->nombre }}
-                                    </a>
-                                @else
-                                    <span class="font-medium text-gray-400">Elemento eliminado</span>
-                                @endif
-                                <span class="text-xs text-gray-500">
-                                    {{ $actualizacion->user?->realname }} · {{ $actualizacion->created_at->format('d/m/Y H:i') }}
-                                </span>
-                            </div>
-                            <p class="mt-1 text-gray-600">{{ $actualizacion->mensaje }}</p>
-                        </li>
-                    @endforeach
-                </ul>
+    {{-- Cabecera: fecha grande + situación + resumen --}}
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="flex flex-col md:flex-row">
+            <div class="md:w-44 shrink-0 bg-gradient-to-br from-violet-600 to-indigo-600 text-white px-6 py-5 flex md:flex-col items-center md:justify-center gap-3 md:gap-0">
+                <span class="text-xs font-bold uppercase tracking-widest opacity-80">{{ $reunion->fecha->locale('es')->translatedFormat('l') }}</span>
+                <span class="text-5xl font-extrabold leading-none md:my-1">{{ $reunion->fecha->format('d') }}</span>
+                <span class="text-sm font-semibold opacity-90">{{ $reunion->fecha->locale('es')->translatedFormat('F Y') }}</span>
             </div>
-        @endforeach
 
-        @if($porTipo->isEmpty())
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 px-4 py-8 text-center text-sm text-gray-500">
-                Todavía no hay aprobaciones ni cambios asociados a esta reunión.
+            <div class="flex-1 px-6 py-5 space-y-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-full text-xs font-bold {{ $badge[1] }}">{{ $badge[0] }}</span>
+                    <span class="text-sm text-gray-500">{{ $cuando }}</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    @foreach(['alta' => 'emerald', 'cambio' => 'indigo', 'baja' => 'rose'] as $naturaleza => $color)
+                        <div class="rounded-xl border px-4 py-3
+                                    {{ ['emerald' => 'border-emerald-100 bg-emerald-50/50', 'indigo' => 'border-indigo-100 bg-indigo-50/50', 'rose' => 'border-rose-100 bg-rose-50/50'][$color] }}">
+                            <p class="text-xs font-bold uppercase tracking-wider
+                                      {{ ['emerald' => 'text-emerald-700', 'indigo' => 'text-indigo-700', 'rose' => 'text-rose-700'][$color] }}">
+                                {{ $naturalezas[$naturaleza]['label'] }}
+                            </p>
+                            <p class="mt-1 flex items-baseline gap-2">
+                                <span class="text-2xl font-extrabold text-gray-900">{{ $conteos['resuelto'][$naturaleza] }}</span>
+                                <span class="text-xs text-gray-500">resueltas</span>
+                                @if($ordenDelDia)
+                                    <span class="ml-auto text-xs font-semibold text-violet-700">{{ $conteos['orden'][$naturaleza] }} por tratar</span>
+                                @endif
+                            </p>
+                        </div>
+                    @endforeach
+                </div>
             </div>
-        @endif
+        </div>
     </div>
+
+    @if($situacion === 'programada')
+        <div class="rounded-xl border border-dashed border-sky-200 bg-sky-50/50 px-5 py-4 text-sm text-sky-800">
+            Está programada después de la próxima reunión. Su orden del día se arma cuando le toque ser la próxima.
+        </div>
+    @endif
+
+    {{-- Vista: orden del día / resuelto (sólo la próxima tiene las dos) --}}
+    @if($ordenDelDia)
+        <div class="inline-flex rounded-xl bg-gray-100 p-1">
+            @foreach(['orden' => 'Orden del día', 'resuelto' => 'Resuelto en la reunión'] as $vista => $label)
+                <button type="button" x-on:click="elegirVista('{{ $vista }}')"
+                        class="px-4 py-2 rounded-lg text-sm font-bold transition-colors"
+                        :class="vista === '{{ $vista }}' ? 'bg-white shadow-sm {{ $vista === 'orden' ? 'text-violet-700' : 'text-gray-800' }}' : 'text-gray-500 hover:text-gray-700'">
+                    {{ $label }}
+                    <span class="ml-1 text-xs font-semibold opacity-70">{{ $totales[$vista] }}</span>
+                </button>
+            @endforeach
+        </div>
+    @endif
+
+    @foreach($secciones as $vista => $porNaturaleza)
+        <div x-show="vista === '{{ $vista }}'" x-cloak class="space-y-2">
+            @if($vista === 'orden')
+                <p class="text-sm text-gray-500 max-w-3xl">
+                    Lo que hoy espera al comité en <span class="font-semibold text-gray-700">Pendientes</span>: se arma solo
+                    y cambia a medida que se valida o se aprueba. Para decidir, entrá a Pendientes.
+                </p>
+            @endif
+
+            <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                {{-- Pestañas por naturaleza --}}
+                <div class="flex items-end gap-1 px-4 pt-3 border-b border-gray-100">
+                    @foreach($naturalezas as $naturaleza => $cfg)
+                        <button type="button" x-on:click="tab = '{{ $naturaleza }}'" title="{{ $cfg['ayuda'] }}"
+                                class="px-4 py-2 -mb-px border-b-2 text-sm font-bold transition-colors"
+                                :class="tab === '{{ $naturaleza }}'
+                                    ? '{{ $naturaleza === 'baja' ? 'border-rose-500 text-rose-700' : 'border-indigo-500 text-indigo-700' }}'
+                                    : 'border-transparent text-gray-400 hover:text-gray-600'">
+                            {{ $cfg['label'] }}
+                            <span class="ml-1 px-1.5 py-0.5 rounded-full text-[11px]
+                                         {{ $conteos[$vista][$naturaleza] === 0 ? 'bg-gray-50 text-gray-300' : ($naturaleza === 'baja' ? 'bg-rose-50 text-rose-700' : 'bg-indigo-50 text-indigo-700') }}">
+                                {{ $conteos[$vista][$naturaleza] }}
+                            </span>
+                        </button>
+                    @endforeach
+                </div>
+
+                {{-- Filtro por tipo de elemento --}}
+                @if($tiposPresentes->count() > 1)
+                    <div class="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center gap-2">
+                        <button type="button" x-on:click="tipo = ''"
+                                class="px-2.5 py-1 rounded-full text-xs font-semibold transition-colors"
+                                :class="tipo === '' ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'">Todos</button>
+                        @foreach($tiposPresentes as $clave => $cfg)
+                            <button type="button" x-on:click="tipo = '{{ $clave }}'"
+                                    class="px-2.5 py-1 rounded-full text-xs font-semibold transition-colors"
+                                    :class="tipo === '{{ $clave }}' ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'">{{ $cfg['label'] }}</button>
+                        @endforeach
+                    </div>
+                @endif
+
+                @foreach($porNaturaleza as $naturaleza => $filas)
+                    <div x-show="tab === '{{ $naturaleza }}'" x-cloak>
+                        @if(count($filas))
+                            <ul class="divide-y divide-gray-100">
+                                @foreach($filas as $fila)
+                                    @include('gestionriesgos.reunion-comite.partials.fila', ['fila' => $fila, 'origen' => $vista, 'naturaleza' => $naturaleza])
+                                @endforeach
+                            </ul>
+                        @else
+                            <div class="px-6 py-10 text-center text-sm text-gray-400 italic">
+                                @if($vista === 'orden')
+                                    No hay {{ mb_strtolower($naturalezas[$naturaleza]['label']) }} esperando al comité.
+                                @elseif($situacion === 'realizada')
+                                    No se registraron {{ mb_strtolower($naturalezas[$naturaleza]['label']) }} en esta reunión.
+                                @else
+                                    Todavía no se registraron {{ mb_strtolower($naturalezas[$naturaleza]['label']) }} en esta reunión.
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endforeach
 </div>
+
+@if($ordenDelDia)
+    @include('gestionriesgos.pendiente.partials.modal-detalle')
+@endif
 @endsection

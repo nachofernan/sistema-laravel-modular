@@ -139,6 +139,15 @@ Leyenda: ✅ hecho · 🔲 pendiente · ⏸ postergado/a futuro · ❌ descartad
 
 ---
 
+## Gestión de Riesgos
+
+| Estado | Tarea |
+|--------|-------|
+| ✅ | Reuniones de comité: programables a futuro, orden del día desde Pendientes, resumen en altas / cambios / bajas, visibles para todo el módulo (D-070, 2026-12-03) |
+| 🔲 | Asociar los rechazos del comité a la reunión, para que el resumen de una reunión los muestre (descartado por ahora en D-070) |
+
+---
+
 ## A eliminar (módulos deprecados)
 
 | Estado | Tarea |

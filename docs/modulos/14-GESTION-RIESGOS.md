@@ -75,9 +75,11 @@ calidad en que actúa alguien con dos roles (D-052) sigue saliendo de los roles 
   Corrupción) validados o aprobados, propone planes y cambios en sus planes. No valida ni aprueba.
 - **Cambio a otra gerencia** (D-068): lo valida quien gestiona el área de destino
   (`Actualizacion::areaQueValida()`).
-- **Reuniones de comité** (D-061): ABM y ficha (`gestionriesgos.reuniones-comite.*`) sólo con
-  `GestionRiesgos/Comites/Gestionar` (coordinación del comité y admin). Las aprobaciones se asocian a
-  una reunión por `actualizaciones.reunion_comite_id`. El rol se llamó `GestionRiesgos/Comite` hasta
+- **Reuniones de comité** (D-061, D-070): ABM (`gestionriesgos.reuniones-comite.*`) sólo con
+  `GestionRiesgos/Comites/Gestionar` (coordinación del comité y admin); listado y ficha los ve todo el
+  módulo. Las aprobaciones se asocian a una reunión por `actualizaciones.reunion_comite_id`. Se pueden
+  programar a futuro: la próxima muestra el orden del día armado desde Pendientes (`PendientesService`)
+  y sólo las de hoy o pasadas se eligen al aprobar. El rol se llamó `GestionRiesgos/Comite` hasta
   2026-12-02.
 - **Superadmin**: el `Gate::before` de plataforma no aplica a modelos de Gestión de Riesgos; decide la
   policy (para no saltear el ciclo de estados) y el superadmin cuenta como `GestionRiesgos/Admin`.

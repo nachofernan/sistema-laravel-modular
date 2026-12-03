@@ -195,6 +195,26 @@ al estado. Si se aprobó sin cargarlos, o se cargaron mal, el comité puede **ca
 corregirlos después** desde la ficha del elemento o desde el detalle de esa aprobación en la
 Actividad. La corrección queda como una entrada nueva: la original no se modifica.
 
+Al aprobar, el comité se elige de las **reuniones de comité** ya cargadas. Solo aparecen las de hoy
+o anteriores: una reunión programada a futuro todavía no resolvió nada.
+
+### Reuniones de comité
+
+Menú **Gestión de Riesgos › Reuniones de comité**. La ve cualquier usuario del módulo; cargarlas,
+editarlas o borrarlas es de la coordinación del comité.
+
+- **La próxima reunión** aparece destacada arriba, con cuántos temas tiene para tratar. Se puede
+  cargar con fecha futura para programarla.
+- **Su ficha** tiene dos vistas:
+  - **Orden del día**: lo que hoy espera al comité en Pendientes (lo validado y las propuestas
+    validadas), separado en **Altas**, **Cambios** y **Bajas**. Se arma solo y cambia a medida que
+    se valida o se aprueba. Se puede **descargar en PDF** para llevarlo a la reunión. Para decidir,
+    se entra a Pendientes.
+  - **Resuelto en la reunión**: lo que se aprobó o estableció con esa reunión elegida, también en
+    Altas, Cambios y Bajas.
+- **Las reuniones pasadas** muestran solo lo resuelto. Los rechazos todavía no quedan asociados a
+  una reunión.
+
 ---
 
 ## 4. Cómo se calcula el valor de un riesgo
@@ -904,8 +924,9 @@ Visible solo para **gerentes** y **comité**. Es tu bandeja de trabajo.
   propuestas en ese estado.
 
 Podés **validar**, **aprobar** o **rechazar** cada ítem desde ahí, sin entrar al detalle. Al
-aprobar podés cargar el N° y la fecha del comité. Todo rechazo pide motivo. El botón de PDF
-exporta el listado para llevarlo a una reunión.
+aprobar podés elegir la reunión de comité. Todo rechazo pide motivo. El botón de PDF
+exporta el listado para llevarlo a una reunión. Lo que espera al comité también se ve, para todos,
+como orden del día de la próxima reunión de comité (ver «Reuniones de comité»).
 
 ---
 

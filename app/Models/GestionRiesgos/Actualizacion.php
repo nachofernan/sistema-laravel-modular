@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -141,6 +142,12 @@ class Actualizacion extends Model implements HasMedia
         return $this->belongsTo(ReunionComite::class);
     }
 
+    /** Aprobación cuyo comité completa o corrige este registro de comité (D-039). */
+    public function aprobacionOriginal(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'comite_de_id');
+    }
+
     /** Entradas que completan o corrigen el comité de esta aprobación (D-039). */
     public function registrosComite(): HasMany
     {
@@ -149,13 +156,22 @@ class Actualizacion extends Model implements HasMedia
 
     /**
      * Reglas del comité que acompaña una aprobación (D-039, D-061): la reunión, elegida
-     * de las ya cargadas, es opcional. Las usan los controladores y componentes que aprueban.
-     * Test: una_reunion_inexistente_se_rechaza_al_aprobar.
+     * de las ya cargadas, es opcional salvo al cargar el comité de una aprobación hecha
+     * ($obligatoria). Sólo vale una reunión de hoy o pasada: una programada a futuro es
+     * el orden del día, todavía no resolvió nada (D-070). Las usan los controladores y
+     * componentes que aprueban.
+     * Tests: una_reunion_inexistente_se_rechaza_al_aprobar,
+     * una_reunion_futura_no_aparece_en_el_select_ni_se_acepta_al_aprobar.
      */
-    public static function reglasComite(string $prefijo = 'comite'): array
+    public static function reglasComite(string $prefijo = 'comite', bool $obligatoria = false): array
     {
         return [
-            "{$prefijo}.reunion_id" => 'nullable|integer|exists:gestionriesgos.reuniones_comite,id',
+            "{$prefijo}.reunion_id" => [
+                $obligatoria ? 'required' : 'nullable',
+                'integer',
+                Rule::exists('gestionriesgos.reuniones_comite', 'id')
+                    ->where(fn ($q) => $q->whereDate('fecha', '<=', today())),
+            ],
         ];
     }
 
@@ -164,7 +180,7 @@ class Actualizacion extends Model implements HasMedia
         return [
             "{$prefijo}.reunion_id.required" => 'Elegí la reunión de comité.',
             "{$prefijo}.reunion_id.integer" => 'La reunión de comité elegida no existe.',
-            "{$prefijo}.reunion_id.exists" => 'La reunión de comité elegida no existe.',
+            "{$prefijo}.reunion_id.exists" => 'La reunión de comité elegida no existe o todavía no se hizo.',
         ];
     }
 

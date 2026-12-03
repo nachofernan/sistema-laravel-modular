@@ -11,6 +11,11 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-03
 
+### Gestión de Riesgos — reuniones de comité con orden del día
+Las reuniones se pueden programar a futuro: la próxima muestra como orden del día lo que espera al comité en Pendientes
+(Altas / Cambios / Bajas, PDF descargable) y la ficha de cada reunión separa lo resuelto igual. Las ve todo el módulo; al aprobar
+solo se eligen reuniones de hoy o pasadas. D-070, `docs/updates/2026-12-03_reuniones-comite-orden-del-dia.md`.
+
 ### Gestión de Riesgos — Oficial de Cumplimiento y cambio de gerencia validado por el destino
 Rol nuevo `GestionRiesgos/OficialDeCumplimiento` (asesores de integridad: Munafó, Cufré): ve todas las áreas, crea planes y tareas en su
 área y en riesgos de corrupción propone planes y cambios en sus planes, sin validar ni aprobar. Un cambio de área a otra gerencia ahora lo

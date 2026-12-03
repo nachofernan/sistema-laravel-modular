@@ -1,11 +1,34 @@
 @extends('layouts.gestionriesgos')
 @section('title', 'Reuniones de comité')
 
+{{--
+    Listado de reuniones (D-070): arriba la próxima con su orden del día (lo que espera al comité
+    en Pendientes); abajo las demás, con lo resuelto en cada una en altas / cambios / bajas.
+--}}
+@php
+    $chips = [
+        'alta' => ['Altas', 'bg-emerald-50 text-emerald-700'],
+        'cambio' => ['Cambios', 'bg-indigo-50 text-indigo-700'],
+        'baja' => ['Bajas', 'bg-rose-50 text-rose-700'],
+    ];
+    $badges = [
+        'realizada' => ['Realizada', 'bg-gray-100 text-gray-500'],
+        'hoy' => ['Es hoy', 'bg-emerald-100 text-emerald-700'],
+        'proxima' => ['Próxima', 'bg-violet-100 text-violet-700'],
+        'programada' => ['Programada', 'bg-sky-100 text-sky-700'],
+    ];
+@endphp
+
 @section('gestionriesgos')
 <div class="space-y-6">
 
     <x-page-header title="Reuniones de comité">
-        <x-slot:subtitle><span class="text-sm text-gray-500">{{ $reuniones->total() }} reunión(es) registrada(s)</span></x-slot:subtitle>
+        <x-slot:subtitle>
+            <p class="text-sm text-gray-500 max-w-3xl">
+                Lo que el comité resolvió en cada reunión y lo que va a tratar en la próxima. El orden del
+                día se arma solo con lo que espera al comité en Pendientes.
+            </p>
+        </x-slot:subtitle>
         <x-slot:actions>
             @can('create', App\Models\GestionRiesgos\ReunionComite::class)
                 <a href="{{ route('gestionriesgos.reuniones-comite.create') }}"
@@ -16,33 +39,113 @@
         </x-slot:actions>
     </x-page-header>
 
+    {{-- Próxima reunión --}}
+    @if($proxima)
+        @php $totalOrden = array_sum($ordenDelDia); @endphp
+        <a href="{{ route('gestionriesgos.reuniones-comite.show', $proxima) }}"
+           class="block group rounded-2xl overflow-hidden shadow-sm border border-violet-200 hover:shadow-md transition-shadow">
+            <div class="flex flex-col sm:flex-row">
+                <div class="sm:w-40 shrink-0 bg-gradient-to-br from-violet-600 to-indigo-600 text-white px-6 py-5 flex sm:flex-col items-center sm:justify-center gap-3 sm:gap-0">
+                    <span class="text-xs font-bold uppercase tracking-widest opacity-80">{{ $proxima->fecha->locale('es')->translatedFormat('D') }}</span>
+                    <span class="text-5xl font-extrabold leading-none sm:my-1">{{ $proxima->fecha->format('d') }}</span>
+                    <span class="text-sm font-semibold opacity-90">{{ $proxima->fecha->locale('es')->translatedFormat('M Y') }}</span>
+                </div>
+                <div class="flex-1 bg-white px-6 py-5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold {{ $badges[$proxima->situacion][1] }}">{{ $badges[$proxima->situacion][0] }}</span>
+                        <span class="text-sm text-gray-500">
+                            @if($proxima->fecha->isToday())
+                                Se hace hoy
+                            @else
+                                @php $dias = (int) today()->diffInDays($proxima->fecha); @endphp
+                                {{ $dias === 1 ? 'Falta 1 día' : "Faltan {$dias} días" }}
+                            @endif
+                        </span>
+                    </div>
+                    <h3 class="mt-2 text-lg font-extrabold text-gray-900 group-hover:text-violet-700 transition-colors">
+                        Reunión N° {{ $proxima->numero }}
+                    </h3>
+                    <p class="text-sm text-gray-500">
+                        @if($totalOrden > 0)
+                            {{ $totalOrden }} {{ $totalOrden === 1 ? 'tema' : 'temas' }} en el orden del día
+                        @else
+                            Nada espera al comité por ahora
+                        @endif
+                    </p>
+                    @if($totalOrden > 0)
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            @foreach($chips as $naturaleza => [$label, $clase])
+                                @if($ordenDelDia[$naturaleza] > 0)
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $clase }}">{{ $ordenDelDia[$naturaleza] }} {{ mb_strtolower($label) }}</span>
+                                @endif
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+                <div class="hidden sm:flex items-center pr-6 bg-white text-violet-400 group-hover:text-violet-600 transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </div>
+            </div>
+        </a>
+    @else
+        <div class="rounded-2xl border-2 border-dashed border-gray-200 px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <p class="text-sm font-bold text-gray-700">No hay una próxima reunión programada</p>
+                <p class="text-sm text-gray-500">Al programarla, su ficha muestra el orden del día armado desde Pendientes.</p>
+            </div>
+            @can('create', App\Models\GestionRiesgos\ReunionComite::class)
+                <a href="{{ route('gestionriesgos.reuniones-comite.create') }}"
+                   class="shrink-0 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold rounded-lg transition-colors">
+                    Programar próxima reunión
+                </a>
+            @endcan
+        </div>
+    @endif
+
+    {{-- Resto de las reuniones --}}
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <table class="min-w-full divide-y divide-gray-200 text-sm">
-            <thead class="bg-gray-50">
-                <tr>
-                    <th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">N°</th>
-                    <th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Fecha</th>
-                    <th class="px-4 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Registros asociados</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-                @forelse($reuniones as $reunion)
-                    <tr class="hover:bg-gray-50">
-                        <td class="px-4 py-3 font-medium">
-                            <a href="{{ route('gestionriesgos.reuniones-comite.show', $reunion) }}" class="text-indigo-600 hover:underline">
-                                {{ $reunion->numero }}
-                            </a>
-                        </td>
-                        <td class="px-4 py-3 text-gray-700">{{ $reunion->fecha->format('d/m/Y') }}</td>
-                        <td class="px-4 py-3 text-right text-gray-700">{{ $reunion->actualizaciones_count }}</td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="3" class="px-4 py-8 text-center text-gray-500">Todavía no hay reuniones de comité cargadas.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
+        <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-gray-700">Historial de reuniones</h3>
+            <span class="text-xs text-gray-400">{{ $reuniones->total() }} {{ $reuniones->total() === 1 ? 'reunión' : 'reuniones' }}</span>
+        </div>
+        <ul class="divide-y divide-gray-100">
+            @forelse($reuniones as $reunion)
+                @php $conteo = $conteos[$reunion->id]; $total = array_sum($conteo); @endphp
+                <li>
+                    <a href="{{ route('gestionriesgos.reuniones-comite.show', $reunion) }}"
+                       class="group flex items-center gap-4 px-5 py-3.5 hover:bg-gray-50 transition-colors">
+                        <div class="w-12 text-center shrink-0">
+                            <p class="text-xl font-extrabold text-gray-800 leading-none">{{ $reunion->fecha->format('d') }}</p>
+                            <p class="text-[10px] font-bold uppercase text-gray-400">{{ $reunion->fecha->locale('es')->translatedFormat('M y') }}</p>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-sm font-bold text-gray-800 group-hover:text-indigo-600">Reunión N° {{ $reunion->numero }}</span>
+                                @if($reunion->situacion !== 'realizada')
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $badges[$reunion->situacion][1] }}">{{ $badges[$reunion->situacion][0] }}</span>
+                                @endif
+                            </div>
+                            <p class="text-xs text-gray-400 mt-0.5">
+                                @if($total > 0)
+                                    {{ $total }} {{ $total === 1 ? 'resolución' : 'resoluciones' }}
+                                @else
+                                    Sin resoluciones registradas
+                                @endif
+                            </p>
+                        </div>
+                        <div class="hidden sm:flex flex-wrap justify-end gap-1.5">
+                            @foreach($chips as $naturaleza => [$label, $clase])
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $conteo[$naturaleza] > 0 ? $clase : 'bg-gray-50 text-gray-300' }}">
+                                    {{ $conteo[$naturaleza] }} {{ mb_strtolower($label) }}
+                                </span>
+                            @endforeach
+                        </div>
+                    </a>
+                </li>
+            @empty
+                <li class="px-5 py-8 text-center text-sm text-gray-400 italic">Todavía no hay reuniones de comité cargadas.</li>
+            @endforelse
+        </ul>
     </div>
 
     {{ $reuniones->links() }}

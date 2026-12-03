@@ -312,7 +312,7 @@ return [
                 ['name' => 'Vencimientos', 'route' => 'gestionriesgos.vencimientos.index', 'permission' => 'GestionRiesgos/Tareas/Ver', 'active_when' => 'gestionriesgos.vencimientos.*'],
                 ['name' => 'Interno', 'route' => 'gestionriesgos.interno.index', 'permission' => 'GestionRiesgos/Riesgos/Editar', 'active_when' => 'gestionriesgos.interno.*'],
                 ['name' => 'Pendientes', 'route' => 'gestionriesgos.pendientes.index', 'permission' => ['GestionRiesgos/Riesgos/Validar', 'GestionRiesgos/Riesgos/Aprobar'], 'active_when' => 'gestionriesgos.pendientes.*'],
-                ['name' => 'Reuniones de comité', 'route' => 'gestionriesgos.reuniones-comite.index', 'permission' => 'GestionRiesgos/Comites/Gestionar', 'active_when' => 'gestionriesgos.reuniones-comite.*'],
+                ['name' => 'Reuniones de comité', 'route' => 'gestionriesgos.reuniones-comite.index', 'permission' => 'GestionRiesgos/Riesgos/Ver', 'active_when' => 'gestionriesgos.reuniones-comite.*'],
                 // La ruta existe sólo con config('gestionriesgos.revision_inicial.activa').
                 ['name' => 'Revisión inicial', 'route' => 'gestionriesgos.revision-inicial.index', 'permission' => 'GestionRiesgos/Riesgos/Ver', 'active_when' => 'gestionriesgos.revision-inicial.*'],
             ],

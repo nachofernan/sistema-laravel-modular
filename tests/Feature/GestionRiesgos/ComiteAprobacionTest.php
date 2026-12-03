@@ -276,12 +276,12 @@ class ComiteAprobacionTest extends TestCase
             ->call('abrirActividad')
             ->assertSee('Comité N° 4 · 15/10/2026');
 
-        // El gerente ve el comité pero no puede corregirlo ni entrar a la ficha de la reunión.
+        // El gerente ve el comité y entra a la ficha de la reunión (D-070), pero no puede corregirlo.
         $this->actingAs($this->gerente)->get(route('gestionriesgos.controles.show', $control))
             ->assertOk()
             ->assertSee('Comité N° 4 · 15/10/2026')
             ->assertDontSee('Corregir comité')
-            ->assertDontSee(route('gestionriesgos.reuniones-comite.show', $reunion));
+            ->assertSee(route('gestionriesgos.reuniones-comite.show', $reunion));
     }
 
     #[Test]

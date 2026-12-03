@@ -2468,3 +2468,43 @@ permisos y roles) para crear el rol. `RolesInicialesSeeder` sólo suma: a Munaf�
 Tests: `OficialCumplimientoTest`.
 
 Fuente: sesión 2026-12-03, con el usuario presente.
+
+---
+
+## D-070 — Reuniones de comité: hermanas de Pendientes, programables a futuro y visibles para todos (2026-12-03)
+
+**Decisión.**
+- Una reunión de comité **se puede cargar a futuro** (se saca `before_or_equal:today`). La de fecha más
+  cercana desde hoy (incluido) es la **próxima** (`ReunionComite::proxima()`).
+- La ficha de la próxima muestra el **orden del día**: la cola «Me toca aprobar» de Pendientes (lo
+  validado y las propuestas validadas de todas las áreas), con las mismas pestañas Altas / Cambios /
+  Bajas, **en solo lectura** y con PDF descargable. Las acciones se siguen haciendo desde Pendientes.
+  El armado vive en `PendientesService` (extraído de `PendienteController`), que comparten las dos
+  pantallas. Las reuniones programadas después de la próxima todavía no arman orden del día.
+- La ficha de cualquier reunión muestra **lo resuelto** en Altas / Cambios / Bajas
+  (`ReunionComite::resueltoPorNaturaleza()`). Una carga de comité posterior cuenta como la aprobación
+  que completa, y cada aprobación cuenta una sola vez, en su reunión vigente: si se corrigió el
+  comité, deja de contar en la original (antes la ficha la mostraba en las dos).
+- El **select de reunión** al aprobar, establecer o cargar el comité sólo ofrece reuniones de hoy o
+  pasadas (`ReunionComite::opciones()`), y `Actualizacion::reglasComite()` rechaza una futura.
+- **Verlas es de todo el módulo**: `ReunionComitePolicy::viewAny/view` y el ítem del menú pasan a
+  `GestionRiesgos/Riesgos/Ver` (piso del rol Acceso). Lo que muestran ya es público dentro del módulo
+  (validado o aprobado). El ABM sigue en `GestionRiesgos/Comites/Gestionar`. Sin permiso nuevo.
+
+**Motivo.** Pendientes y las reuniones son dos caras de lo mismo: lo que espera al comité y lo que el
+comité resolvió. Todos tienen que poder ver qué se va a tratar y qué se resolvió.
+
+**Descartado.** (1) Aprobar o rechazar desde la ficha de la reunión con la reunión preseleccionada:
+más cómodo en vivo, pero duplica los flujos de Pendientes; queda para más adelante si hace falta.
+(2) Asociar los rechazos del comité a la reunión: hoy `marcarRechazada` no guarda reunión, así que el
+resumen sólo muestra lo aprobado o establecido. Queda en el ROADMAP. (3) Permitir elegir una reunión
+futura al aprobar: registraría una decisión en una reunión que todavía no pasó.
+
+Tests: `ReunionComiteTest` (`un_usuario_del_modulo_ve_las_reuniones_pero_no_las_gestiona`,
+`se_puede_programar_una_reunion_futura`, `una_reunion_futura_no_aparece_en_el_select_ni_se_acepta_al_aprobar`,
+`la_ficha_separa_lo_resuelto_en_altas_cambios_y_bajas`,
+`una_aprobacion_cuyo_comite_se_corrigio_aparece_solo_en_la_reunion_vigente`,
+`la_proxima_reunion_muestra_el_orden_del_dia_de_pendientes`,
+`el_pdf_del_orden_del_dia_solo_existe_para_la_proxima_reunion`).
+
+Fuente: sesión 2026-12-03, con el usuario presente.

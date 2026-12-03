@@ -302,9 +302,8 @@ class GestionActualizaciones extends Component
             : Actualizacion::ultimaAprobacionDe($entidad);
         $this->authorize('registrarComite', [Actualizacion::class, $entidad, $aprobacion]);
 
-        $reglas = Actualizacion::reglasComite();
-        $reglas['comite.reunion_id'] = str_replace('nullable', 'required', $reglas['comite.reunion_id']);
-        $comite = Validator::make(['comite' => $comite], $reglas, Actualizacion::mensajesComite())->validate()['comite'];
+        $comite = Validator::make(['comite' => $comite], Actualizacion::reglasComite(obligatoria: true), Actualizacion::mensajesComite())
+            ->validate()['comite'];
 
         Actualizacion::registrarComite(Auth::user(), $entidad, $aprobacion, $comite);
 
