@@ -38,7 +38,7 @@ class TestsPrepararBases extends Command
         'automotores' => 'Automotores',
         'despacho' => 'Despacho',
         'seguimientooc' => 'SeguimientoOC',
-        'auditoria' => 'Auditoria',
+        'gestionriesgos' => 'GestionRiesgos',
     ];
 
     /** Dónde queda la huella de la última preparación (fuera de git, en storage). */
@@ -76,9 +76,9 @@ class TestsPrepararBases extends Command
             }
         }
         $archivos[] = __FILE__;
-        // BaseTestingSeeder arma los roles y permisos de Auditoría desde acá: si cambian, se rearma.
-        $archivos[] = "{$raiz}/app/Console/Commands/AuditoriaInstalar.php";
-        $archivos[] = "{$raiz}/app/Models/Concerns/UsuarioAuditoria.php";
+        // BaseTestingSeeder arma los roles y permisos de Gestión de Riesgos desde acá: si cambian, se rearma.
+        $archivos[] = "{$raiz}/app/Console/Commands/GestionRiesgosInstalar.php";
+        $archivos[] = "{$raiz}/app/Models/Concerns/UsuarioGestionRiesgos.php";
         sort($archivos);
 
         $hash = hash_init('sha256');

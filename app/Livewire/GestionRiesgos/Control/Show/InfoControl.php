@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Livewire\GestionRiesgos\Control\Show;
+
+use App\Models\GestionRiesgos\Control;
+use Livewire\Attributes\On;
+use Livewire\Component;
+
+/**
+ * Tarjeta lateral de control/show: estado, en cuántos riesgos descuenta y quién
+ * lo gestiona. El valor del control está en ValorControl (D-051). Se refresca con
+ * 'control-actualizado' (FichaControl o GestionActualizaciones aplicaron un
+ * cambio), mismo mecanismo que InfoRiesgo.
+ */
+class InfoControl extends Component
+{
+    public int $controlId;
+
+    public function mount(Control $control): void
+    {
+        $this->controlId = $control->id;
+    }
+
+    #[On('control-actualizado')]
+    public function refrescar(): void {}
+
+    public function render()
+    {
+        $control = Control::with(['area', 'user', 'estado'])->withCount('riesgos')->findOrFail($this->controlId);
+
+        return view('livewire.gestionriesgos.control.show.info-control', [
+            'control' => $control,
+            'mitiga' => $control->mitiga(),
+        ]);
+    }
+}

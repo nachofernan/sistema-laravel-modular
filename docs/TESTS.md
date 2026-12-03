@@ -10,7 +10,7 @@ test, fijada en `phpunit.xml`:
 | Conexión | Base de test |
 |---|---|
 | `mysql` (default) | `plataforma_testing` |
-| `usuarios`, `tickets`, `inventario`, … `auditoria` | `<modulo>_testing` |
+| `usuarios`, `tickets`, `inventario`, … `gestionriesgos` | `<modulo>_testing` |
 | `proveedores_externos` | `portalproveedores_testing` (vacía: no tiene migraciones) |
 
 Las credenciales siguen saliendo del `.env`. MySQL de XAMPP tiene que estar levantada.
@@ -28,7 +28,7 @@ de `tests/Feature/InfraestructuraTestsTest.php`.
    tablas incluye las de todas las bases del servidor;
 2. migra cada módulo en su conexión (`migrate --database=<conn> --path=database/migrations/<Modulo>`);
 3. siembra la base mínima (`Database\Seeders\Testing\BaseTestingSeeder`): las filas de `modulos`
-   (sin ellas no se cargan las rutas), los roles y permisos `Auditoria/*`, y los estados de
+   (sin ellas no se cargan las rutas), los roles y permisos `GestionRiesgos/*`, y los estados de
    Concursos y Proveedores.
 
 Tarda alrededor de un minuto y solo pasa cuando agregás o cambiás una migración. Para forzarlo, borrá
@@ -47,29 +47,29 @@ dato que "ya estaba en dev".
 
 - `tests/Feature/<Módulo>/`: un directorio por módulo.
 - `tests/Feature/InfraestructuraTestsTest.php`: el candado y la base mínima.
-- Auditoría, con 698 tests, además está partida en **grupos** (atributo `#[Group]` en cada clase, o
+- Gestión de Riesgos, con 698 tests, además está partida en **grupos** (atributo `#[Group]` en cada clase, o
   `uses()->group()` en los archivos Pest):
 
 | Grupo | Qué cubre |
 |---|---|
-| `auditoria-riesgos` | ficha, wizard, dimensiones, sedes, evaluación, eliminación de riesgos |
-| `auditoria-controles` | valor, eje, efectividad y testeo de controles |
-| `auditoria-planes` | planes de acción, mitigación, tareas, vencimiento del plan |
-| `auditoria-objetivos` | objetivos y PEIS |
-| `auditoria-acceso` | visibilidad, permisos, jerarquía de áreas, roles (auditor, doble rol) |
-| `auditoria-flujo` | actualizaciones, validación/aprobación, comité, rechazos, borrador interno |
-| `auditoria-revision-inicial` | revisión y firma de la carga inicial, detector de inconsistencias |
-| `auditoria-panel` | panel de riesgos, reportes, Pendientes, Vencimientos |
-| `auditoria-base` | conexión, instalador, áreas, módulo |
+| `gestionriesgos-riesgos` | ficha, wizard, dimensiones, sedes, evaluación, eliminación de riesgos |
+| `gestionriesgos-controles` | valor, eje, efectividad y testeo de controles |
+| `gestionriesgos-planes` | planes de acción, mitigación, tareas, vencimiento del plan |
+| `gestionriesgos-objetivos` | objetivos y PEIS |
+| `gestionriesgos-acceso` | visibilidad, permisos, jerarquía de áreas, roles (auditor, doble rol) |
+| `gestionriesgos-flujo` | actualizaciones, validación/aprobación, comité, rechazos, borrador interno |
+| `gestionriesgos-revision-inicial` | revisión y firma de la carga inicial, detector de inconsistencias |
+| `gestionriesgos-panel` | panel de riesgos, reportes, Pendientes, Vencimientos |
+| `gestionriesgos-base` | conexión, instalador, áreas, módulo |
 
-Un archivo nuevo de Auditoría lleva el grupo que corresponda.
+Un archivo nuevo de Gestión de Riesgos lleva el grupo que corresponda.
 
 ## Cuánto correr y cuándo
 
 | Momento | Qué se corre | Comando |
 |---|---|---|
-| Mientras se programa | el archivo o grupo tocado | `php artisan test --filter=VisibilidadTest` · `php artisan test --group=auditoria-planes` |
-| Antes de commitear | la carpeta del módulo | `php artisan test tests/Feature/Auditoria` |
+| Mientras se programa | el archivo o grupo tocado | `php artisan test --filter=VisibilidadTest` · `php artisan test --group=gestionriesgos-planes` |
+| Antes de commitear | la carpeta del módulo | `php artisan test tests/Feature/GestionRiesgos` |
 | Antes de mergear a `main` o deployar, o si se tocó algo transversal | la suite completa (~3 min) | `php artisan test` |
 
 Algo transversal es un modelo base, una conexión, la config, el `TestCase`, `routes/web.php` o
@@ -81,7 +81,7 @@ cualquier cosa del núcleo sagrado.
 - Un test que falla no se maquilla para que pase.
 - Las matrices (rol × estado → visible/no visible) van en **un** test que arma el escenario una vez y
   recorre una tabla de casos, con el nombre del caso como mensaje de cada aserción. Ejemplo:
-  `tests/Feature/Auditoria/VisibilidadTest.php`. Un test por casilla rearma todo el escenario en cada
+  `tests/Feature/GestionRiesgos/VisibilidadTest.php`. Un test por casilla rearma todo el escenario en cada
   casilla. Los casos que mutan estado (aprobar, rechazar) quedan como tests separados.
 - `assertDatabaseHas/Missing` sobre una tabla de módulo lleva la conexión:
   `assertDatabaseHas('oferta_documentos', [...], 'concursos')`.

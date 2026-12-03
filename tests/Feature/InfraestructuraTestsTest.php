@@ -28,10 +28,10 @@ class InfraestructuraTestsTest extends TestCase
     #[Test]
     public function el_candado_aborta_si_una_conexion_apunta_a_una_base_real(): void
     {
-        config(['database.connections.auditoria.database' => 'auditoria_dev']);
+        config(['database.connections.gestionriesgos.database' => 'gestionriesgos_dev']);
 
-        $this->assertSame(['auditoria' => 'auditoria_dev'], TestsPrepararBases::basesNoTesting());
-        $this->expectExceptionMessage('auditoria → «auditoria_dev»');
+        $this->assertSame(['gestionriesgos' => 'gestionriesgos_dev'], TestsPrepararBases::basesNoTesting());
+        $this->expectExceptionMessage('gestionriesgos → «gestionriesgos_dev»');
 
         self::exigirBasesDeTest();
     }
@@ -49,17 +49,17 @@ class InfraestructuraTestsTest extends TestCase
     #[Test]
     public function las_rutas_de_los_modulos_estan_cargadas(): void
     {
-        foreach (['auditoria.riesgos.index', 'seguimientooc.materiales.index', 'usuarios.users.index'] as $ruta) {
+        foreach (['gestionriesgos.riesgos.index', 'seguimientooc.materiales.index', 'usuarios.users.index'] as $ruta) {
             $this->assertTrue(Route::has($ruta), "falta la ruta {$ruta}");
         }
     }
 
     #[Test]
-    public function los_roles_de_auditoria_existen(): void
+    public function los_roles_de_gestion_de_riesgos_existen(): void
     {
         $usuario = User::factory()->comite()->create();
 
-        $this->assertTrue($usuario->hasRole(User::ROL_AUDITORIA_COMITE));
-        $this->assertTrue($usuario->can('Auditoria/Riesgos/Aprobar'));
+        $this->assertTrue($usuario->hasRole(User::ROL_GESTIONRIESGOS_COMITE));
+        $this->assertTrue($usuario->can('GestionRiesgos/Riesgos/Aprobar'));
     }
 }

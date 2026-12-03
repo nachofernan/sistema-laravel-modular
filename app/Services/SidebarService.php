@@ -165,7 +165,7 @@ class SidebarService
             'automotores.' => 'automotores',
             'despacho.' => 'despacho',
             'seguimientooc.' => 'seguimientooc',
-            'auditoria.' => 'auditoria',
+            'gestionriesgos.' => 'gestionriesgos',
             'home.' => 'plataforma',
             'home' => 'plataforma',
             'titobot' => 'plataforma',

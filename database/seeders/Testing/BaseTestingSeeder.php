@@ -2,7 +2,7 @@
 
 namespace Database\Seeders\Testing;
 
-use App\Console\Commands\AuditoriaInstalar;
+use App\Console\Commands\GestionRiesgosInstalar;
 use App\Models\Usuarios\Modulo;
 use App\Models\Usuarios\Permission;
 use App\Models\Usuarios\Role;
@@ -17,7 +17,7 @@ use Spatie\Permission\PermissionRegistrar;
  *
  * - `modulos`: las rutas de cada módulo se registran al bootear la app (routes/web.php), antes del
  *   setUp del test, así que la fila tiene que estar persistida.
- * - Roles y permisos Auditoria/*: UserFactory::conRolAuditoria() los asigna sin crearlos.
+ * - Roles y permisos GestionRiesgos/*: UserFactory::conRolGestionRiesgos() los asigna sin crearlos.
  * - Estados de Concursos y Proveedores: catálogos con ids fijos que usa el código.
  */
 class BaseTestingSeeder extends Seeder
@@ -25,7 +25,7 @@ class BaseTestingSeeder extends Seeder
     /** Los módulos de la tabla `modulos`, con el nombre exacto con que el código los busca. */
     private const MODULOS = [
         'Usuarios', 'AdminIP', 'Inventario', 'Tickets', 'Documentos', 'Plataforma', 'Proveedores',
-        'Concursos', 'Capacitaciones', 'Automotores', 'Despacho', 'SeguimientoOC', 'Auditoria',
+        'Concursos', 'Capacitaciones', 'Automotores', 'Despacho', 'SeguimientoOC', 'GestionRiesgos',
     ];
 
     public function run(): void
@@ -34,10 +34,10 @@ class BaseTestingSeeder extends Seeder
             Modulo::firstOrCreate(['nombre' => $nombre], ['descripcion' => $nombre, 'estado' => 'activo']);
         }
 
-        foreach (AuditoriaInstalar::permisos() as $permiso) {
+        foreach (GestionRiesgosInstalar::permisos() as $permiso) {
             Permission::firstOrCreate(['name' => $permiso, 'guard_name' => 'web']);
         }
-        foreach (AuditoriaInstalar::roles() as $nombre => $permisos) {
+        foreach (GestionRiesgosInstalar::roles() as $nombre => $permisos) {
             Role::firstOrCreate(['name' => $nombre, 'guard_name' => 'web'])->syncPermissions($permisos);
         }
         app(PermissionRegistrar::class)->forgetCachedPermissions();

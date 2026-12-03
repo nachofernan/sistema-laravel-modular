@@ -161,7 +161,7 @@ sobre él lleva test y aviso de cascada**.
 
 - **SO / shell**: Windows + XAMPP, shell **PowerShell**. La DB es la **MySQL de XAMPP** — tiene que
   estar levantada para correr la app y los tests.
-- **Tests**: `php artisan test` (todo), `--filter=<Nombre>`, `--group=auditoria-<x>` o la carpeta
+- **Tests**: `php artisan test` (todo), `--filter=<Nombre>`, `--group=gestionriesgos-<x>` o la carpeta
   del módulo para acotar. Corren contra bases **`*_testing`** (fijadas en `phpunit.xml`), **nunca**
   contra las de dev: el `TestCase` aborta si alguna conexión no apunta a una `*_testing`. Las bases se
   rearman solas (`tests/bootstrap.php` → `tests:preparar-bases`) cuando cambia una migración o la base
@@ -204,7 +204,7 @@ externa, email en cola):**
 - Tres niveles, como un auto: mientras se programa el motor se controla el aceite, no la cerradura
   del baúl.
   - **Mientras se programa**: solo el archivo o grupo tocado (`--filter=<Nombre>`,
-    `--group=auditoria-planes`).
+    `--group=gestionriesgos-planes`).
   - **Antes de commitear**: la carpeta del módulo (`php artisan test tests/Feature/<Modulo>`).
   - **Suite completa** (~3 min): es un evento de *checkpoint*. Va antes de mergear a `main` o
     deployar, antes de commitear algo del núcleo sagrado, o cuando se tocó algo transversal (un modelo

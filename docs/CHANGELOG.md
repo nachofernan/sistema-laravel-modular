@@ -9,6 +9,13 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-12-03
+
+### Gestión de Riesgos — renombre del módulo Auditoría
+El módulo Auditoría pasa a llamarse Gestión de Riesgos en todas las capas: namespaces, permisos y roles (`GestionRiesgos/...`), conexión,
+base (`gestionriesgos`), rutas y URL (`/gestionriesgos`), vistas, comando (`gestionriesgos:instalar`) y grupos de tests. El rol Auditor
+conserva el nombre. Ver `docs/DECISIONES.md` (2026-12-03) y `docs/updates/2026-12-03_renombre-gestion-riesgos.md`.
+
 ## 2026-12-02
 
 ### Auditoría — reuniones de comité

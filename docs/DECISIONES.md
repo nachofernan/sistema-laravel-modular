@@ -761,3 +761,30 @@ motor). `db:wipe` para limpiar las bases de test (en MariaDB lista tablas de tod
 servidor). `--parallel` (sin bases por proceso, los procesos se bloquean entre sí). Revisar los 700
 tests de Auditoría buscando redundancias: con el costo por test en ~0,3 s, consolidar más matrices que
 `VisibilidadTest` ahorraría ~15 s sobre 3 minutos.
+
+## 2026-12-03 — El módulo Auditoría pasa a llamarse Gestión de Riesgos
+
+- La empresa pidió que el módulo no se llame «Auditoría»: lo que hace es gestión de riesgos, no un
+  encargo de auditoría. Se renombra todo el módulo, no solo la etiqueta del menú.
+- Convención, la misma que SeguimientoOC: `GestionRiesgos` en namespaces, carpetas PHP, nombre en
+  `modulos` y prefijo de permisos y roles (`GestionRiesgos/Riesgos/Ver`, `GestionRiesgos/Admin`), y
+  `gestionriesgos` todo junto en conexión, disco, config, base (`gestionriesgos`, `gestionriesgos_testing`),
+  env (`DB_*_GESTIONRIESGOS`), URL, nombres de ruta, vistas y grupos de tests. En la UI: «Gestión de Riesgos».
+  Excepción: los componentes Livewire se nombran `gestion-riesgos.…` (`<livewire:gestion-riesgos.panel-riesgos />`),
+  porque Livewire deriva el nombre del namespace en kebab-case. Con `gestionriesgos.…` anda en Windows, que no
+  distingue mayúsculas, pero en Linux no encuentra la clase.
+- El actor **Auditor** conserva su nombre (`GestionRiesgos/Auditor`, `.../Propuestas/Auditar`): es la
+  persona de Auditoría Interna. También conservan el nombre las áreas reales del organigrama
+  (Coordinación y Unidad de Auditoría Interna) y los usos de «auditoría» como registro de cambios.
+- El módulo no estaba en `main` ni deployado: no hay migración de datos. La base de dev se rearma con
+  `gestionriesgos:instalar`. Por eso se borra `ROLES_RENOMBRADOS` del instalador (renombraba roles
+  viejos del comité) junto con su test.
+- La historia (esta bitácora, `docs/CHANGELOG.md`, `docs/updates/`, `docs/modulos/gestionriesgos/DECISIONES.md`
+  y `reconstruccion*.md`) no se reescribe: ahí el módulo sigue diciendo «Auditoría».
+
+**Motivo:** Pedido de la empresa. Hacerlo ahora, antes del primer deploy, sale gratis. Después habría
+exigido migrar permisos, roles, `modulos`, `media.model_type` y `activity_log.subject_type` en producción.
+
+**Se descartó:** Cambiar solo la etiqueta del menú y dejar `Auditoria` por dentro. Mezclar dos nombres
+para lo mismo es justo la deuda que este proyecto viene pagando. `gestion_riesgos` con guion bajo:
+se aparta de cómo `routes/web.php` arma el archivo de rutas (`strtolower` del nombre del módulo).

@@ -5,7 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 
 use App\Models\Capacitaciones\Invitacion;
-use App\Models\Concerns\UsuarioAuditoria;
+use App\Models\Concerns\UsuarioGestionRiesgos;
 use App\Models\Documentos\Documento;
 use App\Models\Inventario\Elemento;
 use App\Models\Inventario\Entrega;
@@ -37,7 +37,7 @@ class User extends Authenticatable
     use Notifiable;
     use SoftDeletes;
     use TwoFactorAuthenticatable;
-    use UsuarioAuditoria;
+    use UsuarioGestionRiesgos;
 
     protected $connection = 'usuarios';
 

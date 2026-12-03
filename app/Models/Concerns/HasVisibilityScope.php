@@ -2,7 +2,7 @@
 
 namespace App\Models\Concerns;
 
-use App\Models\Auditoria\Estado;
+use App\Models\GestionRiesgos\Estado;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -13,12 +13,12 @@ trait HasVisibilityScope
      * el área propia cae en la entidad, o si la entidad no tiene área (area_id
      * null) pero su responsable (user_id) sí cae en el área que este usuario
      * gestiona — "sin área" no es "público", manda el responsable y su cadena de
-     * mando (ver VisibilidadSinAreaTest). Auditoria/Admin ve todo. Los responsables se
+     * mando (ver VisibilidadSinAreaTest). GestionRiesgos/Admin ve todo. Los responsables se
      * resuelven aparte (whereIn de ids): viven en otra base, no hay whereHas cross-base.
      */
     public function scopeVisiblePara(Builder $query, User $user): Builder
     {
-        if ($user->esAdminAuditoria()) {
+        if ($user->esAdminGestionRiesgos()) {
             return $query;
         }
 

@@ -40,7 +40,7 @@
         <env name="DB_DATABASE_AUTOMOTORES" value="automotores_testing" force="true"/>
         <env name="DB_DATABASE_DESPACHO" value="despacho_testing" force="true"/>
         <env name="DB_DATABASE_SEGUIMIENTOOC" value="seguimientooc_testing" force="true"/>
-        <env name="DB_DATABASE_AUDITORIA" value="auditoria_testing" force="true"/>
+        <env name="DB_DATABASE_GESTIONRIESGOS" value="gestionriesgos_testing" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

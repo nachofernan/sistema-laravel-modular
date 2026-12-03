@@ -34,7 +34,7 @@ pase. Eso escondería justo el error que el test existía para atrapar. Vos repo
 
 - Corrés lo que te pidan, del alcance más chico al más grande:
   - un archivo o test: `php artisan test --filter=<Nombre>`;
-  - un grupo de Auditoría: `php artisan test --group=auditoria-planes` (grupos en `docs/TESTS.md`);
+  - un grupo de Gestión de Riesgos: `php artisan test --group=gestionriesgos-planes` (grupos en `docs/TESTS.md`);
   - un módulo: `php artisan test tests/Feature/<Modulo>`;
   - la suite entera (~3 min): `php artisan test`.
 

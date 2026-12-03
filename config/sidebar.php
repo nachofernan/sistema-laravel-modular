@@ -297,24 +297,24 @@ return [
             ],
         ],
 
-        'auditoria' => [
-            'name' => 'Auditoría',
+        'gestionriesgos' => [
+            'name' => 'Gestión de Riesgos',
             'type' => 'dropdown',
-            'permission_check' => ['Auditoria/Riesgos/Ver'],
+            'permission_check' => ['GestionRiesgos/Riesgos/Ver'],
             'order' => 58,
             'submenu' => [
-                ['name' => 'Panel', 'route' => 'auditoria.panel.index', 'permission' => 'Auditoria/Riesgos/Ver', 'active_when' => 'auditoria.panel.*'],
-                ['name' => 'Objetivos', 'route' => 'auditoria.objetivos.index', 'permission' => 'Auditoria/Objetivos/Ver', 'active_when' => 'auditoria.objetivos.*'],
-                ['name' => 'Riesgos', 'route' => 'auditoria.riesgos.index', 'permission' => 'Auditoria/Riesgos/Ver', 'active_when' => 'auditoria.riesgos.*'],
-                ['name' => 'Controles', 'route' => 'auditoria.controles.index', 'permission' => 'Auditoria/Controles/Ver', 'active_when' => 'auditoria.controles.*'],
-                ['name' => 'Planes de Acción', 'route' => 'auditoria.planes.index', 'permission' => 'Auditoria/Planes/Ver', 'active_when' => 'auditoria.planes.*'],
-                ['name' => 'Tareas', 'route' => 'auditoria.tareas.index', 'permission' => 'Auditoria/Tareas/Ver', 'active_when' => 'auditoria.tareas.*'],
-                ['name' => 'Vencimientos', 'route' => 'auditoria.vencimientos.index', 'permission' => 'Auditoria/Tareas/Ver', 'active_when' => 'auditoria.vencimientos.*'],
-                ['name' => 'Interno', 'route' => 'auditoria.interno.index', 'permission' => 'Auditoria/Riesgos/Editar', 'active_when' => 'auditoria.interno.*'],
-                ['name' => 'Pendientes', 'route' => 'auditoria.pendientes.index', 'permission' => ['Auditoria/Riesgos/Validar', 'Auditoria/Riesgos/Aprobar'], 'active_when' => 'auditoria.pendientes.*'],
-                ['name' => 'Reuniones de comité', 'route' => 'auditoria.reuniones-comite.index', 'permission' => 'Auditoria/Comites/Gestionar', 'active_when' => 'auditoria.reuniones-comite.*'],
-                // La ruta existe sólo con config('auditoria.revision_inicial.activa').
-                ['name' => 'Revisión inicial', 'route' => 'auditoria.revision-inicial.index', 'permission' => 'Auditoria/Riesgos/Ver', 'active_when' => 'auditoria.revision-inicial.*'],
+                ['name' => 'Panel', 'route' => 'gestionriesgos.panel.index', 'permission' => 'GestionRiesgos/Riesgos/Ver', 'active_when' => 'gestionriesgos.panel.*'],
+                ['name' => 'Objetivos', 'route' => 'gestionriesgos.objetivos.index', 'permission' => 'GestionRiesgos/Objetivos/Ver', 'active_when' => 'gestionriesgos.objetivos.*'],
+                ['name' => 'Riesgos', 'route' => 'gestionriesgos.riesgos.index', 'permission' => 'GestionRiesgos/Riesgos/Ver', 'active_when' => 'gestionriesgos.riesgos.*'],
+                ['name' => 'Controles', 'route' => 'gestionriesgos.controles.index', 'permission' => 'GestionRiesgos/Controles/Ver', 'active_when' => 'gestionriesgos.controles.*'],
+                ['name' => 'Planes de Acción', 'route' => 'gestionriesgos.planes.index', 'permission' => 'GestionRiesgos/Planes/Ver', 'active_when' => 'gestionriesgos.planes.*'],
+                ['name' => 'Tareas', 'route' => 'gestionriesgos.tareas.index', 'permission' => 'GestionRiesgos/Tareas/Ver', 'active_when' => 'gestionriesgos.tareas.*'],
+                ['name' => 'Vencimientos', 'route' => 'gestionriesgos.vencimientos.index', 'permission' => 'GestionRiesgos/Tareas/Ver', 'active_when' => 'gestionriesgos.vencimientos.*'],
+                ['name' => 'Interno', 'route' => 'gestionriesgos.interno.index', 'permission' => 'GestionRiesgos/Riesgos/Editar', 'active_when' => 'gestionriesgos.interno.*'],
+                ['name' => 'Pendientes', 'route' => 'gestionriesgos.pendientes.index', 'permission' => ['GestionRiesgos/Riesgos/Validar', 'GestionRiesgos/Riesgos/Aprobar'], 'active_when' => 'gestionriesgos.pendientes.*'],
+                ['name' => 'Reuniones de comité', 'route' => 'gestionriesgos.reuniones-comite.index', 'permission' => 'GestionRiesgos/Comites/Gestionar', 'active_when' => 'gestionriesgos.reuniones-comite.*'],
+                // La ruta existe sólo con config('gestionriesgos.revision_inicial.activa').
+                ['name' => 'Revisión inicial', 'route' => 'gestionriesgos.revision-inicial.index', 'permission' => 'GestionRiesgos/Riesgos/Ver', 'active_when' => 'gestionriesgos.revision-inicial.*'],
             ],
         ],
 

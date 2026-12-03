@@ -58,39 +58,39 @@ class UserFactory extends Factory
     }
 
     /**
-     * Usuario de Auditoría: Auditoria/Acceso (solo lectura) más el rol dado. Sin área salvo que
-     * se pase una en create(). Los roles los crea `php artisan auditoria:instalar`.
+     * Usuario de Gestión de Riesgos: GestionRiesgos/Acceso (solo lectura) más el rol dado. Sin área salvo que
+     * se pase una en create(). Los roles los crea `php artisan gestionriesgos:instalar`.
      */
-    public function conRolAuditoria(string $rol): static
+    public function conRolGestionRiesgos(string $rol): static
     {
         return $this->sinArea()->afterCreating(
-            fn (User $user) => $user->assignRole([User::ROL_AUDITORIA_ACCESO, $rol])
+            fn (User $user) => $user->assignRole([User::ROL_GESTIONRIESGOS_ACCESO, $rol])
         );
     }
 
     public function colaborador(): static
     {
-        return $this->conRolAuditoria(User::ROL_AUDITORIA_COLABORADOR);
+        return $this->conRolGestionRiesgos(User::ROL_GESTIONRIESGOS_COLABORADOR);
     }
 
     public function responsablePrimario(): static
     {
-        return $this->conRolAuditoria(User::ROL_AUDITORIA_RESPONSABLE_PRIMARIO);
+        return $this->conRolGestionRiesgos(User::ROL_GESTIONRIESGOS_RESPONSABLE_PRIMARIO);
     }
 
     public function comite(): static
     {
-        return $this->conRolAuditoria(User::ROL_AUDITORIA_COMITE);
+        return $this->conRolGestionRiesgos(User::ROL_GESTIONRIESGOS_COMITE);
     }
 
     public function auditor(): static
     {
-        return $this->conRolAuditoria(User::ROL_AUDITORIA_AUDITOR);
+        return $this->conRolGestionRiesgos(User::ROL_GESTIONRIESGOS_AUDITOR);
     }
 
-    public function adminAuditoria(): static
+    public function adminGestionRiesgos(): static
     {
-        return $this->conRolAuditoria(User::ROL_AUDITORIA_ADMIN);
+        return $this->conRolGestionRiesgos(User::ROL_GESTIONRIESGOS_ADMIN);
     }
 
     public function unverified(): static

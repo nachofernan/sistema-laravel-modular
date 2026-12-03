@@ -60,10 +60,10 @@ return [
             'throw' => false,
         ],
 
-        'auditoria' => [
+        'gestionriesgos' => [
             'driver' => 'local',
-            'root' => storage_path('app/public/auditoria'),
-            'url' => env('APP_URL').'/storage/auditoria',
+            'root' => storage_path('app/public/gestionriesgos'),
+            'url' => env('APP_URL').'/storage/gestionriesgos',
             'visibility' => 'public',
             'throw' => false,
         ],

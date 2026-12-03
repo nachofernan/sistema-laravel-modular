@@ -28,7 +28,7 @@ abstract class TestCase extends BaseTestCase
         'automotores',
         'despacho',
         'seguimientooc',
-        'auditoria',
+        'gestionriesgos',
     ];
 
     /**
