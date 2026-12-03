@@ -2360,3 +2360,33 @@ Tests: `a_otra_gerencia_se_manda_a_la_gerencia_y_no_a_sus_sectores`,
 `dentro_de_su_gerencia_se_elige_el_area_y_el_responsable`.
 
 Fuente: sesión 2026-12-03, con el usuario presente.
+
+## D-067 — Editar o proponer un cambio se hace en un modal (2026-12-03)
+
+**Decisión.**
+- En las pantallas de detalle, los botones «Editar» / «Proponer cambio» de los bloques (fichas de
+  riesgo, control, objetivo, plan y tarea; objetivos, controles y planes del riesgo; tareas del plan)
+  abren un **modal** en lugar de convertir la tarjeta en formulario. Se resuelve en el contenedor
+  común `x-gestionriesgos.bloque-riesgo`: con `editando`, el formulario, la franja de qué pasa al
+  guardar y la barra de guardado van al modal. La tarjeta queda marcada con «Editando en la ventana
+  abierta: todavía no se guardó nada».
+- El modal se cierra con Cancelar, con la X o al guardar. Un click afuera o Escape no lo cierran,
+  para no perder lo armado. Los buscadores de «Agregar…» y el modal de elegir rol del comité se
+  abren encima.
+- Lo que antes se veía en el lateral mientras se editaba va dentro del modal (slot `ayuda`): el
+  residual proyectado al editar controles o planes del riesgo y la referencia de valoración de
+  controles (desplegable).
+
+- **Se valida antes de preguntar el rol.** Cuando guardar pregunta «propuesta o comité» (D-052,
+  D-053), `EligeRol::pedirGuardar()` corre antes `validarAntesDeGuardar()`. Cada componente lo
+  implementa con el mismo método que usa su `guardar()` (`camposAGuardar()`, `cambiosAGuardar()`,
+  `idsAGuardar()`, `validarCambios()`). Así los campos obligatorios y el «No hay cambios» se marcan en
+  el formulario, y no detrás del segundo modal.
+
+**Motivo.** La tarjeta abierta en modo edición podía quedar así sin guardar, y no se distinguía si
+el cambio estaba hecho o no. Sigue el patrón del cambio de área (D-064). Los errores de validación
+saltaban recién después de elegir el rol, en el modal de atrás.
+
+Tests: `el_formulario_se_valida_antes_de_preguntar_el_rol`.
+
+Fuente: sesión 2026-12-03, con el usuario presente.

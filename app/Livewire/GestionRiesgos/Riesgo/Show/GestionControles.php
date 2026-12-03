@@ -364,6 +364,7 @@ class GestionControles extends Component
             'propuestas' => $propuestas,
             'marcas' => $this->marcasDe($propuestas, 'controles'),
             'diffEnCurso' => $this->editando ? $this->construirDiff($riesgoVista) : [],
+            'residualEnEdicion' => $this->editando ? $this->residualActual() : null,
             'resultados' => $resultados,
             ...$this->opcionesFiltrosModal(),
         ]);

@@ -73,12 +73,6 @@
             @livewire('gestion-riesgos.control.show.valor-control', ['control' => $control])
             @livewire('gestion-riesgos.control.show.info-control', ['control' => $control])
             @livewire('gestion-riesgos.cambio-area', ['modelType' => 'control', 'modelId' => $control->id])
-            <div id="referencia-valoracion" class="hidden">
-                @include('gestionriesgos.partials.referencia-valoracion-control')
-            </div>
-            <style>
-                body:has(#ficha[data-editando]) #referencia-valoracion { display: block; }
-            </style>
             @livewire('gestion-riesgos.actualizaciones.gestion-actualizaciones', ['modelType' => 'control', 'modelId' => $control->id, 'variante' => 'timeline'])
         </aside>
 

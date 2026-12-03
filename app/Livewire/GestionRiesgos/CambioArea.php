@@ -179,6 +179,31 @@ class CambioArea extends Component
         $this->authorize('update', $entidad);
         abort_if($entidad->estado?->nombre === 'borrador', 403);
 
+        $campos = $this->camposAGuardar($entidad);
+        if ($campos === null) {
+            return;
+        }
+
+        $actualizacion = Actualizacion::registrarCambioCampos($entidad, Auth::user(), $this->mensaje, $campos, $this->comiteElegido());
+
+        $this->dispatch("{$this->modelType}-actualizado");
+        $this->cerrar();
+        session()->flash('ok', isset($actualizacion->data['activated_by']) ? 'Área actualizada.' : 'Propuesta de cambio de área registrada. Pendiente de validación.');
+    }
+
+    protected function validarAntesDeGuardar(): bool
+    {
+        return $this->camposAGuardar($this->entidad()) !== null;
+    }
+
+    /**
+     * Valida en el borde y arma área y responsable si cambiaron. null si hay una propuesta de
+     * área pendiente o no hay cambios (deja el error en el formulario). Lo usan guardar() y,
+     * antes de preguntar el rol, validarAntesDeGuardar().
+     */
+    private function camposAGuardar(Model $entidad): ?array
+    {
+
         $otraGerencia = $this->vaAOtraGerencia($entidad);
 
         $this->validate([
@@ -196,7 +221,7 @@ class CambioArea extends Component
         if ($this->camposConPropuesta($entidad) !== []) {
             $this->addError('areaId', 'Ya hay una propuesta de cambio de área pendiente.');
 
-            return;
+            return null;
         }
 
         $campos = [];
@@ -214,14 +239,10 @@ class CambioArea extends Component
         if ($campos === []) {
             $this->addError('areaId', 'No hay cambios para guardar.');
 
-            return;
+            return null;
         }
 
-        $actualizacion = Actualizacion::registrarCambioCampos($entidad, Auth::user(), $this->mensaje, $campos, $this->comiteElegido());
-
-        $this->dispatch("{$this->modelType}-actualizado");
-        $this->cerrar();
-        session()->flash('ok', isset($actualizacion->data['activated_by']) ? 'Área actualizada.' : 'Propuesta de cambio de área registrada. Pendiente de validación.');
+        return $campos;
     }
 
     /** Campos de área/responsable con una propuesta pendiente: mientras tanto no se propone otra. */

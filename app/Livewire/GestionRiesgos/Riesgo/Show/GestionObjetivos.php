@@ -173,23 +173,10 @@ class GestionObjetivos extends Component
      */
     public function guardar(): void
     {
-        if (empty($this->seleccionados)) {
-            $this->error = 'Debe seleccionar al menos un objetivo.';
-
-            return;
-        }
-
         $riesgo = Riesgo::with(['objetivos.estado', 'tipoRiesgo'])->findOrFail($this->riesgoId);
         $this->authorize('proponer', $riesgo);
-        // Los ocultos (borrado / no visibles) se re-agregan al sync para no detacharlos.
-        $ids = array_values(array_unique(array_merge(
-            collect($this->seleccionados)->pluck('id')->toArray(),
-            $this->ocultosIds
-        )));
-
-        if (! $riesgo->admitePeis() && Objetivo::whereIn('id', $ids)->where('es_peis', true)->exists()) {
-            $this->error = Riesgo::MENSAJE_PEIS_NO_ADMITIDO;
-
+        $ids = $this->idsAGuardar($riesgo);
+        if ($ids === null) {
             return;
         }
 
@@ -210,6 +197,38 @@ class GestionObjetivos extends Component
         $this->dispatch('riesgo-actualizado');
         $this->cancelarEdicion();
         session()->flash('ok', $resultado === 'directo' ? 'Objetivos actualizados.' : 'Propuesta registrada. Pendiente de validación.');
+    }
+
+    protected function validarAntesDeGuardar(): bool
+    {
+        return $this->idsAGuardar(Riesgo::with(['objetivos.estado', 'tipoRiesgo'])->findOrFail($this->riesgoId)) !== null;
+    }
+
+    /**
+     * Ids a sincronizar (los elegidos más los ocultos, que se re-agregan para no detacharlos). null
+     * si no hay ninguno o hay un PEIS que el tipo de riesgo no admite (deja el error en el bloque).
+     * Lo usan guardar() y, antes de preguntar el rol, validarAntesDeGuardar().
+     */
+    private function idsAGuardar(Riesgo $riesgo): ?array
+    {
+        if (empty($this->seleccionados)) {
+            $this->error = 'Debe seleccionar al menos un objetivo.';
+
+            return null;
+        }
+
+        $ids = array_values(array_unique(array_merge(
+            collect($this->seleccionados)->pluck('id')->toArray(),
+            $this->ocultosIds
+        )));
+
+        if (! $riesgo->admitePeis() && Objetivo::whereIn('id', $ids)->where('es_peis', true)->exists()) {
+            $this->error = Riesgo::MENSAJE_PEIS_NO_ADMITIDO;
+
+            return null;
+        }
+
+        return $ids;
     }
 
     /**

@@ -120,6 +120,12 @@
             <p class="text-xs text-red-600 font-medium">{{ $error }}</p>
         @endif
 
+        <x-slot:ayuda>
+            @if(!is_null($residualEnEdicion))
+                <x-gestionriesgos.residual-en-edicion :total="$valorTotal" :residual="$residualEnEdicion" />
+            @endif
+        </x-slot:ayuda>
+
         <x-slot:pie>
             @if($editando)
                 @include('livewire.gestionriesgos.riesgo.show.partials.barra-edicion', [

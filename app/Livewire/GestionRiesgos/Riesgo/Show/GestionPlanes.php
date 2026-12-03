@@ -393,6 +393,7 @@ class GestionPlanes extends Component
             'propuestas' => $propuestas,
             'marcas' => $this->marcasDe($propuestas, 'planesAccion'),
             'diffEnCurso' => $this->editando ? $this->construirDiff($riesgoVista) : [],
+            'residualEnEdicion' => $this->editando ? $this->residualActual() : null,
             'planesConTareas' => $planesConTareas,
             'resultados' => $resultados,
             ...$this->opcionesFiltrosModal(),

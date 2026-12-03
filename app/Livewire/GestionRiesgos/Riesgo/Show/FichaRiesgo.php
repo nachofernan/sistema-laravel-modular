@@ -113,6 +113,46 @@ class FichaRiesgo extends Component
     {
         $riesgo = Riesgo::with(['estado', 'sedes', 'dimensiones'])->findOrFail($this->riesgoId);
         $this->authorize('proponer', $riesgo);
+        $cambios = $this->cambiosAGuardar($riesgo);
+        if ($cambios === null) {
+            return;
+        }
+        ['campos' => $campos, 'sedeIds' => $sedeIds, 'diffSedes' => $diffSedes, 'dimensionIds' => $dimensionIds,
+            'fundamentoDimension' => $fundamentoDimension, 'diffDimensiones' => $diffDimensiones, 'cambiaFundamento' => $cambiaFundamento] = $cambios;
+
+        $registradas = collect();
+        if (! empty($campos)) {
+            $registradas->push(Actualizacion::registrarCambioCampos($riesgo, Auth::user(), $this->mensaje, $campos, $this->comiteElegido()));
+        }
+        if (! empty($diffSedes)) {
+            $registradas->push(Actualizacion::registrarCambioSync($riesgo, Auth::user(), $this->mensaje, 'sedes', $sedeIds, $diffSedes, [], $this->comiteElegido()));
+        }
+        if (! empty($diffDimensiones) || $cambiaFundamento) {
+            $registradas->push(Actualizacion::registrarCambioSync(
+                $riesgo, Auth::user(), $this->mensaje, 'dimensiones', $dimensionIds, $diffDimensiones,
+                $cambiaFundamento ? ['fundamento_dimension' => $fundamentoDimension] : [],
+                $this->comiteElegido(),
+            ));
+        }
+
+        $this->dispatch('riesgo-actualizado');
+        $this->cancelarEdicion();
+        $aplicadas = $registradas->every(fn ($a) => isset($a->data['activated_by']));
+        session()->flash('ok', $aplicadas ? 'Datos actualizados.' : 'Propuesta registrada. Pendiente de validación.');
+    }
+
+    protected function validarAntesDeGuardar(): bool
+    {
+        return $this->cambiosAGuardar(Riesgo::with(['estado', 'sedes', 'dimensiones'])->findOrFail($this->riesgoId)) !== null;
+    }
+
+    /**
+     * Valida en el borde y arma lo que cambió: campos (sin los que tienen propuesta pendiente),
+     * sedes y dimensiones. null si no hay cambios (deja el error en el formulario). Lo usan
+     * guardar() y, antes de preguntar el rol, validarAntesDeGuardar().
+     */
+    private function cambiosAGuardar(Riesgo $riesgo): ?array
+    {
 
         $exigenFundamento = array_column(RespuestaRiesgo::exigenFundamento(), 'value');
         $this->validate([
@@ -168,28 +208,10 @@ class FichaRiesgo extends Component
         if (empty($campos) && empty($diffSedes) && empty($diffDimensiones) && ! $cambiaFundamento) {
             $this->addError('form', 'No hay cambios para guardar.');
 
-            return;
+            return null;
         }
 
-        $registradas = collect();
-        if (! empty($campos)) {
-            $registradas->push(Actualizacion::registrarCambioCampos($riesgo, Auth::user(), $this->mensaje, $campos, $this->comiteElegido()));
-        }
-        if (! empty($diffSedes)) {
-            $registradas->push(Actualizacion::registrarCambioSync($riesgo, Auth::user(), $this->mensaje, 'sedes', $sedeIds, $diffSedes, [], $this->comiteElegido()));
-        }
-        if (! empty($diffDimensiones) || $cambiaFundamento) {
-            $registradas->push(Actualizacion::registrarCambioSync(
-                $riesgo, Auth::user(), $this->mensaje, 'dimensiones', $dimensionIds, $diffDimensiones,
-                $cambiaFundamento ? ['fundamento_dimension' => $fundamentoDimension] : [],
-                $this->comiteElegido(),
-            ));
-        }
-
-        $this->dispatch('riesgo-actualizado');
-        $this->cancelarEdicion();
-        $aplicadas = $registradas->every(fn ($a) => isset($a->data['activated_by']));
-        session()->flash('ok', $aplicadas ? 'Datos actualizados.' : 'Propuesta registrada. Pendiente de validación.');
+        return compact('campos', 'sedeIds', 'diffSedes', 'dimensionIds', 'fundamentoDimension', 'diffDimensiones', 'cambiaFundamento');
     }
 
     /**

@@ -228,6 +228,34 @@ class DobleRolGerenteComiteTest extends TestCase
     }
 
     #[Test]
+    public function el_formulario_se_valida_antes_de_preguntar_el_rol(): void
+    {
+        $riesgo = $this->riesgoAprobado($this->propia);
+
+        // Un campo obligatorio vacío: el error queda en el formulario y no se abre el modal de rol.
+        $this->editarFicha($this->dobleRol, $riesgo)
+            ->set('form.nombre', '')
+            ->call('pedirGuardar')
+            ->assertHasErrors('form.nombre')
+            ->assertSet('eligiendoRol', false);
+
+        // Sin cambios: tampoco se pregunta.
+        $this->editarFicha($this->dobleRol, $riesgo)
+            ->set('form.nombre', 'Original')
+            ->call('pedirGuardar')
+            ->assertHasErrors('form')
+            ->assertSet('eligiendoRol', false);
+
+        // Con el formulario en regla, recién ahí pregunta.
+        $this->editarFicha($this->dobleRol, $riesgo)
+            ->call('pedirGuardar')
+            ->assertHasNoErrors()
+            ->assertSet('eligiendoRol', true);
+
+        $this->assertSame('Original', $riesgo->fresh()->nombre);
+    }
+
+    #[Test]
     public function el_comite_confirma_la_reunion_al_editar_lo_aprobado(): void
     {
         $comite = User::factory()->comite()->create(['area_id' => $this->propia->area_id]);

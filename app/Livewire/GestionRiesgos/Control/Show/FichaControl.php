@@ -71,6 +71,30 @@ class FichaControl extends Component
     {
         $control = Control::with('estado')->findOrFail($this->controlId);
         $this->authorize('proponer', $control);
+        $campos = $this->camposAGuardar($control);
+        if ($campos === null) {
+            return;
+        }
+
+        $actualizacion = Actualizacion::registrarCambioCampos($control, Auth::user(), $this->mensaje, $campos, $this->comiteElegido());
+
+        $this->dispatch('control-actualizado');
+        $this->cancelarEdicion();
+        session()->flash('ok', isset($actualizacion->data['activated_by']) ? 'Datos actualizados.' : 'Propuesta registrada. Pendiente de validación.');
+    }
+
+    protected function validarAntesDeGuardar(): bool
+    {
+        return $this->camposAGuardar(Control::with('estado')->findOrFail($this->controlId)) !== null;
+    }
+
+    /**
+     * Valida en el borde y arma los campos que cambiaron (sin los que tienen una propuesta
+     * pendiente). null si no hay cambios (deja el error en el formulario). Lo usan guardar() y,
+     * antes de preguntar el rol, validarAntesDeGuardar().
+     */
+    private function camposAGuardar(Control $control): ?array
+    {
 
         $this->validate([
             'mensaje' => 'required|string|min:3',
@@ -95,14 +119,10 @@ class FichaControl extends Component
         if (empty($campos)) {
             $this->addError('form', 'No hay cambios para guardar.');
 
-            return;
+            return null;
         }
 
-        $actualizacion = Actualizacion::registrarCambioCampos($control, Auth::user(), $this->mensaje, $campos, $this->comiteElegido());
-
-        $this->dispatch('control-actualizado');
-        $this->cancelarEdicion();
-        session()->flash('ok', isset($actualizacion->data['activated_by']) ? 'Datos actualizados.' : 'Propuesta registrada. Pendiente de validación.');
+        return $campos;
     }
 
     /** Campos que ya tienen una propuesta pendiente: no se pueden volver a proponer. */

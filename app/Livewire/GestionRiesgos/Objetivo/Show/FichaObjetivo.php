@@ -72,6 +72,30 @@ class FichaObjetivo extends Component
     {
         $objetivo = Objetivo::with('estado')->findOrFail($this->objetivoId);
         $this->authorize('proponer', $objetivo);
+        $campos = $this->camposAGuardar($objetivo);
+        if ($campos === null) {
+            return;
+        }
+
+        $actualizacion = Actualizacion::registrarCambioCampos($objetivo, Auth::user(), $this->mensaje, $campos, $this->comiteElegido());
+
+        $this->dispatch('objetivo-actualizado');
+        $this->cancelarEdicion();
+        session()->flash('ok', isset($actualizacion->data['activated_by']) ? 'Datos actualizados.' : 'Propuesta registrada. Pendiente de validación.');
+    }
+
+    protected function validarAntesDeGuardar(): bool
+    {
+        return $this->camposAGuardar(Objetivo::with('estado')->findOrFail($this->objetivoId)) !== null;
+    }
+
+    /**
+     * Valida en el borde y arma los campos que cambiaron (sin los que tienen una propuesta
+     * pendiente). null si no hay cambios (deja el error en el formulario). Lo usan guardar() y,
+     * antes de preguntar el rol, validarAntesDeGuardar().
+     */
+    private function camposAGuardar(Objetivo $objetivo): ?array
+    {
 
         $this->validate([
             'mensaje' => 'required|string|min:3',
@@ -98,14 +122,10 @@ class FichaObjetivo extends Component
         if (empty($campos)) {
             $this->addError('form', 'No hay cambios para guardar.');
 
-            return;
+            return null;
         }
 
-        $actualizacion = Actualizacion::registrarCambioCampos($objetivo, Auth::user(), $this->mensaje, $campos, $this->comiteElegido());
-
-        $this->dispatch('objetivo-actualizado');
-        $this->cancelarEdicion();
-        session()->flash('ok', isset($actualizacion->data['activated_by']) ? 'Datos actualizados.' : 'Propuesta registrada. Pendiente de validación.');
+        return $campos;
     }
 
     /** Valores actuales en el formato del formulario (la fecha como Y-m-d, que es lo que manda el input). */

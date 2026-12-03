@@ -163,6 +163,48 @@ class GestionActualizaciones extends Component
      */
     public function guardar(): void
     {
+        $model = $this->resolverModelo();
+        $this->validarCambios($model);
+
+        // $cambios es una propiedad pública: el cliente puede mandar cualquier clave.
+        // Sólo pasan los campos editables (impacto/probabilidad no lo son, D-041).
+        $campos = collect($this->cambios)
+            ->only(array_keys($this->camposEditables()))
+            ->filter(fn ($v) => $v !== null && $v !== '')
+            ->toArray();
+
+        $this->authorize('proponer', $model);
+
+        if (empty($campos)) {
+            $actualizacion = Actualizacion::registrarNota($model, Auth::user(), $this->mensaje);
+        } else {
+            $actualizacion = Actualizacion::registrarCambioCampos($model, Auth::user(), $this->mensaje, $campos, $this->comiteElegido());
+            // Se avisa haya aplicado o no: si quedó como propuesta pendiente, en
+            // riesgo/show la Ficha la muestra debajo de lo vigente.
+            $this->dispatch("{$this->modelType}-actualizado");
+        }
+
+        // El attach de medios no es transaccional (mueve archivos en disco), así que
+        // va después del commit, sobre la actualización ya persistida.
+        foreach ($this->archivos as $archivo) {
+            $actualizacion->addMedia($archivo->getRealPath())
+                ->usingFileName($archivo->getClientOriginalName())
+                ->toMediaCollection('adjuntos');
+        }
+
+        $this->cerrarModal();
+    }
+
+    protected function validarAntesDeGuardar(): bool
+    {
+        $this->validarCambios($this->resolverModelo());
+
+        return true;
+    }
+
+    /** Las reglas de guardar(), aparte para correrlas también antes de preguntar el rol (D-067). */
+    private function validarCambios(Model $model): void
+    {
         // Los campos de fecha se validan en el borde: un texto libre entra por la
         // propiedad pública `cambios` y la entidad castea fecha a date, así que sin
         // esto se podría guardar basura. Sólo se valida el campo si trae valor.
@@ -180,8 +222,6 @@ class GestionActualizaciones extends Component
                 $reglas["cambios.$campo"] = "integer|min:{$rango['min']}|max:{$rango['max']}";
             }
         }
-
-        $model = $this->resolverModelo();
 
         // respuesta/fundamento de un riesgo comparten la misma regla de negocio que
         // el form clásico (Riesgo::reglaRespuesta()/reglaFundamento()): obligatoria
@@ -222,34 +262,6 @@ class GestionActualizaciones extends Component
             'cambios.tipo_riesgo_id.in' => Riesgo::MENSAJE_CRUCE_TIPO,
             'cambios.fundamento.required_if' => 'Debe fundamentar por qué se eligió esta respuesta frente al riesgo.',
         ]);
-
-        // $cambios es una propiedad pública: el cliente puede mandar cualquier clave.
-        // Sólo pasan los campos editables (impacto/probabilidad no lo son, D-041).
-        $campos = collect($this->cambios)
-            ->only(array_keys($this->camposEditables()))
-            ->filter(fn ($v) => $v !== null && $v !== '')
-            ->toArray();
-
-        $this->authorize('proponer', $model);
-
-        if (empty($campos)) {
-            $actualizacion = Actualizacion::registrarNota($model, Auth::user(), $this->mensaje);
-        } else {
-            $actualizacion = Actualizacion::registrarCambioCampos($model, Auth::user(), $this->mensaje, $campos, $this->comiteElegido());
-            // Se avisa haya aplicado o no: si quedó como propuesta pendiente, en
-            // riesgo/show la Ficha la muestra debajo de lo vigente.
-            $this->dispatch("{$this->modelType}-actualizado");
-        }
-
-        // El attach de medios no es transaccional (mueve archivos en disco), así que
-        // va después del commit, sobre la actualización ya persistida.
-        foreach ($this->archivos as $archivo) {
-            $actualizacion->addMedia($archivo->getRealPath())
-                ->usingFileName($archivo->getClientOriginalName())
-                ->toMediaCollection('adjuntos');
-        }
-
-        $this->cerrarModal();
     }
 
     /**

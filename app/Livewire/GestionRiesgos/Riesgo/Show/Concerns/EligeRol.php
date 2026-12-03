@@ -54,12 +54,27 @@ trait EligeRol
     public function pedirGuardar(): void
     {
         if (($this->requiereElegirRol() || $this->estableceComoComite()) && $this->guardaCambiosParaComite()) {
-            $this->abrirElegirRol();
+            // Primero el formulario: si algo falla, el error se ve donde se carga y no
+            // detrás del modal de rol (D-067).
+            if ($this->validarAntesDeGuardar()) {
+                $this->abrirElegirRol();
+            }
 
             return;
         }
 
         $this->guardar();
+    }
+
+    /**
+     * Lo que guardar() valida antes de registrar, para correrlo antes de preguntar el rol: lanza
+     * la ValidationException del formulario o devuelve false si dejó otro error (p. ej. «No hay
+     * cambios»). Cada componente lo redefine con el mismo método que usa su guardar().
+     * Test: el_formulario_se_valida_antes_de_preguntar_el_rol.
+     */
+    protected function validarAntesDeGuardar(): bool
+    {
+        return true;
     }
 
     /** Si lo que se guarda lleva comité. Lo redefine quien también guarda notas sueltas. */
