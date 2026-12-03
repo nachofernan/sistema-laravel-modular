@@ -176,6 +176,11 @@ class SyncModuleData extends Command
             if (isset($record['password'])) {
                 $record['password'] = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
             }
+            // password_securities: se resetea la fecha de cambio para que el middleware
+            // PasswordExpiryCheck no fuerce a cambiar la contraseña al entrar como ese usuario.
+            if (isset($record['password_updated_at'])) {
+                $record['password_updated_at'] = now()->toDateTimeString();
+            }
         }
 
         return $record;
