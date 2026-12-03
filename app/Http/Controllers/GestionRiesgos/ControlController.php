@@ -74,7 +74,7 @@ class ControlController extends Controller
             ]],
         ]);
 
-        return redirect()->route('gestionriesgos.controles.index')->with('ok', 'Control creado.');
+        return redirect()->route('gestionriesgos.controles.show', $control)->with('ok', 'Control creado.');
     }
 
     public function show(Control $control)

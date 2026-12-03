@@ -69,7 +69,7 @@ class PlanAccionController extends Controller
             ]],
         ]);
 
-        return redirect()->route('gestionriesgos.planes.index')->with('ok', 'Plan de acción creado.');
+        return redirect()->route('gestionriesgos.planes.show', $plan)->with('ok', 'Plan de acción creado.');
     }
 
     public function show(PlanAccion $planAccion)

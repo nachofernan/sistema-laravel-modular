@@ -69,7 +69,7 @@ class TareaController extends Controller
             ]],
         ]);
 
-        return redirect()->route('gestionriesgos.tareas.index')->with('ok', 'Tarea creada.');
+        return redirect()->route('gestionriesgos.tareas.show', $tarea)->with('ok', 'Tarea creada.');
     }
 
     public function show(Tarea $tarea)

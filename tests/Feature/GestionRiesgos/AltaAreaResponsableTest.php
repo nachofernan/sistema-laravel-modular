@@ -14,6 +14,7 @@ use App\Models\User;
 use Database\Seeders\GestionRiesgos\DimensionSeeder;
 use Database\Seeders\GestionRiesgos\EstadoRiesgoSeeder;
 use Database\Seeders\GestionRiesgos\SedeSeeder;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -123,6 +124,17 @@ class AltaAreaResponsableTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas($tabla, ['area_id' => $this->sistemas->id, 'user_id' => $this->piris->id], 'gestionriesgos');
+    }
+
+    #[Test]
+    #[DataProvider('entidades')]
+    public function el_alta_redirige_a_la_ficha_de_lo_creado(string $ruta, string $tabla, array $datos): void
+    {
+        $respuesta = $this->actingAs($this->aieta)
+            ->post(route("gestionriesgos.$ruta.store"), $datos + ['area_id' => $this->sistemas->id]);
+
+        $id = DB::connection('gestionriesgos')->table($tabla)->value('id');
+        $respuesta->assertRedirect(route("gestionriesgos.$ruta.show", $id));
     }
 
     #[Test]
