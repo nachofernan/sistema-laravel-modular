@@ -129,7 +129,7 @@
                     <span class="min-w-0 flex-1">
                         <span class="block text-xs font-semibold text-gray-800 truncate">{{ $x['mensaje'] }}</span>
                         <span class="block text-[10px] text-gray-400 truncate">
-                            @if($x['externo'])en «{{ $x['externo']['nombre'] }}» · @endif{{ $x['autor']?->name ?? '—' }} · {{ $x['cuando']?->diffForHumans() }}
+                            @if($x['externo'])en «{{ $x['externo']['nombre'] }}» · @endif{{ $x['autor']?->realname ?? '—' }} · {{ $x['cuando']?->diffForHumans() }}
                         </span>
                     </span>
                     @if($x['pendiente'] || in_array($x['grupo'], ['rechazada', 'testeo']) || in_array($x['tipo'], ['estado_tarea', 'comite']))

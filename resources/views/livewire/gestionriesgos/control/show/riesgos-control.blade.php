@@ -50,7 +50,7 @@
                     <div class="flex-1 min-w-0 text-[11px] text-gray-500">
                         @if($ultimo)
                             <p>
-                                Último testeo: <strong class="text-gray-700">{{ $ultimo->fecha->format('d/m/Y') }}</strong> · {{ $ultimo->user?->name ?? '—' }}
+                                Último testeo: <strong class="text-gray-700">{{ $ultimo->fecha->format('d/m/Y') }}</strong> · {{ $ultimo->user?->realname ?? '—' }}
                                 @if($ultimo->efectividad_antes !== $ultimo->efectividad_despues)
                                     · {{ $ultimo->efectividad_antes }}% → {{ $ultimo->efectividad_despues }}%
                                 @else
@@ -121,7 +121,7 @@
                             </span>
                             <div class="flex-1 min-w-0">
                                 <p class="text-sm text-gray-800 whitespace-pre-line">{{ $testeo->comentario }}</p>
-                                <p class="text-[11px] text-gray-500">Testeo del {{ $testeo->fecha->format('d/m/Y') }} · {{ $testeo->user?->name ?? '—' }}</p>
+                                <p class="text-[11px] text-gray-500">Testeo del {{ $testeo->fecha->format('d/m/Y') }} · {{ $testeo->user?->realname ?? '—' }}</p>
                                 @foreach($testeo->getMedia('adjuntos') as $media)
                                     <a href="{{ route('gestionriesgos.testeos.adjuntos.download', [$testeo, $media]) }}"
                                        class="mt-1 mr-2 inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 hover:underline">

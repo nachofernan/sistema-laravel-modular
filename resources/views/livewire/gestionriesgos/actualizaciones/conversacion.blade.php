@@ -97,7 +97,7 @@
                     <li wire:key="nota-{{ $nota->id }}" class="px-5 py-4">
                         <div class="flex items-baseline justify-between gap-3">
                             <p class="text-sm">
-                                <span class="font-bold text-gray-900">{{ $autor?->name ?? '—' }}</span>
+                                <span class="font-bold text-gray-900">{{ $autor?->realname ?? '—' }}</span>
                                 @if($rol || $autor?->area)
                                     <span class="text-xs text-gray-500">— {{ collect([$rol, $autor?->area?->nombre])->filter()->join(', ') }}</span>
                                 @endif
@@ -153,7 +153,7 @@
                             <a href="{{ route('gestionriesgos.actualizaciones.adjuntos.download', [$x['actualizacion'], $media]) }}"
                                class="block text-sm font-semibold text-gray-800 hover:text-indigo-700 truncate">{{ $media->file_name }}</a>
                             <p class="text-[11px] text-gray-500 truncate">
-                                {{ $x['actualizacion']->user?->name ?? '—' }} · {{ $media->created_at?->format('d/m/Y H:i') }} · {{ $media->human_readable_size }}
+                                {{ $x['actualizacion']->user?->realname ?? '—' }} · {{ $media->created_at?->format('d/m/Y H:i') }} · {{ $media->human_readable_size }}
                                 <span class="text-gray-400">· en «{{ \Illuminate\Support\Str::limit($x['actualizacion']->mensaje, 40) }}»</span>
                             </p>
                         </div>

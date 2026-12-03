@@ -155,7 +155,7 @@
                             </td>
                             <td class="px-6 py-4 text-xs">
                                 <div class="space-y-1">
-                                    <div class="text-gray-600">{{ $tarea->user->name ?? '—' }}</div>
+                                    <div class="text-gray-600">{{ $tarea->user->realname ?? '—' }}</div>
                                     <div class="text-gray-500">{{ $tarea->area->nombre ?? '—' }}</div>
                                 </div>
                             </td>

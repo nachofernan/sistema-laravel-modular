@@ -165,7 +165,7 @@
                             </td>
                             <td class="px-4 py-3 text-gray-600">
                                 <div>{{ $elemento->area?->nombre ?? '—' }}</div>
-                                <div class="text-xs text-gray-400">{{ $elemento->user?->name ?? 'Sin responsable' }}</div>
+                                <div class="text-xs text-gray-400">{{ $elemento->user?->realname ?? 'Sin responsable' }}</div>
                             </td>
                             <td class="px-4 py-3">
                                 <div class="flex flex-wrap gap-1">
@@ -194,7 +194,7 @@
                                         <div class="flex flex-wrap items-center gap-2">
                                             @if ($r?->firmado_en)
                                                 <span class="text-xs text-green-700 font-semibold">✓ Firmado</span>
-                                                <span class="text-xs text-gray-400">{{ $r->firmadoPor?->name }} · {{ $r->firmado_en->format('d/m/Y') }}</span>
+                                                <span class="text-xs text-gray-400">{{ $r->firmadoPor?->realname }} · {{ $r->firmado_en->format('d/m/Y') }}</span>
                                                 @if ($fila['salida'] === 'baja')
                                                     <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700">Baja propuesta · espera al comité</span>
                                                 @elseif ($fila['salida'] === 'arreglos')
@@ -204,7 +204,7 @@
                                                 @endif
                                             @else
                                                 @if ($r?->revisado_en)
-                                                    <span class="text-xs text-indigo-700">Revisado por {{ $r->revisadoPor?->name }} · {{ $r->revisado_en->format('d/m/Y') }}</span>
+                                                    <span class="text-xs text-indigo-700">Revisado por {{ $r->revisadoPor?->realname }} · {{ $r->revisado_en->format('d/m/Y') }}</span>
                                                 @else
                                                     <span class="text-xs text-gray-400">Pendiente</span>
                                                 @endif
@@ -234,7 +234,7 @@
                                                                             'nombre' => $elemento->nombre, 'peis' => $tipo === 'objetivo' && $elemento->es_peis, 'gerencia' => $g->nombre,
                                                                             'advertencias' => $previos->where('severidad', 'advertencia')->pluck('mensaje')->values(),
                                                                             'enCurso' => $previos->where('severidad', 'en_curso')->pluck('mensaje')->values(),
-                                                                            'cambios' => $validables->map(fn ($a) => ['autor' => $a->user?->name, 'mensaje' => $a->mensaje, 'lineas' => $fila['lineasCambios'][$a->id]])->values(),
+                                                                            'cambios' => $validables->map(fn ($a) => ['autor' => $a->user?->realname, 'mensaje' => $a->mensaje, 'lineas' => $fila['lineasCambios'][$a->id]])->values(),
                                                                         ]))"
                                                                         class="px-2 py-1 text-xs font-semibold text-white bg-violet-600 hover:bg-violet-700 rounded-md">
                                                                     ✓ Validar y firmar

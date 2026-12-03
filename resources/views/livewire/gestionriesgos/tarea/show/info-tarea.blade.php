@@ -52,7 +52,7 @@
         </div>
         <div class="flex items-center justify-between gap-3 py-1.5">
             <dt class="text-gray-500">Asignada a</dt>
-            <dd class="text-gray-800 truncate">{{ $tarea->user->name ?? '—' }}</dd>
+            <dd class="text-gray-800 truncate">{{ $tarea->user->realname ?? '—' }}</dd>
         </div>
         <div class="flex items-center justify-between gap-3 py-1.5">
             <dt class="text-gray-500">Área</dt>

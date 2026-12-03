@@ -223,6 +223,6 @@ class GestionRelacionesAutorizacionTest extends TestCase
         $actualizacion = $riesgo->actualizaciones()->latest('id')->first();
 
         $this->assertNotNull($actualizacion);
-        $this->assertSame($this->gerenteProd->name, $actualizacion->data['activated_by'] ?? null);
+        $this->assertSame($this->gerenteProd->realname, $actualizacion->data['activated_by'] ?? null);
     }
 }

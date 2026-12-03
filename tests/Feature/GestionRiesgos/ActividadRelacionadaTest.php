@@ -173,7 +173,7 @@ class ActividadRelacionadaTest extends TestCase
             'user_id' => $this->gerente->id,
             'mensaje' => 'Ya no aplica',
             'estado_id' => Estado::aprobado()->id,
-            'data' => ['tipo' => 'cambio', 'eliminacion' => true, 'activated_by' => $this->gerente->name, 'diff' => [
+            'data' => ['tipo' => 'cambio', 'eliminacion' => true, 'activated_by' => $this->gerente->realname, 'diff' => [
                 'campos' => ['estado' => ['antes' => 'aprobado', 'despues' => 'borrado']],
                 'relaciones' => ['tareas' => ['quita' => [['id' => $tarea->id, 'nombre' => $tarea->nombre]]]],
             ]],
@@ -225,7 +225,7 @@ class ActividadRelacionadaTest extends TestCase
             'mensaje' => 'Se revisó el diseño del control.',
             'estado_id' => Estado::aprobado()->id,
             'aprobado_por_id' => $auditor->id,
-            'data' => ['tipo' => 'cambio', 'origen' => 'reevaluacion_auditor', 'activated_by' => $auditor->name,
+            'data' => ['tipo' => 'cambio', 'origen' => 'reevaluacion_auditor', 'activated_by' => $auditor->realname,
                 'diff' => ['campos' => ['evaluacion' => ['antes' => null, 'despues' => null]]]],
         ]);
 

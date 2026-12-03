@@ -135,7 +135,7 @@
                             </td>
                             <td class="px-6 py-4 text-xs">
                                 <div class="space-y-1">
-                                    <div class="text-gray-600">{{ $objetivo->user->name ?? '—' }}</div>
+                                    <div class="text-gray-600">{{ $objetivo->user->realname ?? '—' }}</div>
                                     <div class="text-gray-500">{{ $objetivo->area->nombre ?? '—' }}</div>
                                 </div>
                             </td>

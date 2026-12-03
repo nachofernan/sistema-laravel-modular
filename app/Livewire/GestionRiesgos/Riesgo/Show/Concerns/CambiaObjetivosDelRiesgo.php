@@ -50,7 +50,7 @@ trait CambiaObjetivosDelRiesgo
             }
             // Se aplica en el acto: activated_by hace que el historial lo rotule
             // "Cambios aplicados" y no "Cambios propuestos".
-            $data['activated_by'] = Auth::user()->name;
+            $data['activated_by'] = Auth::user()->realname;
             $riesgo->objetivos()->sync($ids);
             $riesgo->actualizaciones()->create([
                 'user_id' => Auth::id(),

@@ -2240,3 +2240,37 @@ Tests: `una_tarea_sin_plan_o_sin_fecha_es_error_y_vencida_advertencia`,
 `una_tarea_sin_fecha_no_se_crea_desde_el_plan`, `no_se_puede_proponer_dejar_la_tarea_sin_fecha`.
 
 Fuente: sesión 2026-12-03, con el usuario presente.
+
+## D-063 — El módulo graba y muestra el nombre real del usuario (2026-12-03)
+
+**Decisión.**
+- Todo lo que muestra o graba el nombre de una persona usa `users.realname`, no `users.name`. En
+  plataforma `name` es un username interno que muchos usuarios no tienen; `realname` lo tienen
+  todos. Abarca vistas, selects de responsable (ordenados por `realname`), PDF de Pendientes,
+  mensajes del historial («Validado/Aprobado/Rechazado por …», «La tarea … fue … por …») y
+  `data.activated_by` de las propuestas.
+- La migración de datos `2026_12_03_100000_nombres_reales_en_actualizaciones` corrige lo grabado:
+  - completa los `activated_by` en null con el realname de quien aplicó la propuesta (aprobó ›
+    validó › registró);
+  - reemplaza los `name` grabados en `activated_by` y en esos mensajes por el realname.
+
+**Motivo.** Con `name` null los nombres salían vacíos y, peor, `activated_by` quedaba null: como
+`propuestasPendientes()` toma por pendiente lo que no tiene `activated_by`, una propuesta ya
+aplicada seguía figurando como pendiente.
+
+**Descartado.**
+- `nombre_completo` (accessor de `User`): el resto de plataforma usa `realname` directo y todos lo
+  tienen.
+- Guardar el id del usuario en lugar del texto en `activated_by`: cambia el contrato de `data`
+  que leen muchas vistas; no hace falta para resolver el problema.
+- Reescribir el nombre en el mensaje de anulación de firma de la revisión inicial: es reciente y
+  casi no tiene registros.
+
+**Efecto en cascada anotado.** Núcleo de propuestas (`activated_by` decide qué está pendiente):
+lleva test. Tests ajustados para comparar con `realname` (`ActividadRelacionadaTest`,
+`FichaRiesgoTest`, `GestionRelacionesAutorizacionTest`, `RevisionInicialFichaTest`).
+
+Tests: `una_propuesta_aplicada_por_un_usuario_sin_name_no_queda_pendiente`,
+`la_migracion_de_nombres_completa_activated_by_y_reescribe_los_mensajes`.
+
+Fuente: sesión 2026-12-03, con el usuario presente.

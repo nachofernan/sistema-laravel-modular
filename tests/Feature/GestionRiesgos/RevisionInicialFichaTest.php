@@ -115,7 +115,7 @@ class RevisionInicialFichaTest extends TestCase
 
         $this->card($this->gerente, 'riesgo', $riesgo->id)
             ->assertSee('Revisión inicial firmada por')
-            ->assertSee($this->gerente->name)
+            ->assertSee($this->gerente->realname)
             ->assertDontSee('No tiene evaluación vigente')
             ->assertDontSee('data-revision-recalcular', false);
     }

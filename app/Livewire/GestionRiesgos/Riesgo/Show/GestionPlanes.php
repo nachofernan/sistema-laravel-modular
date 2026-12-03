@@ -247,7 +247,7 @@ class GestionPlanes extends Component
             if ($aplicarAhora) {
                 // El cambio se aplica en el acto: se marca activated_by para que el
                 // historial lo rotule "Cambios aplicados" y no "Cambios propuestos".
-                $data['activated_by'] = Auth::user()->name;
+                $data['activated_by'] = Auth::user()->realname;
                 $riesgo->planesAccion()->sync($sync);
                 $riesgo->actualizaciones()->create([
                     'user_id' => Auth::id(),

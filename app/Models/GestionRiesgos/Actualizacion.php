@@ -385,7 +385,7 @@ class Actualizacion extends Model implements HasMedia
         }
         $aplicar = static::seAplicaAlRegistrar($estadoId, $estadoEntidad);
         if ($aplicar) {
-            $data['activated_by'] = $usuario->name;
+            $data['activated_by'] = $usuario->realname;
         }
 
         return DB::connection('gestionriesgos')->transaction(function () use ($entidad, $usuario, $mensaje, $campos, $estadoId, $data, $aplicar, $columnasComite) {
@@ -435,7 +435,7 @@ class Actualizacion extends Model implements HasMedia
                 ->all();
         }
         if ($aplicar) {
-            $data['activated_by'] = $usuario->name;
+            $data['activated_by'] = $usuario->realname;
         }
 
         return DB::connection('gestionriesgos')->transaction(function () use ($entidad, $usuario, $mensaje, $relacion, $ids, $campos, $estadoId, $data, $aplicar, $columnasComite) {
@@ -486,7 +486,7 @@ class Actualizacion extends Model implements HasMedia
         ]);
         $aplicar = $estadoId === Estado::aprobado()->id;
         if ($aplicar) {
-            $data['activated_by'] = $usuario->name;
+            $data['activated_by'] = $usuario->realname;
         }
 
         return DB::connection('gestionriesgos')->transaction(function () use ($entidad, $usuario, $observaciones, $estadoId, $data, $aplicar, $columnasComite) {
@@ -719,7 +719,7 @@ class Actualizacion extends Model implements HasMedia
             ]);
 
             if ($this->actualizable?->estado?->nombre === 'validado') {
-                $this->update(['data' => array_merge($this->data ?? [], ['activated_by' => $usuario->name])]);
+                $this->update(['data' => array_merge($this->data ?? [], ['activated_by' => $usuario->realname])]);
                 $this->fresh()->aplicarCambios($usuario);
             }
         });
@@ -738,7 +738,7 @@ class Actualizacion extends Model implements HasMedia
                 'estado_id' => Estado::aprobado()->id,
                 'aprobado_por_id' => $usuario->id,
                 'aprobado_en' => now(),
-                'data' => array_merge($this->data ?? [], ['activated_by' => $usuario->name]),
+                'data' => array_merge($this->data ?? [], ['activated_by' => $usuario->realname]),
             ] + static::columnasComite($comite));
             $this->fresh()->aplicarCambios($usuario);
         });
@@ -775,7 +775,7 @@ class Actualizacion extends Model implements HasMedia
     {
         return $entidad->actualizaciones()->create([
             'user_id' => $usuario->id,
-            'mensaje' => "Rechazado por {$usuario->name}: {$motivo}",
+            'mensaje' => "Rechazado por {$usuario->realname}: {$motivo}",
             'estado_id' => Estado::borrado()->id,
             'rechazado_por_id' => $usuario->id,
             'rechazado_en' => now(),

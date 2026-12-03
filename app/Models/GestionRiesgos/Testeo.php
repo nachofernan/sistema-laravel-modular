@@ -101,7 +101,7 @@ class Testeo extends Model implements HasMedia
                         'tipo' => 'cambio',
                         'origen' => 'testeo',
                         'testeo_id' => $testeo->id,
-                        'activated_by' => $auditor->name,
+                        'activated_by' => $auditor->realname,
                         'diff' => ['relaciones' => ['controles' => ['cambia' => [[
                             'id' => $control->id,
                             'nombre' => $control->nombre,

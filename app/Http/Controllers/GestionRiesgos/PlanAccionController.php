@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\GestionRiesgos;
 
+use App\Http\Controllers\Controller;
 use App\Http\Controllers\GestionRiesgos\Concerns\OpcionesAreaResponsable;
 use App\Http\Controllers\GestionRiesgos\Concerns\ProponeEliminacion;
 use App\Http\Controllers\GestionRiesgos\Concerns\RechazaElemento;
-use App\Http\Controllers\Controller;
 use App\Models\GestionRiesgos\Actualizacion;
 use App\Models\GestionRiesgos\Estado;
 use App\Models\GestionRiesgos\PlanAccion;
@@ -186,7 +186,7 @@ class PlanAccionController extends Controller
 
         $planAccion->actualizaciones()->create([
             'user_id' => Auth::id(),
-            'mensaje' => 'Validado por '.Auth::user()->name,
+            'mensaje' => 'Validado por '.Auth::user()->realname,
             'estado_id' => Estado::validado()->id,
             'data' => ['tipo' => 'validacion'],
         ]);
@@ -225,7 +225,7 @@ class PlanAccionController extends Controller
             }
 
             $planAccion->update(['estado_id' => Estado::aprobado()->id]);
-            $this->logAprobado($planAccion, 'Aprobado por '.Auth::user()->name, comite: $comite);
+            $this->logAprobado($planAccion, 'Aprobado por '.Auth::user()->realname, comite: $comite);
         });
 
         return back()->with('ok', 'Plan aprobado correctamente.');

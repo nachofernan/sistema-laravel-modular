@@ -59,7 +59,7 @@
                                     <span class="font-medium text-gray-400">Elemento eliminado</span>
                                 @endif
                                 <span class="text-xs text-gray-500">
-                                    {{ $actualizacion->user?->name }} · {{ $actualizacion->created_at->format('d/m/Y H:i') }}
+                                    {{ $actualizacion->user?->realname }} · {{ $actualizacion->created_at->format('d/m/Y H:i') }}
                                 </span>
                             </div>
                             <p class="mt-1 text-gray-600">{{ $actualizacion->mensaje }}</p>

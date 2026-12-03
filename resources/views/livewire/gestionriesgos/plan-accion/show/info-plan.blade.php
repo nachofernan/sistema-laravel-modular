@@ -69,7 +69,7 @@
         </div>
         <div class="flex items-center justify-between gap-3 py-1.5">
             <dt class="text-gray-500">Responsable</dt>
-            <dd class="text-gray-800 truncate">{{ $planAccion->user->name ?? '—' }}</dd>
+            <dd class="text-gray-800 truncate">{{ $planAccion->user->realname ?? '—' }}</dd>
         </div>
         <div class="flex items-center justify-between gap-3 py-1.5">
             <dt class="text-gray-500">Área</dt>

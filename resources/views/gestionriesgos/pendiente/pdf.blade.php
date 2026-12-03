@@ -25,7 +25,7 @@
     <div class="header">
         <h2 style="margin: 0;">PENDIENTES</h2>
     </div>
-    <p class="subtitulo">Generado por {{ $user->name }} el {{ now()->format('d/m/Y H:i') }} hs</p>
+    <p class="subtitulo">Generado por {{ $user->realname }} el {{ now()->format('d/m/Y H:i') }} hs</p>
 
     @php
         $naturalezas = ['alta' => 'Altas', 'cambio' => 'Cambios', 'baja' => 'Bajas'];

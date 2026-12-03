@@ -55,7 +55,7 @@
                         {{ $propuesta->actualizable->nombre }}
                     </a>
                     <span class="shrink-0 text-[11px] text-gray-500">
-                        {{ $propuesta->user?->name }} · {{ $propuesta->estado?->nombre === 'validado' ? 'espera al comité' : 'espera validación' }}
+                        {{ $propuesta->user?->realname }} · {{ $propuesta->estado?->nombre === 'validado' ? 'espera al comité' : 'espera validación' }}
                     </span>
                 </div>
             @endforeach

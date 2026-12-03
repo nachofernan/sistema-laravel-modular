@@ -302,7 +302,7 @@ class ValidacionMasivaService
                 ->update(['estado_id' => Estado::validado()->id]);
             $entidad->actualizaciones()->create([
                 'user_id' => $usuario->id,
-                'mensaje' => 'Validado por '.$usuario->name,
+                'mensaje' => 'Validado por '.$usuario->realname,
                 'estado_id' => Estado::validado()->id,
                 'data' => ['tipo' => 'validacion'],
             ]);
@@ -323,7 +323,7 @@ class ValidacionMasivaService
             $entidad->update(['estado_id' => Estado::aprobado()->id]);
             $entidad->actualizaciones()->create([
                 'user_id' => $usuario->id,
-                'mensaje' => 'Aprobado por '.$usuario->name,
+                'mensaje' => 'Aprobado por '.$usuario->realname,
                 'estado_id' => Estado::aprobado()->id,
                 'data' => null,
             ] + Actualizacion::columnasComite($comite));

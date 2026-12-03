@@ -141,10 +141,10 @@
                         @foreach($participantes as $p)
                             <li class="flex items-center gap-2.5">
                                 <span class="shrink-0 w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-extrabold inline-flex items-center justify-center uppercase">
-                                    {{ collect(explode(' ', $p['user']?->name ?? '?'))->take(2)->map(fn ($s) => mb_substr($s, 0, 1))->join('') }}
+                                    {{ collect(explode(' ', $p['user']?->realname ?? '?'))->take(2)->map(fn ($s) => mb_substr($s, 0, 1))->join('') }}
                                 </span>
                                 <span class="min-w-0 flex-1">
-                                    <span class="block text-xs font-semibold text-gray-800 truncate">{{ $p['user']?->name ?? '—' }}</span>
+                                    <span class="block text-xs font-semibold text-gray-800 truncate">{{ $p['user']?->realname ?? '—' }}</span>
                                     <span class="block text-[10px] text-gray-400 truncate">
                                         {{ $p['user']?->area?->nombre ?? 'Comité' }} · últ. {{ $p['ultima']?->diffForHumans() }}
                                     </span>
@@ -183,10 +183,10 @@
                                     // Circuito de la entrada, paso por paso.
                                     $pasos = collect();
                                     if (!$x['esNota']) {
-                                        $pasos->push(['bg-gray-400', $x['tipo'] === 'creacion' ? 'Creado' : ($x['tipo'] === 'cambio' ? 'Propuesto' : 'Registrado'), $autor?->name, $a->created_at]);
-                                        if ($a->validado_por_id) $pasos->push(['bg-blue-500', 'Validada', $a->validadoPor?->name, $a->validado_en]);
-                                        if ($a->aprobado_por_id) $pasos->push(['bg-emerald-600', 'Aprobada', $a->aprobadoPor?->name, $a->aprobado_en]);
-                                        if ($a->rechazado_por_id) $pasos->push(['bg-red-500', 'Rechazada', $a->rechazadoPor?->name, $a->rechazado_en]);
+                                        $pasos->push(['bg-gray-400', $x['tipo'] === 'creacion' ? 'Creado' : ($x['tipo'] === 'cambio' ? 'Propuesto' : 'Registrado'), $autor?->realname, $a->created_at]);
+                                        if ($a->validado_por_id) $pasos->push(['bg-blue-500', 'Validada', $a->validadoPor?->realname, $a->validado_en]);
+                                        if ($a->aprobado_por_id) $pasos->push(['bg-emerald-600', 'Aprobada', $a->aprobadoPor?->realname, $a->aprobado_en]);
+                                        if ($a->rechazado_por_id) $pasos->push(['bg-red-500', 'Rechazada', $a->rechazadoPor?->realname, $a->rechazado_en]);
                                         if (!empty($data['activated_by']) && !$a->aprobado_por_id) $pasos->push(['bg-emerald-500', 'Aplicada', $data['activated_by'], null]);
                                         if ($x['estado'] === 'borrado' && !$a->rechazado_por_id) $pasos->push(['bg-gray-400', 'Retirada', null, $a->updated_at]);
                                     }
@@ -203,7 +203,7 @@
                                             <div class="min-w-0">
                                                 <p @class(['text-sm text-gray-900 leading-snug', 'font-bold' => !$x['esNota'], 'whitespace-pre-line' => $x['esNota']])>{{ $a->mensaje }}</p>
                                                 <p class="mt-0.5 text-[11px] text-gray-500">
-                                                    <span class="font-semibold text-gray-700">{{ $autor?->name ?? '—' }}</span>
+                                                    <span class="font-semibold text-gray-700">{{ $autor?->realname ?? '—' }}</span>
                                                     @if($autor?->area) <span class="text-gray-400">({{ $autor->area->nombre }})</span> @endif
                                                     · <time title="{{ $a->created_at?->diffForHumans() }}">{{ $a->created_at?->format('d/m/Y H:i:s') }}</time>
                                                     <span class="text-gray-300">· #{{ $a->id }}</span>

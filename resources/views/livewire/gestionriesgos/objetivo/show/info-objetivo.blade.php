@@ -53,7 +53,7 @@
         </div>
         <div class="flex items-center justify-between gap-3 py-1.5">
             <dt class="text-gray-500">Registrado por</dt>
-            <dd class="text-gray-800 truncate">{{ $objetivo->user->name ?? '—' }}</dd>
+            <dd class="text-gray-800 truncate">{{ $objetivo->user->realname ?? '—' }}</dd>
         </div>
         <div class="flex items-center justify-between py-1.5">
             <dt class="text-gray-500">Creado</dt>

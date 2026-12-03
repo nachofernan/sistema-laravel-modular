@@ -9,7 +9,7 @@
         area: @js((string) $areaSeleccionada),
         responsable: @js((string) $responsableSeleccionado),
         porArea: @js((object) $responsablesPorArea),
-        usuarios: @js($usuarios->map(fn ($u) => ['id' => $u->id, 'name' => $u->name])->values()),
+        usuarios: @js($usuarios->map(fn ($u) => ['id' => $u->id, 'realname' => $u->realname])->values()),
         get opciones() {
             const ids = this.porArea[this.area] ?? [];
             return this.usuarios.filter(u => ids.includes(u.id));
@@ -33,7 +33,7 @@
             class="w-full border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 @error('user_id') border-red-300 @enderror">
             <option value="">— Sin asignar —</option>
             <template x-for="u in opciones" :key="u.id">
-                <option :value="u.id" x-text="u.name" :selected="String(u.id) === responsable"></option>
+                <option :value="u.id" x-text="u.realname" :selected="String(u.id) === responsable"></option>
             </template>
         </select>
         @error('user_id') <p class="text-xs text-red-500 mt-1.5 font-medium">{{ $message }}</p> @enderror

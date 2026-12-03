@@ -122,7 +122,7 @@
                                     <span class="text-[9px] text-gray-400 shrink-0">{{ $tarea->fecha->format('d/m/Y') }}</span>
                                 @endif
                                 @if($tarea->user)
-                                    <span class="text-[9px] text-gray-400 shrink-0 truncate max-w-[80px]">{{ $tarea->user->name }}</span>
+                                    <span class="text-[9px] text-gray-400 shrink-0 truncate max-w-[80px]">{{ $tarea->user->realname }}</span>
                                 @endif
                             </div>
                         </div>

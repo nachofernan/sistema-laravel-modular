@@ -76,7 +76,7 @@ class FichaRiesgoTest extends TestCase
 
         $this->assertEquals('Nueva descripción', $this->riesgo->refresh()->descripcion);
         $act = $this->riesgo->actualizaciones()->sole();
-        $this->assertEquals($this->gerente->name, $act->data['activated_by']);
+        $this->assertEquals($this->gerente->realname, $act->data['activated_by']);
     }
 
     #[Test]

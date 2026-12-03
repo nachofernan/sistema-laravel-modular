@@ -35,8 +35,8 @@ trait OpcionesAreaResponsable
         $areas = Area::whereIn('id', $this->idsAreasPermitidas($areaActual))->orderBy('nombre')->get();
         $usuarios = User::whereNotNull('area_id')
             ->when($responsableActual, fn ($q) => $q->orWhere('id', $responsableActual))
-            ->orderBy('name')
-            ->get(['id', 'name', 'area_id']);
+            ->orderBy('realname')
+            ->get(['id', 'realname', 'area_id']);
 
         $responsablesPorArea = [];
         foreach ($areas as $area) {

@@ -84,7 +84,7 @@
                             @if($tarea->user)
                                 <div class="flex justify-between">
                                     <dt class="text-gray-400 font-medium">Asignado a</dt>
-                                    <dd class="text-gray-700">{{ $tarea->user->name }}</dd>
+                                    <dd class="text-gray-700">{{ $tarea->user->realname }}</dd>
                                 </div>
                             @endif
                             @if($tarea->area)

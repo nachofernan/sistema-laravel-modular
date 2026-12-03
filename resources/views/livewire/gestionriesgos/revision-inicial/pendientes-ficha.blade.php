@@ -5,7 +5,7 @@
             <svg class="h-4 w-4 text-green-600" viewBox="0 0 20 20" fill="currentColor">
                 <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
             </svg>
-            Revisión inicial firmada por <strong class="font-semibold text-gray-700">{{ $firma->firmadoPor?->name ?? '—' }}</strong>
+            Revisión inicial firmada por <strong class="font-semibold text-gray-700">{{ $firma->firmadoPor?->realname ?? '—' }}</strong>
             el {{ $firma->firmado_en->format('d/m/Y') }}
         </p>
     @else
@@ -32,7 +32,7 @@
                 </h2>
                 <div class="flex items-center gap-3 text-[11px] text-gray-500">
                     @if($revision?->revisado_en)
-                        <span>Revisado por {{ $revision->revisadoPor?->name ?? '—' }} el {{ $revision->revisado_en->format('d/m/Y') }}</span>
+                        <span>Revisado por {{ $revision->revisadoPor?->realname ?? '—' }} el {{ $revision->revisado_en->format('d/m/Y') }}</span>
                     @endif
                     @if(Route::has('gestionriesgos.revision-inicial.index'))
                         <a href="{{ route('gestionriesgos.revision-inicial.index', $tipo !== 'riesgo' ? ['tipo' => $tipo] : []) }}"

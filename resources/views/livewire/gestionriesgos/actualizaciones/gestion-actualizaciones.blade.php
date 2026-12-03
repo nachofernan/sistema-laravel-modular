@@ -126,7 +126,7 @@
                                 <x-gestionriesgos.estado-badge :estado="$actualizacion->estado" size="sm" />
                             @endif
                             @if($actualizacion->user)
-                                <span class="text-xs text-gray-500">{{ $actualizacion->user->name }}</span>
+                                <span class="text-xs text-gray-500">{{ $actualizacion->user->realname }}</span>
                             @endif
                             <span class="text-xs text-gray-400">
                                 {{ \Carbon\Carbon::parse($actualizacion->created_at)->format('d/m/Y H:i') }}
@@ -136,17 +136,17 @@
                         {{-- Trazabilidad de validación/aprobación/rechazo: quién y cuándo, no solo quién propuso --}}
                         @if($actualizacion->validado_por_id)
                             <p class="text-[11px] text-gray-500">
-                                Validado por {{ $actualizacion->validadoPor?->name }} — {{ $actualizacion->validado_en?->format('d/m/Y H:i') }}
+                                Validado por {{ $actualizacion->validadoPor?->realname }} — {{ $actualizacion->validado_en?->format('d/m/Y H:i') }}
                             </p>
                         @endif
                         @if($actualizacion->aprobado_por_id)
                             <p class="text-[11px] text-gray-500">
-                                Aprobado por {{ $actualizacion->aprobadoPor?->name }} — {{ $actualizacion->aprobado_en?->format('d/m/Y H:i') }}
+                                Aprobado por {{ $actualizacion->aprobadoPor?->realname }} — {{ $actualizacion->aprobado_en?->format('d/m/Y H:i') }}
                             </p>
                         @endif
                         @if($actualizacion->rechazado_por_id)
                             <p class="text-[11px] text-red-500">
-                                Rechazado por {{ $actualizacion->rechazadoPor?->name }} — {{ $actualizacion->rechazado_en?->format('d/m/Y H:i') }}
+                                Rechazado por {{ $actualizacion->rechazadoPor?->realname }} — {{ $actualizacion->rechazado_en?->format('d/m/Y H:i') }}
                             </p>
                         @endif
 

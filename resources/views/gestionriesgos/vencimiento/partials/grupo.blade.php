@@ -43,7 +43,7 @@
                         @endif
                         &middot; {{ $tarea->area?->nombre ?? 'Sin área' }}
                         @if($tarea->user)
-                            &middot; {{ $tarea->user->name }}
+                            &middot; {{ $tarea->user->realname }}
                         @endif
                     </p>
                 </div>

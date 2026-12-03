@@ -182,7 +182,7 @@ class TareaController extends Controller
 
         $tarea->actualizaciones()->create([
             'user_id' => Auth::id(),
-            'mensaje' => 'Validado por '.Auth::user()->name,
+            'mensaje' => 'Validado por '.Auth::user()->realname,
             'estado_id' => Estado::validado()->id,
             'data' => ['tipo' => 'validacion'],
         ]);
@@ -217,7 +217,7 @@ class TareaController extends Controller
             }
 
             $tarea->update(['estado_id' => Estado::aprobado()->id]);
-            $this->logAprobado($tarea, 'Aprobado por '.Auth::user()->name, comite: $comite);
+            $this->logAprobado($tarea, 'Aprobado por '.Auth::user()->realname, comite: $comite);
             $tarea->registrarEnSusPlanes('aprobada', Auth::user());
         });
 

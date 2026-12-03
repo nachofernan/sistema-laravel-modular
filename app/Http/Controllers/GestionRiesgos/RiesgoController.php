@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\GestionRiesgos;
 
 use App\Enums\GestionRiesgos\MetodoEvaluacion;
-use App\Http\Controllers\GestionRiesgos\Concerns\RechazaElemento;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\GestionRiesgos\Concerns\RechazaElemento;
 use App\Models\GestionRiesgos\Actualizacion;
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Control;
@@ -377,7 +377,7 @@ class RiesgoController extends Controller
                 DB::connection('gestionriesgos')->transaction(function () use ($riesgo, $nuevos, $diff, $respuestas, $estadoId, $aplicar) {
                     $data = ['tipo' => 'cambio', 'campos' => $nuevos, 'diff' => ['campos' => $diff], 'respuestas' => $respuestas];
                     if ($aplicar) {
-                        $data['activated_by'] = Auth::user()->name;
+                        $data['activated_by'] = Auth::user()->realname;
                     }
 
                     $riesgo->actualizaciones()->create([
@@ -497,7 +497,7 @@ class RiesgoController extends Controller
 
         $riesgo->actualizaciones()->create([
             'user_id' => Auth::id(),
-            'mensaje' => 'Validado por '.Auth::user()->name,
+            'mensaje' => 'Validado por '.Auth::user()->realname,
             'estado_id' => Estado::validado()->id,
             'data' => ['tipo' => 'validacion'],
         ]);
@@ -541,7 +541,7 @@ class RiesgoController extends Controller
                 'aprobado_por_id' => Auth::id(),
                 'aprobado_en' => now(),
             ]);
-            $this->logAprobado($riesgo, 'Aprobado por '.Auth::user()->name, comite: $comite);
+            $this->logAprobado($riesgo, 'Aprobado por '.Auth::user()->realname, comite: $comite);
         });
 
         return back()->with('ok', 'Riesgo aprobado correctamente.');

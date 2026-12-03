@@ -21,7 +21,7 @@
             <div class="min-w-0">
                 <p class="text-sm font-bold text-gray-900 leading-snug">{{ $x['mensaje'] }}</p>
                 <p class="mt-0.5 text-[11px] text-gray-500">
-                    <span class="font-semibold text-gray-700">{{ $t->user?->name ?? '—' }}</span>
+                    <span class="font-semibold text-gray-700">{{ $t->user?->realname ?? '—' }}</span>
                     @if($t->user?->area) <span class="text-gray-400">({{ $t->user->area->nombre }})</span> @endif
                     · <time title="Registrado {{ $t->created_at?->format('d/m/Y H:i:s') }}">testeado el {{ $t->fecha?->format('d/m/Y') }}</time>
                 </p>

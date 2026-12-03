@@ -78,7 +78,7 @@
                             @if($objetivo->user)
                                 <div class="flex justify-between">
                                     <dt class="text-gray-400 font-medium">Responsable</dt>
-                                    <dd class="text-gray-700">{{ $objetivo->user->name }}</dd>
+                                    <dd class="text-gray-700">{{ $objetivo->user->realname }}</dd>
                                 </div>
                             @endif
                             <div class="flex justify-between">

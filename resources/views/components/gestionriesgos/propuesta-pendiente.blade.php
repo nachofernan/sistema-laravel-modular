@@ -17,7 +17,7 @@
 
     $esperaComite = $propuesta->estado?->nombre === 'validado';
     $situacion = $esperaComite ? 'espera al comité' : 'espera validación';
-    $situacionTitulo = $esperaComite ? 'Validada por '.($propuesta->validadoPor?->name ?? 'la gerencia') : 'Pendiente de validación de un responsable primario';
+    $situacionTitulo = $esperaComite ? 'Validada por '.($propuesta->validadoPor?->realname ?? 'la gerencia') : 'Pendiente de validación de un responsable primario';
 
     $evento = ['objetivos' => 'ver-objetivo', 'controles' => 'ver-control', 'planesAccion' => 'ver-plan', 'tareas' => 'ver-tarea'][$parte] ?? null;
 
@@ -76,7 +76,7 @@
                 </p>
             @endforeach
             <p class="pl-7 text-[11px] text-gray-400 truncate">
-                {{ $propuesta->user?->name ?? '—' }} · <time title="{{ $propuesta->created_at?->format('d/m/Y H:i') }}">{{ $propuesta->created_at?->diffForHumans() }}</time>
+                {{ $propuesta->user?->realname ?? '—' }} · <time title="{{ $propuesta->created_at?->format('d/m/Y H:i') }}">{{ $propuesta->created_at?->diffForHumans() }}</time>
                 · <span class="font-semibold {{ $esperaComite ? 'text-blue-600' : 'text-amber-700' }}" title="{{ $situacionTitulo }}">{{ $situacion }}</span>
             </p>
         </div>
@@ -89,7 +89,7 @@
     <div wire:key="propuesta-{{ $propuesta->id }}" class="rounded-lg border border-amber-200 bg-white px-3 py-2.5">
         <div class="flex items-start justify-between gap-3">
             <p class="text-[11px] text-gray-400 pt-0.5">
-                <span class="font-semibold text-gray-600">{{ $propuesta->user?->name ?? '—' }}</span>
+                <span class="font-semibold text-gray-600">{{ $propuesta->user?->realname ?? '—' }}</span>
                 · <time title="{{ $propuesta->created_at?->format('d/m/Y H:i') }}">{{ $propuesta->created_at?->diffForHumans() }}</time>
                 · <span class="font-semibold {{ $esperaComite ? 'text-blue-600' : 'text-amber-700' }}" title="{{ $situacionTitulo }}">{{ $situacion }}</span>
             </p>

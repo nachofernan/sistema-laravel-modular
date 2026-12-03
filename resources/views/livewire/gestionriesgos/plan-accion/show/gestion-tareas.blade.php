@@ -181,7 +181,7 @@
                             <select wire:model="nueva.user_id" class="{{ $campo }} @error('nueva.user_id') border-red-300 @enderror">
                                 <option value="">— Sin asignar —</option>
                                 @foreach($responsablesNueva as $usuario)
-                                    <option value="{{ $usuario->id }}" wire:key="resp-{{ $usuario->id }}">{{ $usuario->name }}</option>
+                                    <option value="{{ $usuario->id }}" wire:key="resp-{{ $usuario->id }}">{{ $usuario->realname }}</option>
                                 @endforeach
                             </select>
                             @error('nueva.user_id') <p class="text-xs text-red-500 mt-1 font-medium">{{ $message }}</p> @enderror

@@ -209,7 +209,7 @@ class RevisionInicial extends Model
 
                 $elemento->actualizaciones()->create([
                     'user_id' => $usuario->id,
-                    'mensaje' => 'Se anuló la firma de la revisión inicial ('.($firma->firmadoPor?->name ?? '—')
+                    'mensaje' => 'Se anuló la firma de la revisión inicial ('.($firma->firmadoPor?->realname ?? '—')
                         .', '.$firma->firmado_en->format('d/m/Y').'): se rechazó una propuesta en la que se apoyaba. Vuelve a la revisión.',
                     'estado_id' => Estado::aprobado()->id,
                 ]);

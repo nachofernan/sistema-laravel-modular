@@ -61,7 +61,7 @@
                             @if($control->user)
                                 <div class="flex justify-between">
                                     <dt class="text-gray-400 font-medium">Responsable</dt>
-                                    <dd class="text-gray-700">{{ $control->user->name }}</dd>
+                                    <dd class="text-gray-700">{{ $control->user->realname }}</dd>
                                 </div>
                             @endif
                             <div class="flex justify-between">

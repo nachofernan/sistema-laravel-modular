@@ -233,7 +233,7 @@ class GestionTareas extends Component
                 'estado_id' => $estado->id,
                 // Registro de algo ya hecho, no una propuesta: el vínculo sigue a la tarea.
                 // tarea_creada: la actividad muestra al lado el estado actual de la tarea (D-031).
-                'data' => ['tipo' => 'edicion', 'activated_by' => $user->name, 'tarea_creada' => $tarea->id, 'diff' => ['relaciones' => ['tareas' => [
+                'data' => ['tipo' => 'edicion', 'activated_by' => $user->realname, 'tarea_creada' => $tarea->id, 'diff' => ['relaciones' => ['tareas' => [
                     'agrega' => [['id' => $tarea->id, 'nombre' => $tarea->nombre]],
                 ]]]],
             ]);
@@ -278,7 +278,7 @@ class GestionTareas extends Component
             'estado' => $tarea->estado?->nombre ?? 'borrador',
             'estado_color' => $tarea->estado?->color ?? 'gray',
             'area' => $tarea->area?->nombre,
-            'user' => $tarea->user?->name,
+            'user' => $tarea->user?->realname,
             'puede_ver' => Auth::user()->can('view', $tarea),
             'url' => route('gestionriesgos.tareas.show', $tarea->id),
         ];
@@ -352,7 +352,7 @@ class GestionTareas extends Component
                     'tipo' => 'cambio',
                     'relaciones' => ['tareas' => ['sync' => $ids]],
                     'diff' => ['relaciones' => ['tareas' => $diffRel]],
-                    'activated_by' => Auth::user()->name,
+                    'activated_by' => Auth::user()->realname,
                 ],
             ] + $this->columnasComiteElegido());
             session()->flash('ok', 'Tareas actualizadas.');
@@ -417,7 +417,7 @@ class GestionTareas extends Component
                 'estado' => $t->estado?->nombre ?? 'borrador',
                 'estado_color' => $t->estado?->color ?? 'gray',
                 'area' => $t->area?->nombre,
-                'user' => $t->user?->name,
+                'user' => $t->user?->realname,
                 'puede_ver' => $user->can('view', $t),
                 'url' => route('gestionriesgos.tareas.show', $t->id),
             ])->values()->toArray();
@@ -455,7 +455,7 @@ class GestionTareas extends Component
             // Modal de tarea nueva: cualquier área (D-030), y los responsables de la elegida.
             'areasNueva' => $this->creandoTarea ? Area::orderBy('nombre')->get(['id', 'nombre']) : collect(),
             'responsablesNueva' => $this->creandoTarea
-                ? User::whereIn('id', $this->idsResponsables($this->nueva['area_id']))->orderBy('name')->get(['id', 'name'])
+                ? User::whereIn('id', $this->idsResponsables($this->nueva['area_id']))->orderBy('realname')->get(['id', 'realname'])
                 : collect(),
         ]);
     }

@@ -40,7 +40,7 @@
                 </div>
                 <div>
                     <dt class="{{ $label }}">Registrado por</dt>
-                    <dd class="text-gray-800 truncate">{{ $riesgo->user->name ?? '—' }} · {{ $riesgo->created_at->format('d/m/Y') }}</dd>
+                    <dd class="text-gray-800 truncate">{{ $riesgo->user->realname ?? '—' }} · {{ $riesgo->created_at->format('d/m/Y') }}</dd>
                 </div>
                 @if($esAmbiental)
                     @foreach($caracterizacion as $campo => [$titulo, $casos])

@@ -109,7 +109,7 @@ class Tarea extends Model implements HasMedia
      */
     public function registrarEnSusPlanes(string $evento, User $usuario, ?string $motivo = null): void
     {
-        $mensaje = "La tarea «{$this->nombre}» fue {$evento} por {$usuario->name}".($motivo ? ": {$motivo}" : '');
+        $mensaje = "La tarea «{$this->nombre}» fue {$evento} por {$usuario->realname}".($motivo ? ": {$motivo}" : '');
 
         foreach ($this->planesAccion()->get() as $plan) {
             $plan->actualizaciones()->create([

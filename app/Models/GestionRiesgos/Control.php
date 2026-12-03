@@ -346,7 +346,7 @@ class Control extends Model implements HasMedia
                 'data' => [
                     'tipo' => 'cambio',
                     'origen' => 'reevaluacion_auditor',
-                    'activated_by' => $auditor->name,
+                    'activated_by' => $auditor->realname,
                     'diff' => ['campos' => ['evaluacion' => ['antes' => $antes, 'despues' => $evaluacion]]],
                 ],
             ]);
