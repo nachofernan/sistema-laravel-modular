@@ -10,7 +10,7 @@ use Spatie\Permission\PermissionRegistrar;
  * Roles de Gestión de Riesgos de las personas de la carga inicial (revisado con el usuario el 2026-12-01).
  * Todos reciben además GestionRiesgos/Acceso. Sólo suma roles: no le saca a nadie uno que ya tenga,
  * así que re-correrlo es inofensivo. Zuliani no recibe rol: preside el comité pero no usa el sistema.
- * Test: RolesInicialesSeederTest.
+ * Sólo suma: a quien ya tenía CoordinacionComite (Munafó, Cufré) hay que sacárselo desde Usuarios.
  */
 class RolesInicialesSeeder extends Seeder
 {
@@ -27,8 +27,9 @@ class RolesInicialesSeeder extends Seeder
         27 => [User::ROL_GESTIONRIESGOS_RESPONSABLE_PRIMARIO],   // Aversa
         // Comité. Mercapidez además es responsable primaria de su coordinación.
         296 => [User::ROL_GESTIONRIESGOS_RESPONSABLE_PRIMARIO, User::ROL_GESTIONRIESGOS_COMITE],  // Mercapidez
-        310 => [User::ROL_GESTIONRIESGOS_COMITE],                // Munafó (provisorio: su perfil se define más adelante)
-        118 => [User::ROL_GESTIONRIESGOS_COMITE],                // Cufré (ídem)
+        // Asesores de integridad (D-069): proponen planes en riesgos de corrupción, no aprueban.
+        310 => [User::ROL_GESTIONRIESGOS_OFICIAL_CUMPLIMIENTO],  // Munafó
+        118 => [User::ROL_GESTIONRIESGOS_OFICIAL_CUMPLIMIENTO],  // Cufré
         // Unidad de Auditoría Interna: auditores, y colaboradores para mantener lo de su unidad.
         93 => [User::ROL_GESTIONRIESGOS_AUDITOR, User::ROL_GESTIONRIESGOS_COLABORADOR],   // Castiglioni
         45 => [User::ROL_GESTIONRIESGOS_AUDITOR, User::ROL_GESTIONRIESGOS_COLABORADOR],   // Bayón

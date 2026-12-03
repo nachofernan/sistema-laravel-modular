@@ -65,6 +65,18 @@ class RiesgoPolicy
     }
 
     /**
+     * Proponer altas y bajas de planes del riesgo (bloque Planes): quien propone sobre el riesgo
+     * o el Oficial de Cumplimiento sobre uno de integridad validado o aprobado (D-069). Al oficial
+     * no le abre nada más del riesgo.
+     * Tests: el_oficial_propone_un_plan_en_un_riesgo_de_corrupcion_y_lo_valida_el_dueno,
+     * el_oficial_no_propone_en_un_riesgo_que_no_es_de_corrupcion.
+     */
+    public function proponerPlanes(User $user, Riesgo $riesgo): bool
+    {
+        return $this->proponer($user, $riesgo) || $user->puedeAsesorarEnIntegridad($riesgo);
+    }
+
+    /**
      * Proponer la eliminación (D-047): quien gestiona el área, salvo el auditor, sobre
      * un riesgo aprobado que no tenga ya una eliminación pendiente. La aplica el
      * comité al aprobarla; si la propone el comité, se aplica en el acto.

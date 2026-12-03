@@ -52,21 +52,29 @@ class PlanAccionPolicy
             && $user->puedeOperarEnArea($this->areaEfectiva($planAccion));
     }
 
-    /** Originar una propuesta o nota; ver RiesgoPolicy::proponer(). */
+    /**
+     * Originar una propuesta o nota; ver RiesgoPolicy::proponer(). También el Oficial de
+     * Cumplimiento sobre un plan de un riesgo de integridad (D-069).
+     */
     public function proponer(User $user, PlanAccion $planAccion): bool
     {
         return $this->update($user, $planAccion)
-            || $user->puedeProponerComoAuditor($planAccion->estado?->nombre);
+            || $user->puedeProponerComoAuditor($planAccion->estado?->nombre)
+            || $user->puedeAsesorarEnIntegridad($planAccion);
     }
 
     /**
      * Crear una tarea nueva desde el plan, para cualquier área (D-030): quien
-     * gestiona el plan, salvo el auditor, que no crea elementos (D-020).
-     * Tests: quien_no_gestiona_el_plan_no_puede_crear_tareas_desde_el, el_auditor_no_crea_tareas_desde_un_plan.
+     * gestiona el plan, salvo el auditor, que no crea elementos (D-020). El Oficial
+     * de Cumplimiento también en un plan ajeno de un riesgo de integridad, pero ahí
+     * el vínculo con el plan queda como propuesta (GestionTareas::guardarNuevaTarea(), D-069).
+     * Tests: quien_no_gestiona_el_plan_no_puede_crear_tareas_desde_el, el_auditor_no_crea_tareas_desde_un_plan,
+     * el_oficial_crea_una_tarea_en_un_plan_ajeno_y_el_vinculo_queda_propuesto.
      */
     public function crearTarea(User $user, PlanAccion $planAccion): bool
     {
-        return $user->can('GestionRiesgos/Tareas/Editar') && $this->update($user, $planAccion);
+        return $user->can('GestionRiesgos/Tareas/Editar')
+            && ($this->update($user, $planAccion) || $user->puedeAsesorarEnIntegridad($planAccion));
     }
 
     /**

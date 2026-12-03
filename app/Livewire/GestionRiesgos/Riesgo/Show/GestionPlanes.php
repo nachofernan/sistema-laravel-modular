@@ -80,7 +80,7 @@ class GestionPlanes extends Component
     {
         $this->riesgoId = $riesgo->id;
         $this->valorTotal = $riesgo->valor_total;
-        $this->puedeActualizar = Auth::user()->can('proponer', $riesgo);
+        $this->puedeActualizar = Auth::user()->can('proponerPlanes', $riesgo);
         $this->cargar();
     }
 
@@ -204,7 +204,8 @@ class GestionPlanes extends Component
     public function guardar(): void
     {
         $riesgo = Riesgo::with('planesAccion.estado')->findOrFail($this->riesgoId);
-        $this->authorize('proponer', $riesgo);
+        // También el Oficial de Cumplimiento en un riesgo de integridad (D-069).
+        $this->authorize('proponerPlanes', $riesgo);
 
         // Los ocultos (borrado / no visibles) se re-agregan al sync para no detacharlos.
         $sync = [];

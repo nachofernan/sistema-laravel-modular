@@ -42,11 +42,11 @@ test('instala modulo permisos y roles', function () {
     instalarGestionRiesgos($this)->assertSuccessful();
 
     expect(Modulo::where('nombre', 'GestionRiesgos')->where('estado', 'activo')->count())->toBe(1)
-        ->and(Permission::where('name', 'like', 'GestionRiesgos/%')->count())->toBe(25)
-        ->and(Role::where('name', 'like', 'GestionRiesgos/%')->count())->toBe(6)
+        ->and(Permission::where('name', 'like', 'GestionRiesgos/%')->count())->toBe(26)
+        ->and(Role::where('name', 'like', 'GestionRiesgos/%')->count())->toBe(7)
         ->and(Role::findByName(User::ROL_GESTIONRIESGOS_ACCESO)->permissions->pluck('name')->every(fn ($p) => str_ends_with($p, '/Ver')))->toBeTrue()
         ->and(Role::findByName(User::ROL_GESTIONRIESGOS_COLABORADOR)->hasPermissionTo('GestionRiesgos/Riesgos/Validar'))->toBeFalse()
-        ->and(Role::findByName(User::ROL_GESTIONRIESGOS_ADMIN)->permissions)->toHaveCount(25);
+        ->and(Role::findByName(User::ROL_GESTIONRIESGOS_ADMIN)->permissions)->toHaveCount(26);
 });
 
 test('correrlo dos veces no duplica nada y realinea los paquetes de permisos', function () {
@@ -58,8 +58,8 @@ test('correrlo dos veces no duplica nada y realinea los paquetes de permisos', f
     instalarGestionRiesgos($this)->assertSuccessful();
 
     expect(Modulo::where('nombre', 'GestionRiesgos')->count())->toBe(1)
-        ->and(Role::where('name', 'like', 'GestionRiesgos/%')->count())->toBe(6)
-        ->and(Permission::where('name', 'like', 'GestionRiesgos/%')->count())->toBe(25)
+        ->and(Role::where('name', 'like', 'GestionRiesgos/%')->count())->toBe(7)
+        ->and(Permission::where('name', 'like', 'GestionRiesgos/%')->count())->toBe(26)
         ->and(Role::findByName(User::ROL_GESTIONRIESGOS_COLABORADOR)->hasPermissionTo('GestionRiesgos/Riesgos/Aprobar'))->toBeFalse();
 });
 

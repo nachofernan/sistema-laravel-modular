@@ -43,6 +43,7 @@ class GestionRiesgosInstalar extends Command
     public const PERMISOS_TRANSVERSALES = [
         'GestionRiesgos/Controles/Testear',
         'GestionRiesgos/Propuestas/Auditar',
+        'GestionRiesgos/Propuestas/Integridad',
         'GestionRiesgos/RevisionInicial/Revisar',
         'GestionRiesgos/RevisionInicial/Firmar',
         'GestionRiesgos/Comites/Gestionar',
@@ -95,6 +96,10 @@ class GestionRiesgosInstalar extends Command
             User::ROL_GESTIONRIESGOS_RESPONSABLE_PRIMARIO => [...$porAccion('Editar'), ...$porAccion('Validar'), 'GestionRiesgos/RevisionInicial/Firmar'],
             User::ROL_GESTIONRIESGOS_COMITE => [...$porAccion('Editar'), ...$porAccion('Aprobar'), 'GestionRiesgos/Comites/Gestionar'],
             User::ROL_GESTIONRIESGOS_AUDITOR => ['GestionRiesgos/Controles/Testear', 'GestionRiesgos/Propuestas/Auditar'],
+            // D-069: crea planes y tareas en su área y propone en riesgos de integridad; no valida ni aprueba.
+            User::ROL_GESTIONRIESGOS_OFICIAL_CUMPLIMIENTO => [
+                'GestionRiesgos/Planes/Editar', 'GestionRiesgos/Tareas/Editar', 'GestionRiesgos/Propuestas/Integridad',
+            ],
             User::ROL_GESTIONRIESGOS_ADMIN => self::permisos(),
         ];
     }

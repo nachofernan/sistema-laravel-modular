@@ -11,6 +11,12 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-03
 
+### Gestión de Riesgos — Oficial de Cumplimiento y cambio de gerencia validado por el destino
+Rol nuevo `GestionRiesgos/OficialDeCumplimiento` (asesores de integridad: Munafó, Cufré): ve todas las áreas, crea planes y tareas en su
+área y en riesgos de corrupción propone planes y cambios en sus planes, sin validar ni aprobar. Un cambio de área a otra gerencia ahora lo
+valida el destino, para todos. `tipos_riesgo.admite_peis` pasa a `es_integridad`. D-068, D-069,
+`docs/updates/2026-12-03_oficial-de-cumplimiento.md`.
+
 ### Gestión de Riesgos — fecha de tarea, nombre real, cambio de área y listados
 La tarea tiene fecha obligatoria (error en la revisión inicial); el módulo muestra y graba `realname` (migración de datos que además
 destraba propuestas aplicadas que figuraban pendientes); el área/gerencia de cualquier elemento se cambia por propuesta; los listados

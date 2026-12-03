@@ -91,6 +91,7 @@
                             (bool) $autor?->esComite() => 'Comité',
                             (bool) $autor?->esResponsablePrimario() => 'Responsable primario',
                             (bool) $autor?->esAuditor() => 'Auditor',
+                            (bool) $autor?->esOficialCumplimiento() => 'Oficial de cumplimiento',
                             default => null,
                         };
                     @endphp

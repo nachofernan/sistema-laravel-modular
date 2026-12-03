@@ -172,7 +172,11 @@ class GestionTareas extends Component
      * las aprobadas). Nace validada si quien la crea es gerente (o comité) y el área
      * es de su línea; si no, en borrador, y la valida el gerente de esa área. Una
      * tarea interna nace siempre en borrador: el flag sólo existe ahí (D-044).
-     * Tests: TareaDesdePlanTest (un_empleado_crea_desde_su_plan_una_tarea_de_otra_area,
+     * El Oficial de Cumplimiento en un plan ajeno de un riesgo de integridad (D-069) no
+     * gestiona el plan: la tarea nace en borrador y el vínculo queda como propuesta
+     * «agregar» que valida el dueño del plan.
+     * Tests: el_oficial_crea_una_tarea_en_un_plan_ajeno_y_el_vinculo_queda_propuesto,
+     * TareaDesdePlanTest (un_empleado_crea_desde_su_plan_una_tarea_de_otra_area,
      * un_gerente_crea_una_tarea_de_su_linea_y_nace_validada,
      * un_gerente_que_crea_para_otra_area_la_deja_en_borrador) y BorradorInternoTest
      * (una_tarea_interna_creada_por_el_gerente_nace_en_borrador).
@@ -201,8 +205,9 @@ class GestionTareas extends Component
         $areaId = (int) $this->nueva['area_id'];
         $interno = (bool) ($this->nueva['interno'] ?? false);
         $estado = ! $interno && $user->esResponsablePrimario() && $user->puedeGestionarArea($areaId) ? Estado::validado() : Estado::borrador();
+        $soloPropone = ! $user->can('update', $plan);
 
-        $tarea = DB::connection('gestionriesgos')->transaction(function () use ($plan, $user, $areaId, $estado, $interno) {
+        $tarea = DB::connection('gestionriesgos')->transaction(function () use ($plan, $user, $areaId, $estado, $interno, $soloPropone) {
             $tarea = Tarea::create([
                 'nombre' => $this->nueva['nombre'],
                 'descripcion' => $this->nueva['descripcion'] ?: null,
@@ -226,6 +231,12 @@ class GestionTareas extends Component
                 ]],
             ]);
 
+            if ($soloPropone) {
+                $this->proponerPorElemento($plan, 'tareas', ['agrega' => [['id' => $tarea->id, 'nombre' => $tarea->nombre]]], Estado::borrador()->id, 'tarea');
+
+                return $tarea;
+            }
+
             $plan->tareas()->attach($tarea->id);
             $plan->actualizaciones()->create([
                 'user_id' => $user->id,
@@ -242,6 +253,13 @@ class GestionTareas extends Component
         });
 
         $this->cerrarFormNuevaTarea();
+        if ($soloPropone) {
+            $this->cargar();
+            $this->dispatch('plan-actualizado');
+            session()->flash('ok', 'Tarea creada en borrador. Su incorporación al plan queda propuesta, pendiente de validación.');
+
+            return;
+        }
         if (! $this->editando) {
             $this->cargar();
         } else {

@@ -2425,3 +2425,46 @@ Tests: `el_cambio_a_otra_gerencia_lo_valida_el_destino_y_no_el_origen`,
 `el_cambio_a_otra_gerencia_aparece_en_pendientes_del_destino`.
 
 Fuente: sesión 2026-12-03, con el usuario presente.
+
+## D-069 — Rol Oficial de Cumplimiento: asesor de integridad en riesgos de corrupción (2026-12-03)
+
+**Decisión.**
+- Rol nuevo `GestionRiesgos/OficialDeCumplimiento` (nombre provisorio, elegido por el usuario). Son
+  los asesores de integridad del comité (Cufré, Munafó): **asesoran, no aprueban**. Reemplaza el
+  `CoordinacionComite` provisorio que tenían. Mercapidez conserva responsable primaria + comité: firma
+  en nombre del presidente (Zuliani) después de las sesiones.
+- Permisos: `Planes/Editar`, `Tareas/Editar` y el transversal nuevo `Propuestas/Integridad`. Sin
+  Validar ni Aprobar.
+- **Ve** como un colaborador de su área (lo validado y aprobado de todos, los borradores de su área)
+  y, como el comité, el panel, los reportes y los vencimientos de todas las áreas (`veTodasLasAreas()`),
+  para armar sus planillas. No tiene Pendientes.
+- **Riesgo de integridad**: el de un tipo con `es_integridad` (ex `admite_peis`, renombrada; hoy
+  Corrupción). La misma marca gobierna los PEIS (D-054).
+- **Qué propone** (`User::puedeAsesorarEnIntegridad()`), sobre lo validado o aprobado de cualquier área:
+  - en un riesgo de integridad, **sólo el bloque de planes** (`RiesgoPolicy::proponerPlanes()`):
+    asociar planes suyos o existentes. Ficha, controles y objetivos siguen cerrados;
+  - en un plan asociado a un riesgo de integridad, todo lo que se propone en un plan
+    (`PlanAccionPolicy::proponer()`): ficha, tareas existentes, conversación, valoración;
+  - y crear una tarea nueva desde ese plan (`crearTarea`): nace en borrador y el vínculo con el plan
+    es una propuesta «agregar», no el `attach` directo de D-030.
+- **Su plan**: lo crea en su área (borrador, él responsable) y lo valida el responsable primario de
+  su área. Después, en el riesgo de corrupción propone asociarlo y, desde el plan, propone mandarlo a
+  la gerencia del riesgo (D-066: al tope, responsable su gerente). El dueño del riesgo valida las dos
+  (D-068); sobre lo aprobado aprueba el comité. Queda registrado quién lo creó y desde dónde. Las tareas
+  que le creó no se mueven: cada una tiene su área y su responsable.
+- Todas sus propuestas nacen en borrador (no es responsable primario ni comité).
+
+**Motivo.** Los asesores de integridad velan por los riesgos de corrupción y ofrecen planes de acción,
+pero no quieren ser parte de la coordinación del comité ni aprobar nada.
+
+**Descartado.** (1) Que el plan nazca en el área del riesgo: el oficial no crea el plan desde el riesgo,
+lo arma en su área y lo ofrece. (2) Una marca nueva en el tipo de riesgo: se reutiliza la del PEIS.
+(3) Reutilizar el permiso del auditor: el auditor no crea elementos y propone en todo.
+
+**Deploy.** Migración `2026_12_03_110000_tipos_riesgo_es_integridad`. `gestionriesgos:instalar` (o sus
+permisos y roles) para crear el rol. `RolesInicialesSeeder` sólo suma: a Munafó y Cufré hay que sacarles
+`CoordinacionComite` a mano desde Usuarios.
+
+Tests: `OficialCumplimientoTest`.
+
+Fuente: sesión 2026-12-03, con el usuario presente.
