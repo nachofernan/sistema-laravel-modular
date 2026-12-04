@@ -795,17 +795,19 @@ plan vigente de un riesgo que se mitiga no se puede rechazar: el sistema avisa c
 
 ## 10. Tareas
 
-### 10.1. Listado de Tareas
+### 10.1. Las tareas viven dentro de un plan
 
-Columnas: **Nombre** (en rojo con **"Vencida"** si corresponde), **Estado**, **Descripción**,
-**Avance** (rojo si vencida, ámbar en curso, verde al 100%), **Fecha** límite, **Planes** a los
-que pertenece y **Usuario / Área**. Filtros: **Buscar**, **Estado**, **Área** (con **Incluir
-sub-áreas**) y **Limpiar filtros**. Se ordena por Nombre, Avance o Fecha. Botón **Ver** por fila
-y **Nueva Tarea** arriba a la derecha.
+Una tarea es parte de un plan de acción: no hay menú ni listado propio de Tareas, y **no se crea
+una tarea suelta**. Se crea desde el plan, con **Nueva tarea** (ver 9.6), y se llega a ella desde el
+plan, desde **Vencimientos** o desde **Pendientes**.
+
+Una tarea que se queda sin ningún plan vigente pasa a **Borrado**. Pasa cuando se la quita de su
+único plan o cuando se elimina el plan en borrador que la contenía. Si la tarea está también en otro
+plan, sigue viva.
 
 ### 10.2. Crear y editar una tarea
 
-Campos:
+Se crea desde el plan (ver 9.6). Campos:
 - **Nombre** (obligatorio).
 - **Descripción** (opcional).
 - **Fecha límite** (opcional).
@@ -826,7 +828,7 @@ documentos y Actividad.
 
 ### 10.4. Eliminar una tarea
 
-Botón **Eliminar tarea** en el detalle, con confirmación. Pasa a Borrado.
+Botón **Eliminar tarea** en el detalle, con confirmación. Pasa a Borrado y volvés al plan.
 
 ---
 

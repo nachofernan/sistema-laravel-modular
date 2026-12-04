@@ -343,7 +343,7 @@ class GestionActualizaciones extends Component
         'control' => 'gestionriesgos.controles.index',
         'objetivo' => 'gestionriesgos.objetivos.index',
         'plan' => 'gestionriesgos.planes.index',
-        'tarea' => 'gestionriesgos.tareas.index',
+        'tarea' => 'gestionriesgos.planes.index', // las tareas no tienen listado (D-078)
     ];
 
     /** Rechaza con motivo obligatorio (D-031). Test: rechazar_una_propuesta_exige_motivo_y_lo_guarda. */

@@ -6,14 +6,12 @@ use App\Livewire\GestionRiesgos\Control\Index\Search as ControlSearch;
 use App\Livewire\GestionRiesgos\Modal\DetalleRiesgo;
 use App\Livewire\GestionRiesgos\Objetivo\Index\Search as ObjetivoSearch;
 use App\Livewire\GestionRiesgos\PlanAccion\Index\Search as PlanSearch;
-use App\Livewire\GestionRiesgos\Tarea\Index\Search as TareaSearch;
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Control;
 use App\Models\GestionRiesgos\Estado;
 use App\Models\GestionRiesgos\Objetivo;
 use App\Models\GestionRiesgos\PlanAccion;
 use App\Models\GestionRiesgos\Riesgo;
-use App\Models\GestionRiesgos\Tarea;
 use App\Models\GestionRiesgos\TipoRiesgo;
 use App\Models\User;
 use Database\Seeders\GestionRiesgos\EstadoRiesgoSeeder;
@@ -134,24 +132,6 @@ class AsociacionesVisibilidadListadosTest extends TestCase
 
                 return $p && ! $p->riesgos->pluck('id')->contains($borrador->id)
                     && $p->riesgos->pluck('id')->contains($aprobado->id);
-            });
-    }
-
-    #[Test]
-    public function el_listado_de_tareas_no_expone_el_plan_borrador_de_b_a_un_gerente_de_a(): void
-    {
-        $tarea = Tarea::factory()->create(['estado_id' => $this->aprobadoId, 'area_id' => $this->sectC->id]);
-        $planBorrador = PlanAccion::factory()->create(['estado_id' => $this->borradorId, 'area_id' => $this->sectC->id]);
-        $planAprobado = PlanAccion::factory()->create(['estado_id' => $this->aprobadoId, 'area_id' => $this->sectC->id]);
-        $tarea->planesAccion()->sync([$planBorrador->id, $planAprobado->id]);
-
-        Livewire::actingAs($this->canela)
-            ->test(TareaSearch::class)
-            ->assertViewHas('tareas', function ($tareas) use ($tarea, $planBorrador, $planAprobado) {
-                $t = $tareas->firstWhere('id', $tarea->id);
-
-                return $t && ! $t->planesAccion->pluck('id')->contains($planBorrador->id)
-                    && $t->planesAccion->pluck('id')->contains($planAprobado->id);
             });
     }
 

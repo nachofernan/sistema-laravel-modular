@@ -23,6 +23,7 @@ use Tests\TestCase;
 /**
  * Área y Responsable en el alta y la edición de Control, Objetivo, PlanAccion y
  * Tarea (Concerns\OpcionesAreaResponsable), más el área obligatoria del Riesgo.
+ * La tarea no tiene alta suelta (D-078): su alta desde el plan la cubre TareaDesdePlanTest.
  * El área sale de la línea del usuario; el responsable, de esa área, sus
  * sub-áreas o sus ancestros hasta la gerencia. Ningún elemento nace ni queda
  * sin área.
@@ -76,7 +77,6 @@ class AltaAreaResponsableTest extends TestCase
             'control' => ['controles', 'controles', ['nombre' => 'Control X', 'eje' => 'ambos']],
             'objetivo' => ['objetivos', 'objetivos', ['nombre' => 'Objetivo X']],
             'plan' => ['planes', 'planes_accion', ['nombre' => 'Plan X']],
-            'tarea' => ['tareas', 'tareas', ['nombre' => 'Tarea X', 'porcentaje_avance' => 0, 'fecha' => '2027-03-31']],
         ];
     }
 

@@ -46,11 +46,6 @@ class TareaPolicy
             || $this->gestionaAlgunPlanDe($user, $tarea);
     }
 
-    public function create(User $user, mixed $areaId = null): bool
-    {
-        return $user->can(self::RECURSO.'/Editar') && $user->puedeGestionarArea($areaId);
-    }
-
     public function update(User $user, Tarea $tarea): bool
     {
         return $user->can(self::RECURSO.'/Editar')

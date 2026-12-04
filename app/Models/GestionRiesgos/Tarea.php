@@ -99,6 +99,35 @@ class Tarea extends Model implements HasMedia
     }
 
     /**
+     * Una tarea sin plan vigente es un huérfano borrado (D-078). De las tareas $ids, pasa a
+     * "borrado" las que ya no están en ningún plan vigente (ni borrado ni eliminado) y lo deja en
+     * su historial. Lo llaman quienes desvinculan tareas de un plan o borran un plan; no se usa
+     * al crear, porque una tarea nueva con el vínculo todavía propuesto aún no tiene plan.
+     * Tests: borrar_un_plan_en_borrador_borra_sus_tareas_huerfanas,
+     * quitar_una_tarea_de_su_unico_plan_la_borra.
+     *
+     * @param  iterable<int>  $ids
+     */
+    public static function borrarHuerfanas(iterable $ids, User $usuario, string $motivo): void
+    {
+        $borrado = Estado::borrado()->id;
+
+        static::whereIn('id', collect($ids)->all())
+            ->where('estado_id', '!=', $borrado)
+            ->whereDoesntHave('planesAccion', fn ($q) => $q->where('planes_accion.estado_id', '!=', $borrado))
+            ->get()
+            ->each(function (Tarea $tarea) use ($borrado, $usuario, $motivo) {
+                $tarea->update(['estado_id' => $borrado]);
+                $tarea->actualizaciones()->create([
+                    'user_id' => $usuario->id,
+                    'mensaje' => $motivo,
+                    'estado_id' => Estado::aprobado()->id,
+                    'data' => ['tipo' => 'eliminacion', 'sin_plan' => true],
+                ]);
+            });
+    }
+
+    /**
      * Deja en la actividad de cada plan que contiene la tarea una entrada con su
      * cambio de estado ('validada' | 'aprobada' | 'rechazada'), quién y el motivo
      * (D-031). Append-only: no es una propuesta ni entra al ciclo (sin estado),

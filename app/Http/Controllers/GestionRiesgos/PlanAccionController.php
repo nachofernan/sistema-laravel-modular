@@ -9,6 +9,7 @@ use App\Http\Controllers\GestionRiesgos\Concerns\RechazaElemento;
 use App\Models\GestionRiesgos\Actualizacion;
 use App\Models\GestionRiesgos\Estado;
 use App\Models\GestionRiesgos\PlanAccion;
+use App\Models\GestionRiesgos\Tarea;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -155,12 +156,19 @@ class PlanAccionController extends Controller
         return $this->registrarPropuestaEliminacion($request, $planAccion, 'planes', 'Plan de acción eliminado.');
     }
 
-    /** Borrado directo de lo que todavía no está aprobado (ver la Policy). */
+    /**
+     * Borrado directo de lo que todavía no está aprobado (ver la Policy). Las tareas que quedan
+     * sin plan caen con él (D-078).
+     */
     public function destroy(PlanAccion $planAccion)
     {
         $this->authorize('delete', $planAccion);
 
-        $planAccion->delete();
+        DB::connection('gestionriesgos')->transaction(function () use ($planAccion) {
+            $tareas = $planAccion->tareas()->pluck('tareas.id');
+            $planAccion->delete();
+            Tarea::borrarHuerfanas($tareas, Auth::user(), "Eliminada junto con el plan «{$planAccion->nombre}»");
+        });
 
         return redirect()->route('gestionriesgos.planes.index')->with('ok', 'Plan de acción eliminado.');
     }

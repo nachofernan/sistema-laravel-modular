@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -908,6 +909,7 @@ class Actualizacion extends Model implements HasMedia
         }
 
         if (! empty($data['relaciones'])) {
+            $tareasAntes = static::tareasEnJuego($model, array_keys($data['relaciones']));
             foreach ($data['relaciones'] as $relacion => $ops) {
                 if (isset($ops['sync'])) {
                     $model->$relacion()->sync($ops['sync']);
@@ -920,7 +922,35 @@ class Actualizacion extends Model implements HasMedia
                 }
                 static::aplicarOperacionesPorElemento($model, $relacion, $ops);
             }
+            static::borrarTareasHuerfanas($model, $tareasAntes, $usuario ?? $this->user);
         }
+    }
+
+    /**
+     * Tareas que un cambio de relaciones puede dejar sin plan: las del plan si se toca su bloque
+     * de tareas, o la propia tarea si se tocan sus planes. Se toman antes de aplicar (D-078).
+     *
+     * @param  list<string>  $relaciones
+     */
+    private static function tareasEnJuego(Model $entidad, array $relaciones): Collection
+    {
+        return match (true) {
+            $entidad instanceof PlanAccion && in_array('tareas', $relaciones, true) => $entidad->tareas()->pluck('tareas.id'),
+            $entidad instanceof Tarea && in_array('planesAccion', $relaciones, true) => collect([$entidad->id]),
+            default => collect(),
+        };
+    }
+
+    /** Pasa a borrado las de $ids que quedaron sin plan vigente (Tarea::borrarHuerfanas(), D-078). */
+    private static function borrarTareasHuerfanas(Model $entidad, Collection $ids, User $usuario): void
+    {
+        if ($ids->isEmpty()) {
+            return;
+        }
+        $motivo = $entidad instanceof PlanAccion
+            ? "Quitada del plan «{$entidad->nombre}»: sin plan, queda borrada"
+            : 'Sin plan de acción: queda borrada';
+        Tarea::borrarHuerfanas($ids, $usuario, $motivo);
     }
 
     /**

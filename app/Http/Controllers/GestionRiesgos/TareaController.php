@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**
- * CRUD de Tarea más su ciclo de vida de estados: borrador → validado → aprobado,
+ * Ficha y edición de Tarea más su ciclo de vida de estados. No hay listado ni alta suelta: una
+ * tarea se crea desde su plan (GestionTareas::guardarNuevaTarea(), D-078). Ciclo: borrador → validado → aprobado,
  * o borrador/validado → borrado (rechazo). Una tarea validada ya no se edita acá;
  * los cambios posteriores pasan por el sistema de Actualizaciones (ver también
  * ActualizacionTareaController para el registro rápido de avance).
@@ -22,55 +23,6 @@ use Illuminate\Support\Facades\DB;
 class TareaController extends Controller
 {
     use OpcionesAreaResponsable, ProponeEliminacion, RechazaElemento;
-
-    public function index()
-    {
-        $tareas = Tarea::with(['planesAccion.riesgos', 'user', 'area'])
-            ->visiblePara(Auth::user())
-            ->join('estados', 'estados.id', '=', 'tareas.estado_id')
-            ->select('tareas.*')
-            ->orderByRaw(Estado::ordenSql())
-            ->orderByDesc('tareas.created_at')
-            ->paginate(20);
-
-        return view('gestionriesgos.tarea.index', compact('tareas'));
-    }
-
-    public function create()
-    {
-        $this->authorize('create', Tarea::class);
-
-        return view('gestionriesgos.tarea.create', $this->opcionesAreaResponsable());
-    }
-
-    public function store(Request $request)
-    {
-        $this->authorize('create', [Tarea::class, $request->input('area_id')]);
-
-        $data = $request->validate([
-            'nombre' => 'required|string|max:2000',
-            'descripcion' => 'nullable|string',
-            'porcentaje_avance' => 'required|integer|min:0|max:100',
-            'fecha' => 'required|date',
-        ] + $this->reglasAreaResponsable($request), self::MENSAJES_AREA_RESPONSABLE + ['fecha.required' => 'La fecha de la tarea es obligatoria.']);
-
-        $data['user_id'] = $data['user_id'] ?? Auth::id();
-        $data['interno'] = $request->boolean('interno');
-        $tarea = Tarea::create($data);
-        $tarea->actualizaciones()->create([
-            'user_id' => Auth::id(),
-            'mensaje' => 'Tarea creada',
-            'estado_id' => Estado::borrador()->id,
-            'data' => ['tipo' => 'creacion', 'campos' => [
-                'nombre' => $tarea->nombre,
-                'descripcion' => $tarea->descripcion,
-                'porcentaje_avance' => $tarea->porcentaje_avance,
-                'fecha' => $tarea->fecha?->format('Y-m-d'),
-            ]],
-        ]);
-
-        return redirect()->route('gestionriesgos.tareas.show', $tarea)->with('ok', 'Tarea creada.');
-    }
 
     public function show(Tarea $tarea)
     {
@@ -156,14 +108,19 @@ class TareaController extends Controller
         return $this->registrarPropuestaEliminacion($request, $tarea, 'tareas', 'Tarea eliminada.');
     }
 
-    /** Borrado directo de lo que todavía no está aprobado (ver la Policy). */
+    /**
+     * Borrado directo de lo que todavía no está aprobado (ver la Policy). Vuelve al plan de la
+     * tarea: no hay listado de tareas (D-078).
+     */
     public function destroy(Tarea $tarea)
     {
         $this->authorize('delete', $tarea);
 
+        $plan = $tarea->planesAccion()->get()->first(fn ($p) => Auth::user()->can('view', $p));
         $tarea->delete();
 
-        return redirect()->route('gestionriesgos.tareas.index')->with('ok', 'Tarea eliminada.');
+        return ($plan ? redirect()->route('gestionriesgos.planes.show', $plan) : redirect()->route('gestionriesgos.planes.index'))
+            ->with('ok', 'Tarea eliminada.');
     }
 
     /**

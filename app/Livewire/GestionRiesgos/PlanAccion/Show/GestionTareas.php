@@ -63,8 +63,8 @@ class GestionTareas extends Component
     /**
      * IDs de tareas asociadas en estado "borrado" (rechazadas): no se muestran ni se
      * listan, pero se preservan en el pivot al guardar para no detacharlas ni
-     * generar una propuesta de cambio espuria. Siguen siendo visibles desde el
-     * listado de Tareas.
+     * generar una propuesta de cambio espuria. No hay listado de Tareas (D-078):
+     * se llega a ellas por su URL, Pendientes o Vencimientos.
      *
      * @var array<int, int>
      */
@@ -332,9 +332,13 @@ class GestionTareas extends Component
             $this->ocultosIds
         )));
         $diffRel = $this->construirDiff($plan);
+        // Lo que se quita y queda sin plan cae como huérfano (D-078).
+        $quitadas = collect($diffRel['quita'] ?? [])->pluck('id');
+        $huerfanas = fn () => Tarea::borrarHuerfanas($quitadas, Auth::user(), "Quitada del plan «{$plan->nombre}»: sin plan, queda borrada");
 
         if ($this->esBorrador) {
             $plan->tareas()->sync($ids);
+            $huerfanas();
             if (! empty($diffRel)) {
                 $plan->actualizaciones()->create([
                     'user_id' => Auth::id(),
@@ -361,6 +365,7 @@ class GestionTareas extends Component
         if ($this->modoCambio() === 'directo') {
             // Se aplica en el acto: activated_by lo rotula "aplicado" en el historial.
             $plan->tareas()->sync($ids);
+            $huerfanas();
             $plan->actualizaciones()->create([
                 'user_id' => Auth::id(),
                 'mensaje' => 'Tareas asociadas actualizadas',

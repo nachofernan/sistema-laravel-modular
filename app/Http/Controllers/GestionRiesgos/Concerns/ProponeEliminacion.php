@@ -48,7 +48,10 @@ trait ProponeEliminacion
         }
 
         if ($entidad->fresh()->estado?->nombre === 'borrado') {
-            return redirect()->route("gestionriesgos.{$prefijoRuta}.index")->with('ok', $eliminado);
+            // Las tareas no tienen listado (D-078): se vuelve al de planes.
+            $indice = $prefijoRuta === 'tareas' ? 'planes' : $prefijoRuta;
+
+            return redirect()->route("gestionriesgos.{$indice}.index")->with('ok', $eliminado);
         }
 
         return redirect()->route("gestionriesgos.{$prefijoRuta}.show", $entidad)->with('ok', 'Propuesta de eliminación registrada.');

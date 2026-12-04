@@ -6,14 +6,12 @@ use App\Livewire\GestionRiesgos\Control\Index\Search as ControlSearch;
 use App\Livewire\GestionRiesgos\Objetivo\Index\Search as ObjetivoSearch;
 use App\Livewire\GestionRiesgos\PlanAccion\Index\Search as PlanSearch;
 use App\Livewire\GestionRiesgos\Riesgo\Index\Search as RiesgoSearch;
-use App\Livewire\GestionRiesgos\Tarea\Index\Search as TareaSearch;
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Control;
 use App\Models\GestionRiesgos\Estado;
 use App\Models\GestionRiesgos\Objetivo;
 use App\Models\GestionRiesgos\PlanAccion;
 use App\Models\GestionRiesgos\Riesgo;
-use App\Models\GestionRiesgos\Tarea;
 use App\Models\User;
 use Database\Seeders\GestionRiesgos\DimensionSeeder;
 use Database\Seeders\GestionRiesgos\EstadoRiesgoSeeder;
@@ -78,10 +76,6 @@ class ListadosTest extends TestCase
                 PlanAccion::factory()->create($atributos($this->sectorProduccion, $this->colaborador, 'Alfa')),
                 PlanAccion::factory()->create($atributos($this->legales, $this->otro, 'Beta')),
             ],
-            'tarea' => [
-                Tarea::factory()->create($atributos($this->sectorProduccion, $this->colaborador, 'Alfa')),
-                Tarea::factory()->create($atributos($this->legales, $this->otro, 'Beta')),
-            ],
         };
     }
 
@@ -92,7 +86,6 @@ class ListadosTest extends TestCase
             'controles' => ['control', ControlSearch::class, 'controles'],
             'objetivos' => ['objetivo', ObjetivoSearch::class, 'objetivos'],
             'planes' => ['plan', PlanSearch::class, 'planes'],
-            'tareas' => ['tarea', TareaSearch::class, 'tareas'],
         ];
     }
 
@@ -162,25 +155,6 @@ class ListadosTest extends TestCase
             ->assertViewHas('responsables', fn ($r) => $r->pluck('id')->all() === [$gerenteProduccion->id])
             ->assertSee($gerenteProduccion->realname)
             ->assertSee('Registró: '.$this->colaborador->realname);
-    }
-
-    #[Test]
-    public function las_tareas_se_filtran_por_vencimiento(): void
-    {
-        $tarea = fn (?string $fecha, int $avance = 0) => Tarea::factory()->create([
-            'area_id' => $this->sectorProduccion->id, 'estado_id' => Estado::aprobado()->id,
-            'fecha' => $fecha, 'porcentaje_avance' => $avance,
-        ])->id;
-        $vencida = $tarea(today()->subDay()->toDateString());
-        $vencidaCompleta = $tarea(today()->subDay()->toDateString(), 100);
-        $porVencer = $tarea(today()->addDays(10)->toDateString());
-        $enPlazo = $tarea(today()->addDays(90)->toDateString());
-        $sinFecha = $tarea(null);
-
-        $this->assertSame([$vencida], $this->ids(TareaSearch::class, 'tareas', ['filtroVencimiento' => 'vencidas']));
-        $this->assertSame([$porVencer], $this->ids(TareaSearch::class, 'tareas', ['filtroVencimiento' => 'por_vencer']));
-        $this->assertSame([$vencidaCompleta, $enPlazo], $this->ids(TareaSearch::class, 'tareas', ['filtroVencimiento' => 'en_plazo']));
-        $this->assertSame([$sinFecha], $this->ids(TareaSearch::class, 'tareas', ['filtroVencimiento' => 'sin_fecha']));
     }
 
     #[Test]

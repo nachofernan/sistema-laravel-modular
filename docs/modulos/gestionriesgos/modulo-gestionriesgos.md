@@ -221,7 +221,9 @@ filtra el Responsable con Alpine al cambiar el Área. Tests: `AltaAreaResponsabl
 
 ### `TareaController`
 
-- **`store`**: Al crear una tarea, registra automáticamente una `Actualizacion` inicial via `morphMany`.
+- Sin `index`, `create` ni `store` (D-078): la tarea se crea desde su plan (`GestionTareas::guardarNuevaTarea()`).
+- **`destroy`**: vuelve al plan de la tarea (o a Planes).
+- Una tarea sin plan vigente pasa a borrado: `Tarea::borrarHuerfanas()`, que llaman el borrado directo del plan, `GestionTareas::guardar()` y `Actualizacion::aplicarCambios()`.
 
 ### `ActualizacionTareaController`
 

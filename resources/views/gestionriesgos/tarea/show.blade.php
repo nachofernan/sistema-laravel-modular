@@ -52,9 +52,11 @@
                 </div>
             @endcan
 
-            <a href="{{ route('gestionriesgos.tareas.index') }}"
+            {{-- No hay listado de tareas (D-078): se vuelve a su plan. --}}
+            @php $planDeVuelta = $tarea->planesAccion->first(fn ($p) => auth()->user()->can('view', $p)); @endphp
+            <a href="{{ $planDeVuelta ? route('gestionriesgos.planes.show', $planDeVuelta) : route('gestionriesgos.planes.index') }}"
                class="px-3 py-1.5 bg-gray-500 hover:bg-gray-600 text-white text-sm rounded-md transition-colors">
-                Volver al listado
+                {{ $planDeVuelta ? 'Volver al plan' : 'Volver a planes' }}
             </a>
         </x-slot:actions>
     </x-page-header>

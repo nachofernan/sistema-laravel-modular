@@ -2729,3 +2729,36 @@ Tests: `RiesgoResponsableTest`, `el_listado_de_riesgos_filtra_por_el_gerente_res
 `al_pasar_a_otra_gerencia_el_responsable_es_su_gerente`.
 
 Fuente: sesión 2026-12-04, con el usuario presente.
+
+## D-078 — Las tareas son parte inseparable de un plan: sin menú ni listado propio, y una tarea sin plan queda borrada (2026-12-04)
+
+**Decisión.**
+- **Sin listado ni alta suelta.** Se quitan el menú "Tareas", `TareaController::index/create/store`, el
+  Livewire `Tarea/Index/Search` y sus vistas, y `TareaPolicy::create`. La ruta queda
+  `resource(...)->except(['index', 'create', 'store'])`. Una tarea se crea sólo desde su plan
+  (`GestionTareas::guardarNuevaTarea()`, que ya existía). La ficha de una tarea resalta "Planes de
+  Acción" en el menú.
+- **A dónde se vuelve.** Al borrar una tarea, y desde la ficha ("Volver al plan"), se vuelve al primer
+  plan de la tarea que el usuario puede ver o, si no hay, a Planes. Una eliminación aplicada por el
+  comité también vuelve a Planes (`ProponeEliminacion`, `GestionActualizaciones::RUTAS_INDICE`).
+- **Huérfanas.** Una tarea sin plan vigente (ni borrado ni eliminado) pasa a "borrado" y queda
+  anotado en su historial (`Tarea::borrarHuerfanas()`). Se aplica en:
+  - el borrado directo de un plan en borrador (antes sus tareas quedaban vivas y sin plan);
+  - quitarla de su único plan, ya sea en borrador o en un cambio aplicado en el acto
+    (`GestionTareas::guardar()`);
+  - una propuesta que la quita y se aplica (`Actualizacion::aplicarCambios()`).
+  La eliminación por propuesta ya hacía lo mismo con `tareasQueCaen()` (D-047).
+- **No es huérfana** la tarea recién creada desde un plan cuyo vínculo quedó como propuesta
+  (D-069): todavía no tiene plan, pero lo espera. Por eso la regla se aplica al desvincular y no al
+  crear.
+- **Migración de datos.** Pasa a borrado las tareas vivas sin plan vigente que hoy existen (venían del
+  alta suelta), salvo las que espera una propuesta pendiente para sumarlas a un plan.
+
+**Motivo.** Pedido del usuario: una tarea no tiene sentido fuera de un plan.
+
+**Pendiente.** Si se rechaza la propuesta que sumaba a un plan una tarea recién creada, la tarea
+queda sin plan. Hoy no se borra sola.
+
+Tests: `TareaSinPlanTest`, `el_comite_elimina_en_el_acto` (redirección a Planes).
+
+Fuente: sesión 2026-12-04, con el usuario presente.

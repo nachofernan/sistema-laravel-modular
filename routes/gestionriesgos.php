@@ -107,7 +107,8 @@ Route::prefix('gestionriesgos')->name('gestionriesgos.')->middleware(['role:Gest
     // -------------------------------------------------------------------
     // Tareas
     // -------------------------------------------------------------------
-    Route::resource('tareas', TareaController::class)
+    // Sin index, create ni store: una tarea se crea desde su plan (D-078).
+    Route::resource('tareas', TareaController::class)->except(['index', 'create', 'store'])
         ->parameters(['tareas' => 'tarea']);
     Route::post('tareas/{tarea}/eliminacion', [TareaController::class, 'proponerEliminacion'])
         ->name('tareas.eliminacion');

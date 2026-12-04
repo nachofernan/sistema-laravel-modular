@@ -106,7 +106,8 @@ class EliminacionPorPropuestaTest extends TestCase
     {
         $tarea = $this->crear('tareas');
 
-        $this->proponer($this->comite, 'tareas', $tarea)->assertRedirect(route('gestionriesgos.tareas.index'));
+        // Las tareas no tienen listado (D-078): vuelve al de planes.
+        $this->proponer($this->comite, 'tareas', $tarea)->assertRedirect(route('gestionriesgos.planes.index'));
 
         $this->assertSame('borrado', $tarea->fresh()->estado->nombre);
     }
