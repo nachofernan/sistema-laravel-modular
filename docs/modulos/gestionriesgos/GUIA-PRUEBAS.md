@@ -88,9 +88,9 @@ todo lo que necesita.
    Asocien todo al riesgo y miren qué dice el valor del riesgo en este momento.
 3. **Biasi**, compañero de la misma gerencia, busca el riesgo. **Fasano**, gerente de Medio
    Ambiente, busca la tarea que le tocó y el riesgo.
-4. **Piris recibe el trabajo.** Lo busca en su bandeja de Pendientes. Valida el riesgo con casi
-   todo lo que trae, pero **el control flojo no lo acepta**: lo rechaza con un motivo.
-5. **Fasano** decide sobre la tarea de Medio Ambiente: la valida (o la rechaza, si quieren ver
+4. **Piris recibe el trabajo.** Lo busca en su bandeja de Pendientes. Envía a comité el riesgo con
+   casi todo lo que trae, pero **el control flojo no lo acepta**: lo rechaza con un motivo.
+5. **Fasano** decide sobre la tarea de Medio Ambiente: la envía a comité (o la rechaza, si quieren ver
    qué pasa).
 6. **Biasi** vuelve a buscar el riesgo.
 7. **Munafo**, en el comité, encuentra lo que le llegó y lo aprueba, con un número y una fecha
@@ -104,8 +104,8 @@ todo lo que necesita.
 ### Fíjense en…
 
 - ¿Cuántas pantallas y clics les llevó armar el riesgo completo? ¿Dónde se perdieron?
-- Cuando Piris fue a validar, ¿estaba claro qué faltaba y por qué?
-- La ventana que ofrece validar o aprobar todo junto, ¿ayuda o confunde?
+- Cuando Piris fue a enviar a comité, ¿estaba claro qué faltaba y por qué?
+- La ventana que ofrece enviar a comité o aprobar todo junto, ¿ayuda o confunde?
 - ¿Se entiende por qué el valor del riesgo bajó (o no bajó) en cada momento?
 - ¿Aieta se enteró de que le rechazaron el control? ¿Y de por qué?
 - Reportar el avance de una tarea, ¿fue natural o engorroso?
@@ -121,7 +121,7 @@ todo lo que necesita.
 - ¿El avance de cada tarea tiene que pasar por el gerente y el comité, o el área debería poder
   reportarlo directo?
 - ¿El plan necesita su propia fecha de vencimiento? Hoy sale de sus tareas.
-- ¿Está bien que la tarea de Medio Ambiente la valide Fasano y no Piris?
+- ¿Está bien que la tarea de Medio Ambiente la envíe a comité Fasano y no Piris?
 
 ---
 
@@ -147,7 +147,7 @@ y a veces algo deja de tener sentido.
    es como se había contestado.
 5. **Aieta** mira el riesgo: ¿qué cambió en el valor después de lo que hizo Barbarulo?
 6. **Algo deja de tener sentido.** Aieta propone **eliminar** uno de los controles (o el riesgo
-   entero, si quieren ver ese circuito). Piris lo valida y Munafo decide.
+   entero, si quieren ver ese circuito). Piris lo envía a comité y Munafo decide.
 
 ### Fíjense en…
 
@@ -201,7 +201,7 @@ alguien decide que tienen que subir.
    matriz hasta que pase a **crítico**, y márquenlo como **mayor criticidad**.
 6. **Ahora sí vale la pena subirlo.** Torres le saca la marca de interno al riesgo y a todo lo
    que lo acompaña.
-7. **Fasano** lo valida con todo lo suyo; **Munafo** lo aprueba.
+7. **Fasano** lo envía a comité con todo lo suyo; **Munafo** lo aprueba.
 8. En cada etapa, **Piris** (otra gerencia) busca el riesgo.
 
 ### Fíjense en…
@@ -211,7 +211,7 @@ alguien decide que tienen que subir.
 - La pantalla **Interno**, ¿sirve para manejar una matriz grande? ¿Qué le falta para eso
   (filtros, orden, totales)?
 - Al sacar la marca, ¿tuvieron que ir elemento por elemento? ¿Se les escapó alguno?
-- ¿Fasano se enteró de que tenía algo nuevo para validar?
+- ¿Fasano se enteró de que tenía algo nuevo para enviar a comité?
 
 ### Para charlar
 
@@ -222,5 +222,5 @@ alguien decide que tienen que subir.
   ejemplo, todo lo crítico sube sí o sí)?
 - Fasano ve lo interno de su gerencia en la pantalla Interno, pero no le llega a su bandeja.
   ¿Está bien así, o debería enterarse de otra forma?
-- Un gerente no ve los borradores ni lo validado de otra gerencia, sólo lo aprobado. El comité
+- Un gerente no ve los borradores ni lo enviado a comité de otra gerencia, sólo lo aprobado. El comité
   tampoco ve los borradores. ¿Es lo correcto?

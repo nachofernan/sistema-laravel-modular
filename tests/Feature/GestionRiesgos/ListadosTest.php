@@ -12,6 +12,7 @@ use App\Models\GestionRiesgos\Estado;
 use App\Models\GestionRiesgos\Objetivo;
 use App\Models\GestionRiesgos\PlanAccion;
 use App\Models\GestionRiesgos\Riesgo;
+use App\Models\GestionRiesgos\Tarea;
 use App\Models\User;
 use Database\Seeders\GestionRiesgos\DimensionSeeder;
 use Database\Seeders\GestionRiesgos\EstadoRiesgoSeeder;
@@ -155,6 +156,30 @@ class ListadosTest extends TestCase
             ->assertViewHas('responsables', fn ($r) => $r->pluck('id')->all() === [$gerenteProduccion->id])
             ->assertSee($gerenteProduccion->realname)
             ->assertSee('Registró: '.$this->colaborador->realname);
+    }
+
+    #[Test]
+    public function el_listado_de_planes_filtra_y_marca_los_que_tienen_tareas_vencidas(): void
+    {
+        $plan = fn (string $nombre, array $tareas) => tap(
+            PlanAccion::factory()->create(['nombre' => $nombre, 'area_id' => $this->sectorProduccion->id, 'estado_id' => Estado::aprobado()->id]),
+            fn (PlanAccion $p) => $p->tareas()->attach(collect($tareas)->map(fn (array $t) => Tarea::factory()->create([
+                'area_id' => $this->sectorProduccion->id, 'estado_id' => Estado::where('nombre', $t[2] ?? 'aprobado')->value('id'),
+                'fecha' => $t[0], 'porcentaje_avance' => $t[1],
+            ])->id)),
+        )->id;
+
+        $vencido = $plan('Alfa vencido', [[today()->subDay(), 40], [today()->addMonth(), 0]]);
+        $plan('Beta terminado', [[today()->subDay(), 100]]);
+        $plan('Gamma en plazo', [[today()->addDay(), 0], [null, 0]]);
+        $plan('Delta con vencida borrada', [[today()->subDay(), 0, 'borrado']]);
+
+        $this->assertSame([$vencido], $this->ids(PlanSearch::class, 'planes', ['soloConVencidas' => true]));
+
+        Livewire::actingAs($this->colaborador)->test(PlanSearch::class)
+            ->assertSeeInOrder(['Alfa vencido', 'Tareas vencidas', 'Beta terminado'])
+            ->call('limpiarFiltros')
+            ->assertSet('soloConVencidas', false);
     }
 
     #[Test]

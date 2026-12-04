@@ -2762,3 +2762,21 @@ queda sin plan. Hoy no se borra sola.
 Tests: `TareaSinPlanTest`, `el_comite_elimina_en_el_acto` (redirección a Planes).
 
 Fuente: sesión 2026-12-04, con el usuario presente.
+
+## D-079 — El listado de planes marca y filtra los planes con tareas vencidas (2026-12-04)
+
+**Decisión.** En el listado de Planes de Acción, un plan con alguna tarea vencida lleva la marca roja
+**"Tareas vencidas"** junto a su estado, y hay un filtro **Con tareas vencidas**
+(`PlanAccion\Index\Search::$soloConVencidas`, en la URL y limpiable). El criterio es el de
+`PlanAccion::esta_vencido`: una tarea no borrada, sin terminar (avance < 100) y con fecha anterior a
+hoy. Incluye las tareas en borrador, igual que la columna Vencimiento. El filtro usa `whereHas`,
+porque plan y tareas viven en la misma base.
+
+**Motivo.** Pedido del usuario: ver de un vistazo qué planes están atrasados.
+
+**Descartado.** Contar sólo las tareas enviadas a comité o aprobadas, como Vencimientos y el Panel: la
+marca y el filtro no coincidirían con la columna Vencimiento del mismo listado.
+
+Tests: `el_listado_de_planes_filtra_y_marca_los_que_tienen_tareas_vencidas`.
+
+Fuente: sesión 2026-12-04, con el usuario presente.

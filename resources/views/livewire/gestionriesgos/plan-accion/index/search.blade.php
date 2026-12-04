@@ -18,6 +18,10 @@
             <input type="checkbox" wire:model.live="soloSinTareas" class="w-3.5 h-3.5 border-gray-300 rounded text-indigo-600 focus:ring-indigo-500">
             Sólo planes sin tareas
         </label>
+        <label class="flex items-center gap-2 h-9 px-3 rounded-lg border border-gray-200 cursor-pointer text-xs font-semibold text-gray-600 hover:bg-gray-50">
+            <input type="checkbox" wire:model.live="soloConVencidas" class="w-3.5 h-3.5 border-gray-300 rounded text-red-600 focus:ring-red-500">
+            Con tareas vencidas
+        </label>
     </x-gestionriesgos.filtros-listado>
 
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
@@ -55,6 +59,9 @@
                             <td class="px-4 py-3 whitespace-nowrap">
                                 <x-gestionriesgos.estado-badge :estado="$plan->estado" size="sm" />
                                 <x-gestionriesgos.interno-badge :activo="$plan->interno" size="sm" class="ml-1" />
+                                @if($planVencido)
+                                    <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700" title="Tiene tareas pendientes con la fecha vencida">Tareas vencidas</span>
+                                @endif
                             </td>
                             <td class="px-4 py-3 text-center">
                                 @if($avancePlan !== null)

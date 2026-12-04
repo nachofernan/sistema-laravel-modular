@@ -10,7 +10,8 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * Listado de Planes de Acción: filtros comunes (FiltraListado, D-065) más «sin tareas».
+ * Listado de Planes de Acción: filtros comunes (FiltraListado, D-065) más «sin tareas» y «con
+ * tareas vencidas» (D-079). Tests: ListadosTest.
  */
 class Search extends Component
 {
@@ -24,6 +25,9 @@ class Search extends Component
     #[Url(except: false)]
     public bool $soloSinTareas = false;
 
+    #[Url(except: false)]
+    public bool $soloConVencidas = false;
+
     protected function columnasOrdenables(): array
     {
         return ['nombre'];
@@ -31,7 +35,7 @@ class Search extends Component
 
     protected function filtrosPropios(): array
     {
-        return ['soloSinTareas'];
+        return ['soloSinTareas', 'soloConVencidas'];
     }
 
     public function render()
@@ -52,6 +56,15 @@ class Search extends Component
 
         if ($this->soloSinTareas) {
             $query->whereDoesntHave('tareas', fn ($q) => $q->whereNot('estado_id', Estado::borrado()->id));
+        }
+
+        // Mismo criterio que PlanAccion::esta_vencido, que pinta la marca roja: tarea no borrada,
+        // sin terminar, con fecha anterior a hoy. Plan y tareas viven en la misma base (whereHas).
+        if ($this->soloConVencidas) {
+            $query->whereHas('tareas', fn ($q) => $q->whereNot('tareas.estado_id', Estado::borrado()->id)
+                ->where('tareas.porcentaje_avance', '<', 100)
+                ->whereNotNull('tareas.fecha')
+                ->whereDate('tareas.fecha', '<', today()));
         }
 
         // El estado manda siempre como criterio primario (aprobado, validado,

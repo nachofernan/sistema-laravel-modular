@@ -75,21 +75,21 @@ elementos compartidos entre gerencias.
 ### Los cuatro roles
 
 - **Comité**: no pertenece a ningún área puntual. Opera sobre lo público de toda la
-  organización. Es quien da la aprobación final y quien rechaza lo validado que le llega.
+  organización. Es quien da la aprobación final y quien rechaza lo enviado a comité que le llega.
 - **Gerente de área**: gestiona su área y todas las sub-áreas que cuelgan de ella. No ve ni
-  gestiona la cascada de otro gerente. Valida los borradores de su cascada.
+  gestiona la cascada de otro gerente. Envía a comité los borradores de su cascada.
 - **Usuario de un área** (sin rol de gerente): gestiona lo que crea en su propio sector; su
-  gerente ve y valida lo suyo.
+  gerente ve y envía a comité lo suyo.
 - **Auditor**: tiene su propia área (por ejemplo, Auditoría Interna) pero su función es
-  transversal. Ve lo validado y lo aprobado de **cualquier** área de la organización, pero no ve
+  transversal. Ve lo enviado a comité y lo aprobado de **cualquier** área de la organización, pero no ve
   los borradores de áreas que no son la suya. Sobre lo que ve puede:
   - **proponer cambios** en la ficha y en las relaciones, y recalcular impacto y probabilidad.
-    Su propuesta siempre nace en borrador y la valida el gerente responsable del elemento;
+    Su propuesta siempre nace en borrador y la envía a comité el gerente responsable del elemento;
   - **testear la evidencia de cumplimiento** de un control en cada riesgo que mitiga (ver 7.5);
   - **reevaluar el cuestionario** de un control aprobado (ver 7.4).
 
   Los testeos y las reevaluaciones se aplican en el acto, sin pasar por el gerente ni por el
-  comité. El auditor no puede validar, aprobar, rechazar ni eliminar nada, ni crear elementos
+  comité. El auditor no puede enviar a comité, aprobar, rechazar ni eliminar nada, ni crear elementos
   nuevos. Puede dejar notas y documentos en cualquier elemento que ve y cancelar sus propias
   propuestas mientras siguen en borrador.
 
@@ -139,8 +139,8 @@ directo), el sistema te bloquea con un error de "No autorizado".
 
 La **Unidad de integridad** es el asesor de integridad: arma planes de acción en su área y los
 ofrece a los riesgos de corrupción. Desde el riesgo propone asociar el plan y, desde el plan, propone
-mandarlo a la gerencia del riesgo. Las dos propuestas las valida el dueño del riesgo. Un cambio a otra
-gerencia, de quien sea, siempre lo valida la gerencia que lo recibe.
+mandarlo a la gerencia del riesgo. Las dos propuestas las envía a comité el dueño del riesgo. Un cambio a otra
+gerencia, de quien sea, siempre lo envía a comité la gerencia que lo recibe.
 
 ---
 
@@ -171,18 +171,18 @@ Cada pantalla de detalle muestra, según tu rol y el estado actual:
 - **Rechazar**: pide siempre un motivo (ver 11.5).
 - **Eliminar** o **Proponer eliminación**, según la entidad (ver 6.8).
 
-### La validación en cascada
+### El envío a comité en cascada
 
-Al tocar **Validar** o **Aprobar** se abre una ventana que muestra también los elementos
-relacionados que se pueden validar o aprobar junto con él. Por ejemplo, al validar un riesgo
-se ofrecen su objetivo, sus planes y sus controles en borrador. Si algo impide la validación,
+Al tocar **Enviar a comité** o **Aprobar** se abre una ventana que muestra también los elementos
+relacionados que se pueden enviar a comité o aprobar junto con él. Por ejemplo, al enviar a comité
+un riesgo se ofrecen su objetivo, sus planes y sus controles en borrador. Si algo impide el envío,
 la ventana lo explica.
 
-### Qué hace falta para validar
+### Qué hace falta para enviar a comité
 
 | Elemento | Requisito |
 |---|---|
-| Riesgo | Al menos un objetivo validado o aprobado. Si la respuesta es "Reducir / Mitigar", además un plan de acción validado o aprobado. |
+| Riesgo | Al menos un objetivo enviado a comité o aprobado. Si la respuesta es "Reducir / Mitigar", además un plan de acción enviado a comité o aprobado. |
 | Control | El cuestionario contestado (card **Valor del control**, ver 7.3). |
 | Plan de acción | El valor estimado cargado (card **Valor del plan**, ver 9.3). |
 | Cualquiera | No estar marcado como **Interno** (ver sección 12). |
@@ -208,9 +208,9 @@ editarlas o borrarlas es de la coordinación del comité.
 - **La próxima reunión** aparece destacada arriba, con cuántos temas tiene para tratar. Se puede
   cargar con fecha futura para programarla.
 - **Su ficha** tiene dos vistas:
-  - **Orden del día**: lo que hoy espera al comité en Pendientes (lo validado y las propuestas
-    validadas), separado en **Altas**, **Cambios** y **Bajas**. Se arma solo y cambia a medida que
-    se valida o se aprueba. Se puede **descargar en PDF** para llevarlo a la reunión. Para decidir,
+  - **Orden del día**: lo que hoy espera al comité en Pendientes (lo enviado a comité y las propuestas
+    enviadas a comité), separado en **Altas**, **Cambios** y **Bajas**. Se arma solo y cambia a medida que
+    se envía a comité o se aprueba. Se puede **descargar en PDF** para llevarlo a la reunión. Para decidir,
     se entra a Pendientes.
   - **Resuelto en la reunión**: lo que se aprobó o estableció con esa reunión elegida, también en
     Altas, Cambios y Bajas.
@@ -258,7 +258,7 @@ no se cargan a mano: salen del cuestionario del riesgo (ver 6.2). Lo que sí pue
 se mitiga el valor entero. Un plan al 99% o una evidencia de 98 no mitigan todo.
 
 **Lo que no cuenta:**
-- un control o un plan en borrador o validado;
+- un control o un plan en borrador o enviado a comité;
 - un control que es una expresión de deseo (ver 7.3);
 - un plan sin valor cargado;
 - las tareas que no están aprobadas.
@@ -277,7 +277,7 @@ rol: si sos gerente ves tu cascada de áreas, y si sos del comité ves toda la o
 ### Filtros comunes
 
 Arriba hay filtros que aplican a todas las pestañas: **Solo aprobados** (encendido por defecto;
-apagándolo sumás los validados), **tipo de riesgo**, **respuesta** y **Limpiar filtros**.
+apagándolo sumás los enviados a comité), **tipo de riesgo**, **respuesta** y **Limpiar filtros**.
 
 ### Pestañas
 
@@ -427,9 +427,9 @@ de probabilidad e impacto del método que corresponde al tipo, **con las respues
 precargadas**. Corregir un número es cambiar una respuesta. El botón final **Recalcular** guarda.
 
 - En **borrador** se aplica en el acto.
-- En **validado o aprobado** es una propuesta, con el circuito de siempre:
-  - la de un usuario o un auditor nace en borrador y la valida el gerente;
-  - la del gerente nace validada;
+- En **enviado a comité o aprobado** es una propuesta, con el circuito de siempre:
+  - la de un usuario o un auditor nace en borrador y la envía a comité el gerente;
+  - la del gerente nace enviada a comité;
   - sobre un riesgo aprobado, el número y las respuestas cambian recién cuando el comité aprueba
     la propuesta.
 
@@ -442,7 +442,7 @@ Un riesgo se puede seguir editando toda su vida, desde el bloque **Ficha del rie
 Descripción, Tipo de Riesgo (del mismo método), Respuesta, Fundamento y caracterización. El
 cambio se aplica directo o queda como propuesta según tu rol y el estado (ver sección 11).
 
-Hay dos cambios que van **cada uno en su propia propuesta**, que se valida o rechaza por separado:
+Hay dos cambios que van **cada uno en su propia propuesta**, que se envía a comité o rechaza por separado:
 - las **sedes**;
 - las **dimensiones**, junto con su fundamento.
 
@@ -463,7 +463,7 @@ resueltas sobre ese bloque.
 Lo que mitiga cada control o plan **no se carga en la relación**: sale del valor del control y
 del valor del plan (ver 7.3 y 9.3). En cada ítem se ve cuánto descuenta hoy de este riesgo.
 
-**Fuera de borrador, cada alta o baja es su propia propuesta.** Se valida, aprueba o rechaza una
+**Fuera de borrador, cada alta o baja es su propia propuesta.** Se envía a comité, aprueba o rechaza una
 por una, desde su tarjeta debajo de la lista vigente. Mientras un ítem tiene una propuesta
 pendiente, no se puede proponer otro cambio sobre él.
 
@@ -472,7 +472,7 @@ debe tener al menos un objetivo asociado." Controles y Planes no tienen mínimo.
 
 ### 6.8. Eliminar un riesgo
 
-- **En borrador o validado**, un riesgo se saca **rechazándolo** con motivo (ver 11.5).
+- **En borrador o enviado a comité**, un riesgo se saca **rechazándolo** con motivo (ver 11.5).
 - **Aprobado**, se elimina con una **propuesta**, desde el menú de **Más acciones** del encabezado →
   **Proponer eliminación**. La ventana pide:
   - **Observaciones** (obligatorias): por qué se elimina.
@@ -482,8 +482,8 @@ debe tener al menos un objetivo asociado." Controles y Planes no tienen mínimo.
     queda como **una propuesta aparte**: el comité puede rechazar la del riesgo y aprobar la del
     control, o al revés. Un plan que se elimina arrastra sus tareas que no están en otro plan.
 
-La propuesta sigue el circuito de siempre: la de un usuario nace en borrador y la valida su
-gerente, la del gerente nace validada, y cuando la aprueba el comité el riesgo pasa a **Borrado**.
+La propuesta sigue el circuito de siempre: la de un usuario nace en borrador y la envía a comité su
+gerente, la del gerente nace enviada a comité, y cuando la aprueba el comité el riesgo pasa a **Borrado**.
 **Mientras tanto el riesgo sigue aprobado y mitigando.** Si la carga el comité, se aplica en el
 acto. Solo puede haber una propuesta de eliminación a la vez, y el auditor no puede proponerla.
 
@@ -552,7 +552,7 @@ según el caso:
 
 Mientras hay una propuesta sobre el cuestionario esperando, no se puede proponer otra.
 
-**Sin cuestionario el control no se valida ni se aprueba.** Los controles anteriores al
+**Sin cuestionario el control no se envía a comité ni se aprueba.** Los controles anteriores al
 cuestionario conservan su número viejo («Número anterior al cuestionario») y mitigan con él hasta
 que alguien lo conteste.
 
@@ -594,7 +594,7 @@ abajo).
 Una relación que nunca se testeó muestra "—" en la evidencia, pero para el cálculo vale 100.
 
 **Testear.** Solo el **auditor** cambia la evidencia, con el botón **Testear** de cada riesgo. El
-control tiene que estar aprobado y el riesgo validado o aprobado, de cualquier área. El testeo
+control tiene que estar aprobado y el riesgo enviado a comité o aprobado, de cualquier área. El testeo
 pide:
 - **Fecha del testeo** (no futura);
 - **Evidencia** (0–100 %);
@@ -640,7 +640,7 @@ Campos:
 - **Interno** (ver sección 12).
 
 **Objetivos PEIS.** Son los objetivos del Plan Estratégico de Integridad Sostenible y los gestiona
-Fortalecimiento Institucional. Son objetivos como cualquier otro, con su ciclo de borrador, validado
+Fortalecimiento Institucional. Son objetivos como cualquier otro, con su ciclo de borrador, enviado a comité
 y aprobado, pero tienen dos diferencias:
 - otros objetivos le **contribuyen**;
 - **sólo se pueden asociar a riesgos de Corrupción**.
@@ -690,8 +690,10 @@ Botón **Eliminar objetivo** en el detalle, con confirmación. Pasa a Borrado.
 Columnas: **Nombre**, **Estado**, **Descripción**, **Riesgos** asociados, **Avance** (verde al
 100%, ámbar en curso, guion si no tiene tareas aprobadas), **Vencimiento** (la fecha pendiente
 más próxima entre sus tareas sin completar, en rojo con **"Vencido"** si ya pasó) y **Usuario /
-Área**. Filtros: **Buscar**, **Estado**, **Área** (con **Incluir sub-áreas**) y **Limpiar
-filtros**. Botón **Ver** por fila y **Nuevo Plan** arriba a la derecha.
+Área**. Un plan con alguna tarea vencida (sin terminar y con la fecha pasada) lleva además la marca
+roja **"Tareas vencidas"** junto a su estado. Filtros: **Buscar**, **Estado**, **Área** (con
+**Incluir sub-áreas**), **Sólo planes sin tareas**, **Con tareas vencidas** y **Limpiar filtros**.
+Botón **Ver** por fila y **Nuevo Plan** arriba a la derecha.
 
 ### 9.2. Crear y editar un plan de acción
 
@@ -723,7 +725,7 @@ y cuánto la probabilidad.
 Se contesta en dos momentos:
 
 1. **Valor estimado** ("¿Se espera que el plan, una vez implementado en su totalidad, logre…?").
-   Se carga desde la card una vez creado el plan. **Es obligatorio para validar y aprobar el
+   Se carga desde la card una vez creado el plan. **Es obligatorio para enviar a comité y aprobar el
    plan.**
 2. **Evaluación final** ("¿El plan implementado en su totalidad logró…?"). Se habilita con el plan
    **aprobado y al 100%**. Da el valor real y **reemplaza al estimado**. Con la evaluación final
@@ -734,7 +736,7 @@ al avance de sus tareas aprobadas. En cada riesgo, eso tiene tope en su impacto 
 probabilidad (ver sección 4).
 
 - En **borrador** el valor se guarda en el acto.
-- **Fuera de borrador** es una propuesta: la valida el gerente y, sobre un plan aprobado, la
+- **Fuera de borrador** es una propuesta: la envía a comité el gerente y, sobre un plan aprobado, la
   aprueba el comité. No mueve el residual hasta entonces. Mientras hay una propuesta pendiente
   sobre el valor, no se puede proponer otra.
 - El **comité no valora**: aprueba lo que le proponen.
@@ -745,7 +747,7 @@ la estimación.
 ### 9.4. Cómo se calcula el % de avance de un plan
 
 El **avance** es el promedio del % de avance de sus tareas **aprobadas**. Las tareas en borrador
-o validadas no cuentan, y las borradas quedan afuera. Sin tareas aprobadas, el avance se muestra
+o enviadas a comité no cuentan, y las borradas quedan afuera. Sin tareas aprobadas, el avance se muestra
 como un guion.
 
 - 3 tareas aprobadas al 50%, 60% y 70% → 60%.
@@ -763,7 +765,7 @@ el **Valor del plan**, los **Riesgos que mitiga** (con lo que descuenta en cada 
 
 ### 9.6. Gestionar las tareas de un plan
 
-En el bloque **Tareas**: con el plan en **borrador**, botón **Editar**; si ya está validado o
+En el bloque **Tareas**: con el plan en **borrador**, botón **Editar**; si ya está enviado a comité o
 aprobado, **Proponer cambio**. En modo edición:
 - **Agregar tarea**: un buscador para incorporar una tarea ya creada.
 - Cada tarea se puede quitar con una **X**.
@@ -776,14 +778,14 @@ mueve hasta que se aplica.
 La tarea se crea y **queda agregada al plan en el acto**:
 - **El área puede ser cualquiera**, aunque no sea la tuya. Ejemplo: un plan de Medio Ambiente
   necesita una capacitación de RRHH. La creás desde el plan con área RRHH.
-- **Estado con el que nace**: si sos gerente y el área es de tu línea, nace **validada**. En
-  cualquier otro caso, o si la marcás como interna, nace en **borrador**, y la valida el gerente
-  del área de la tarea.
-- **Seguís viéndola** desde el plan y podés comentarla. Editarla, validarla o rechazarla le
+- **Estado con el que nace**: si sos gerente y el área es de tu línea, nace **enviada a comité**. En
+  cualquier otro caso, o si la marcás como interna, nace en **borrador**, y la envía a comité el
+  gerente del área de la tarea.
+- **Seguís viéndola** desde el plan y podés comentarla. Editarla, enviarla a comité o rechazarla le
   corresponde al área de la tarea.
 - Si la rechazan, desaparece del plan. Mientras no esté aprobada, no cuenta para el avance.
 
-La Actividad del plan registra cuando una de sus tareas se valida, se aprueba o se rechaza (con
+La Actividad del plan registra cuando una de sus tareas se envía a comité, se aprueba o se rechaza (con
 quién y el motivo). La entrada de una tarea creada desde el plan muestra su estado actual.
 
 ### 9.7. Eliminar un plan de acción
@@ -843,20 +845,20 @@ Un espacio con dos pestañas:
 - **Documentos**: los archivos adjuntos (PDF, Word, Excel, JPG o PNG, hasta 10 MB cada uno,
   varios a la vez).
 
-Una nota o un documento no cambian nada del elemento, no pasan por validación y no aparecen en
+Una nota o un documento no cambian nada del elemento, no pasan por el circuito de envío a comité y no aparecen en
 Pendientes. Se pueden dejar en cualquier estado.
 
 ### 11.2. Actividad
 
 El historial de solo lectura de todo lo que pasó con el elemento: creación, cambios propuestos,
-validaciones, aprobaciones (con su comité), rechazos (con su motivo), recálculos, valoraciones,
+envíos a comité, aprobaciones (con su comité), rechazos (con su motivo), recálculos, valoraciones,
 testeos y reevaluaciones. Cada entrada abre un detalle con el antes y el después. El historial no
 se reescribe: una corrección es siempre una entrada nueva.
 
 ### 11.3. Cuándo un cambio es una propuesta
 
 Mientras un elemento está en **Borrador**, se edita directo y el cambio se aplica al toque. Una
-vez **Validado** o **Aprobado**, cada cambio de campos o de relaciones pasa por una propuesta:
+vez **Enviado a comité** o **Aprobado**, cada cambio de campos o de relaciones pasa por una propuesta:
 
 - **Cambiar un campo de la Ficha**: se edita en el bloque de la Ficha. Mandás solo lo que
   cambiaste.
@@ -868,26 +870,26 @@ vez **Validado** o **Aprobado**, cada cambio de campos o de relaciones pasa por 
 ### 11.4. Qué pasa después de proponer
 
 El estado con el que nace la propuesta depende de tu rol:
-- **Gerente sobre lo que gestiona**: si el elemento está validado, el cambio se aplica directo.
-  Si está aprobado, nace validado y espera la aprobación del comité.
+- **Gerente sobre lo que gestiona**: si el elemento está enviado a comité, el cambio se aplica directo.
+  Si está aprobado, nace enviado a comité y espera la aprobación del comité.
 - **Comité**: su cambio se aplica directo y queda registrado como aprobación suya.
-- **Usuario común, o gerente proponiendo fuera de su cascada**: nace en **borrador** y la valida
-  el gerente responsable.
+- **Usuario común, o gerente proponiendo fuera de su cascada**: nace en **borrador** y la envía
+  a comité el gerente responsable.
 - **Auditor**: nace siempre en **borrador**, aunque el elemento sea de su propia área.
 
 Mientras una propuesta está pendiente:
 - quien la creó puede **Cancelarla** si sigue en borrador;
-- quien tiene permiso ve **Validar**, **Aprobar** o **Rechazar**;
-- el comité puede rechazar una propuesta validada que espera su aprobación.
+- quien tiene permiso ve **Enviar a comité**, **Aprobar** o **Rechazar**;
+- el comité puede rechazar una propuesta enviada a comité que espera su aprobación.
 
 ### 11.5. Rechazar
 
 - **Todo rechazo pide un motivo.** Sin motivo no se puede confirmar. El motivo queda en la
   Actividad.
 - **Quién rechaza un elemento**: el gerente, mientras está en borrador; el comité, cuando ya está
-  validado y le llegó para aprobar. El rechazo es definitivo: el elemento pasa a **Borrado**.
+  enviado a comité y le llegó para aprobar. El rechazo es definitivo: el elemento pasa a **Borrado**.
 - **Lo que no se puede rechazar**: un plan o un objetivo que es el único vigente de un riesgo
-  validado o aprobado. El sistema avisa cuál es el riesgo: primero hay que resolver ese riesgo.
+  enviado a comité o aprobado. El sistema avisa cuál es el riesgo: primero hay que resolver ese riesgo.
 
 ---
 
@@ -900,8 +902,8 @@ del circuito del comité.
 - La opción **Interno** está en el alta y en la edición del borrador, y viene sin marcar. Poner o
   sacar la marca queda en la Actividad.
 - Un elemento interno lleva un badge en fichas, listados y bloques de relaciones.
-- **No se valida con la marca puesta.** Para llevarlo al circuito normal se desmarca desde la
-  edición. Desmarcarlo no valida nada: solo lo deja en la bandeja del gerente.
+- **No se envía a comité con la marca puesta.** Para llevarlo al circuito normal se desmarca desde la
+  edición. Desmarcarlo no lo envía a comité: solo lo deja en la bandeja del gerente.
 - **No aparece en Pendientes** ni en el contador del Panel. El comité no lo ve en ningún lado.
 - Se puede relacionar con elementos no internos sin restricción.
 
@@ -912,7 +914,7 @@ proyectado mitigan:
 - los controles y planes aprobados, como en el oficial;
 - los controles y planes en borrador **internos**.
 
-No mitigan los borradores sin la marca ni los validados. Lo mismo vale para el **avance
+No mitigan los borradores sin la marca ni los enviados a comité. Lo mismo vale para el **avance
 proyectado** de un plan, que suma sus tareas aprobadas y las internas. **El proyectado nunca
 reemplaza al valor oficial**: es una herramienta de trabajo del área.
 
@@ -929,13 +931,13 @@ Desde el menú **Interno** ves la gestión interna de las áreas que gestionás:
 
 Visible solo para **gerentes** y **comité**. Es tu bandeja de trabajo.
 
-- **Si sos gerente**: ves, para validar, los Riesgos, Controles, Objetivos, Planes y Tareas en
+- **Si sos gerente**: ves, para enviar a comité, los Riesgos, Controles, Objetivos, Planes y Tareas en
   **Borrador** de tu área y sub-áreas, más las propuestas de cambio pendientes sobre elementos de
   tu cascada. Lo interno no aparece.
-- **Si sos del comité**: ves, para aprobar, todo lo **Validado** de cualquier área, más las
+- **Si sos del comité**: ves, para aprobar, todo lo **Enviado a comité** de cualquier área, más las
   propuestas en ese estado.
 
-Podés **validar**, **aprobar** o **rechazar** cada ítem desde ahí, sin entrar al detalle. Al
+Podés **enviar a comité**, **aprobar** o **rechazar** cada ítem desde ahí, sin entrar al detalle. Al
 aprobar podés elegir la reunión de comité. Todo rechazo pide motivo. El botón de PDF
 exporta el listado para llevarlo a una reunión. Lo que espera al comité también se ve, para todos,
 como orden del día de la próxima reunión de comité (ver «Reuniones de comité»).
@@ -944,7 +946,7 @@ como orden del día de la próxima reunión de comité (ver «Reuniones de comit
 
 ## 14. Vencimientos
 
-Visible para cualquier usuario logueado. Muestra las **tareas con fecha comprometida** (validadas
+Visible para cualquier usuario logueado. Muestra las **tareas con fecha comprometida** (enviadas a comité
 o aprobadas; los borradores no cuentan), agrupadas en:
 
 - **Vencidas**: ya pasaron su fecha.
@@ -960,7 +962,7 @@ común ve las de su área. Cada fila muestra la tarea, su plan, el % de avance y
 ## 15. Revisión inicial
 
 Los datos que se llevaban en Excel y Redmine se cargaron en el sistema como aprobados. Antes de dar
-el sistema por "en régimen", cada gerencia **revisa y firma** lo que le corresponde. Esta parte es
+el sistema por "en régimen", cada gerencia **revisa y marca la revisión completa** de lo que le corresponde. Esta parte es
 transitoria y **todavía se está ajustando**: qué es obligatorio y cómo se tratan los datos
 migrados puede cambiar.
 
@@ -969,13 +971,13 @@ migrados puede cambiar.
 - Cada ficha muestra la card **Para la revisión inicial** con lo que le falta. Cada hallazgo tiene
   su acción: **Recalcular** para un riesgo sin evaluación, o un link al bloque donde se arregla,
   que aparece marcado en rojo o ámbar.
-- Las inconsistencias son de tres tipos: **error** (bloquea la firma), **advertencia** (se firma
-  con comentario) y **en curso** (el arreglo ya está validado y espera al comité: no bloquea).
-- El usuario del área o el coordinador **Marca revisado**. El gerente **Firma**, o **Valida y
-  firma** de una vez si su equipo propuso cambios.
-- Una vez firmado, la card queda reducida a "Revisión inicial firmada por… el…".
+- Las inconsistencias son de tres tipos: **error** (bloquea la revisión completa), **advertencia** (se acepta
+  con comentario) y **en curso** (el arreglo ya está enviado a comité y espera al comité: no bloquea).
+- El usuario del área o el coordinador **Marca revisado**. El gerente **Marca revisión completa**, o
+  **Envía a comité y marca revisión completa** de una vez si su equipo propuso cambios.
+- Una vez marcada la revisión completa, la card queda reducida a "Revisión inicial completada por… el…".
 
-El detalle completo (quién hace qué, catálogo de errores y advertencias, "Validar y firmar") está
+El detalle completo (quién hace qué, catálogo de errores y advertencias, "Enviar a comité y marcar revisión completa") está
 en la **Guía de la revisión inicial** (`GUIA-REVISION-INICIAL.md`).
 
 ---
@@ -1008,12 +1010,12 @@ en la **Guía de la revisión inicial** (`GUIA-REVISION-INICIAL.md`).
   reduce el impacto y la probabilidad, y mitiga en proporción a su avance.
 - **Plan finalizado**: un plan con la evaluación final aplicada y todas sus tareas al 100%.
 - **Tarea**: la unidad de trabajo dentro de un plan, con fecha límite y % de avance propio.
-- **Propuesta**: un cambio sobre algo validado o aprobado, que pasa por validación y aprobación
+- **Propuesta**: un cambio sobre algo enviado a comité o aprobado, que pasa por el envío a comité y la aprobación
   antes de aplicarse.
-- **Borrador / Validado / Aprobado / Borrado**: los cuatro estados de todo elemento, que
+- **Borrador / Enviado a comité / Aprobado / Borrado**: los cuatro estados de todo elemento, que
   determinan quién puede verlo y editarlo (ver secciones 2 y 3).
 - **Interno**: un borrador que el área gestiona sin llevarlo al comité. Tiene valores
   proyectados.
 - **Comité de una aprobación**: el número y la fecha de la sesión del comité que aprobó algo.
-- **Auditor**: rol transversal que ve lo validado y aprobado de toda la organización, propone
-  cambios, testea la evidencia y reevalúa controles, sin poder crear, validar, aprobar ni eliminar.
+- **Auditor**: rol transversal que ve lo enviado a comité y aprobado de toda la organización, propone
+  cambios, testea la evidencia y reevalúa controles, sin poder crear, enviar a comité, aprobar ni eliminar.

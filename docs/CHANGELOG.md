@@ -11,6 +11,12 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-04
 
+### Gestión de Riesgos — tanda de ajustes de cierre
+"Validar" se lee "Enviar a comité" y la revisión inicial se "marca como completa" (D-074); el rol pasa a Unidad de Integridad (D-075);
+un riesgo nace con 1-1 (D-076); su responsable es el gerente de su gerencia (D-077); las tareas viven dentro de un plan, sin listado
+propio, y sin plan quedan borradas (D-078); el listado de planes marca y filtra los que tienen tareas vencidas (D-079).
+`docs/updates/2026-12-04_ajustes-cierre-gestion-riesgos.md`.
+
 ### Gestión de Riesgos — card «Por validar» en las fichas
 Arriba de Actividad, sólo cuando hay algo para validar: las propuestas en borrador y los elementos nuevos que vinculan,
 de a uno o todo junto ("enviar al comité"). En borrador, abre la validación en cascada. D-073, `docs/updates/2026-12-04_todo-nace-en-borrador.md`.

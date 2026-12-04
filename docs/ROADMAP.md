@@ -144,6 +144,9 @@ Leyenda: ✅ hecho · 🔲 pendiente · ⏸ postergado/a futuro · ❌ descartad
 | Estado | Tarea |
 |--------|-------|
 | ✅ | Reuniones de comité: programables a futuro, orden del día desde Pendientes, resumen en altas / cambios / bajas, visibles para todo el módulo (D-070, 2026-12-03) |
+| ✅ | Ajustes de cierre: Enviar a comité, revisión completa, rol Unidad de Integridad, mínimo 1-1, responsable del riesgo = gerente, tareas dentro del plan, planes con tareas vencidas (D-074 a D-079, 2026-12-04) |
+| 🔲 | Borrar sola la tarea recién creada desde un plan si se rechaza la propuesta que la vinculaba (D-078) |
+| 🔲 | Ficha de tarea: no listar planes que el usuario no puede ver |
 | 🔲 | Asociar los rechazos del comité a la reunión, para que el resumen de una reunión los muestre (descartado por ahora en D-070) |
 
 ---
