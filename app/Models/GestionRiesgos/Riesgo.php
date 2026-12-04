@@ -153,6 +153,44 @@ class Riesgo extends Model implements HasMedia
     }
 
     /**
+     * Responsable del riesgo (D-077): el gerente de la gerencia de su área. Se deriva, no se
+     * guarda: si cambia el área o el gerente, cambia solo. `user_id` es quien lo registró.
+     * Null si no hay área, gerencia o gerente definido. Para listados, ver responsablesPorArea().
+     * Tests: el_responsable_de_un_riesgo_es_el_gerente_de_su_gerencia,
+     * si_el_riesgo_cambia_de_area_cambia_su_responsable,
+     * sin_gerente_definido_el_riesgo_queda_sin_responsable.
+     */
+    public function responsable(): ?User
+    {
+        return $this->area?->gerencia()?->gerente();
+    }
+
+    /**
+     * El responsable de cada área de una colección de riesgos (area_id => User|null), resolviendo
+     * una vez por área y una vez por gerencia.
+     *
+     * @param  iterable<Riesgo>  $riesgos
+     * @return array<int, User|null>
+     */
+    public static function responsablesPorArea(iterable $riesgos): array
+    {
+        $porGerencia = [];
+        $porArea = [];
+        foreach ($riesgos as $riesgo) {
+            if (! $riesgo->area || array_key_exists($riesgo->area_id, $porArea)) {
+                continue;
+            }
+            $gerencia = $riesgo->area->gerencia();
+            if ($gerencia && ! array_key_exists($gerencia->id, $porGerencia)) {
+                $porGerencia[$gerencia->id] = $gerencia->gerente();
+            }
+            $porArea[$riesgo->area_id] = $gerencia ? $porGerencia[$gerencia->id] : null;
+        }
+
+        return $porArea;
+    }
+
+    /**
      * Motivo por el que $user no puede recalcular impacto/probabilidad ahora mismo
      * (null si puede). Disponible en cualquier estado, y nunca para el comité
      * (su rol es aprobar, no reevaluar impacto/probabilidad). Sobre un aprobado

@@ -112,6 +112,10 @@ class ListadosTest extends TestCase
     public function el_listado_arranca_sin_filtro_de_area_y_filtra_por_gerencia_area_y_responsable(string $tipo, string $componente, string $variable): void
     {
         [$propio, $ajeno] = $this->crear($tipo);
+        if ($tipo === 'riesgo') {
+            // El responsable del riesgo es el gerente de su gerencia, no quien lo registró (D-077).
+            $this->legales->update(['responsable_id' => $this->otro->id]);
+        }
 
         $this->assertSame([$propio->id, $ajeno->id], $this->ids($componente, $variable));
         $this->assertSame([$propio->id], $this->ids($componente, $variable, ['filtroGerencia' => (string) $this->produccion->id]));
@@ -141,6 +145,23 @@ class ListadosTest extends TestCase
             ->assertSet('ordenarPor', 'id; drop table estados')
             ->call('limpiarFiltros')
             ->assertOk();
+    }
+
+    #[Test]
+    public function el_listado_de_riesgos_filtra_por_el_gerente_responsable(): void
+    {
+        [$propio, $ajeno] = $this->crear('riesgo');
+        $gerenteProduccion = User::factory()->responsablePrimario()->create(['area_id' => $this->produccion->id]);
+
+        // El riesgo del sector cae en la gerencia de Producción: su responsable es el gerente.
+        $this->assertSame([$propio->id], $this->ids(RiesgoSearch::class, 'riesgos', ['filtroResponsable' => (string) $gerenteProduccion->id]));
+        // Quien lo registró ya no es su responsable.
+        $this->assertSame([], $this->ids(RiesgoSearch::class, 'riesgos', ['filtroResponsable' => (string) $this->colaborador->id]));
+
+        Livewire::actingAs($this->colaborador)->test(RiesgoSearch::class)
+            ->assertViewHas('responsables', fn ($r) => $r->pluck('id')->all() === [$gerenteProduccion->id])
+            ->assertSee($gerenteProduccion->realname)
+            ->assertSee('Registró: '.$this->colaborador->realname);
     }
 
     #[Test]

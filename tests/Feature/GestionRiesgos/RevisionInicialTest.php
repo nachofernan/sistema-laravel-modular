@@ -113,6 +113,22 @@ class RevisionInicialTest extends TestCase
     }
 
     #[Test]
+    public function en_un_riesgo_solo_su_gerente_completa_la_revision_y_nadie_la_marca_revisada(): void
+    {
+        // Lo registró el coordinador, pero su responsable es la gerente de Sistemas (D-077).
+        $riesgo = Riesgo::factory()->aprobado()->create([
+            'area_id' => $this->coordinacion->id,
+            'user_id' => $this->coordinador->id,
+        ]);
+
+        $this->assertFalse($this->puede($this->coordinador, 'revisar', $riesgo, $this->sistemas));
+        $this->assertFalse($this->puede($this->empleadoCoordinacion, 'revisar', $riesgo, $this->sistemas));
+        $this->assertFalse($this->puede($this->gerenteSistemas, 'revisar', $riesgo, $this->sistemas));
+        $this->assertTrue($this->puede($this->gerenteSistemas, 'firmar', $riesgo, $this->sistemas));
+        $this->assertFalse($this->puede($this->gerenteFinanzas, 'firmar', $riesgo, $this->sistemas));
+    }
+
+    #[Test]
     public function el_gerente_firma_pero_no_revisa(): void
     {
         $control = $this->control($this->empleadoCoordinacion);

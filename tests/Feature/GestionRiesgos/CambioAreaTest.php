@@ -205,13 +205,13 @@ class CambioAreaTest extends TestCase
     {
         // Con responsable cargado en el organigrama, manda ése aunque haya otro responsable primario.
         $this->destino->update(['responsable_id' => $this->miembroDestino->id]);
-        $this->assertTrue(CambioArea::gerenteDe($this->destino->fresh())->is($this->miembroDestino));
+        $this->assertTrue($this->destino->fresh()->gerente()->is($this->miembroDestino));
 
         // Sin organigrama: el único responsable primario del área; con dos, no se sabe.
         $this->destino->update(['responsable_id' => null]);
-        $this->assertTrue(CambioArea::gerenteDe($this->destino->fresh())->is($this->gerenteDestino));
+        $this->assertTrue($this->destino->fresh()->gerente()->is($this->gerenteDestino));
         User::factory()->responsablePrimario()->create(['area_id' => $this->destino->id]);
-        $this->assertNull(CambioArea::gerenteDe($this->destino->fresh()));
+        $this->assertNull($this->destino->fresh()->gerente());
     }
 
     #[Test]

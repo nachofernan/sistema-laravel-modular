@@ -112,10 +112,16 @@ trait FiltraListado
             $query->whereIn("{$tabla}.area_id", $this->mostrarHijos ? $area->obtenerIdsSubarbol() : [$area->id]);
         }
         if ($this->filtroResponsable !== '') {
-            $query->where("{$tabla}.user_id", (int) $this->filtroResponsable);
+            $this->filtrarPorResponsable($query, $tabla, (int) $this->filtroResponsable);
         }
 
         return $query;
+    }
+
+    /** El responsable es `user_id`; el listado de riesgos lo redefine (D-077). */
+    protected function filtrarPorResponsable(Builder $query, string $tabla, int $userId): void
+    {
+        $query->where("{$tabla}.user_id", $userId);
     }
 
     /**

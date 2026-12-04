@@ -2,6 +2,7 @@
 
 namespace App\Models\GestionRiesgos;
 
+use App\Models\User;
 use App\Models\Usuarios\Area as AreaPlataforma;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -123,6 +124,23 @@ class Area extends AreaPlataforma
         }
 
         return null;
+    }
+
+    /**
+     * El gerente de esta área: su responsable en el organigrama o, si no está cargado, el único
+     * responsable primario con esta área. Si no se puede saber, null. Lo usan el cambio de área
+     * (el responsable pasa a ser el gerente de destino) y el responsable del riesgo (D-077).
+     * Tests: al_pasar_a_otra_gerencia_el_responsable_es_su_gerente,
+     * el_responsable_de_un_riesgo_es_el_gerente_de_su_gerencia.
+     */
+    public function gerente(): ?User
+    {
+        if ($this->responsable_id) {
+            return User::find($this->responsable_id);
+        }
+        $responsables = User::role(User::ROL_GESTIONRIESGOS_RESPONSABLE_PRIMARIO)->where('area_id', $this->id)->get();
+
+        return $responsables->count() === 1 ? $responsables->first() : null;
     }
 
     protected static function newFactory()

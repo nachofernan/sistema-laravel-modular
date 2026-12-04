@@ -3,17 +3,22 @@
 namespace App\Livewire\GestionRiesgos\Riesgo\Index;
 
 use App\Livewire\GestionRiesgos\Concerns\FiltraListado;
+use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Estado;
+use App\Models\GestionRiesgos\Gerencia;
 use App\Models\GestionRiesgos\Riesgo;
 use App\Models\GestionRiesgos\TipoRiesgo;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * Listado de Riesgos: filtros comunes (FiltraListado, D-065; el «responsable» es quien lo
- * registró) más tipo, estados (varios a la vez) y «sólo mayor criticidad». Ordena también por
+ * Listado de Riesgos: filtros comunes (FiltraListado, D-065; el «responsable» es el gerente de
+ * la gerencia del área, D-077) más tipo, estados (varios a la vez) y «sólo mayor criticidad». Ordena también por
  * los accessors calculados valor_total/valor_residual.
  */
 class Search extends Component
@@ -63,6 +68,27 @@ class Search extends Component
     private function estadosPorDefecto(): array
     {
         return Estado::where('nombre', '!=', 'borrado')->pluck('id')->all();
+    }
+
+    /**
+     * El responsable de un riesgo es el gerente de su gerencia (D-077): filtrar por él es filtrar
+     * por las áreas de las gerencias que encabeza. whereIn: las áreas viven en la base usuarios.
+     * Test: el_listado_de_riesgos_filtra_por_el_gerente_responsable.
+     */
+    protected function filtrarPorResponsable(Builder $query, string $tabla, int $userId): void
+    {
+        $areas = $this->gerenciasConGerente()
+            ->filter(fn (array $g) => $g['gerente']?->id === $userId)
+            ->flatMap(fn (array $g) => $g['gerencia']->obtenerIdsSubarbol());
+
+        $query->whereIn("{$tabla}.area_id", $areas->all() ?: [0]);
+    }
+
+    /** @return Collection<int, array{gerencia: Area, gerente: User|null}> */
+    private function gerenciasConGerente(): Collection
+    {
+        return Area::whereIn('id', Gerencia::pluck('area_id'))->get()
+            ->map(fn (Area $g) => ['gerencia' => $g, 'gerente' => $g->gerente()]);
     }
 
     public function limpiarFiltros(): void
@@ -141,6 +167,9 @@ class Search extends Component
             'riesgos' => $riesgos,
             'tiposRiesgo' => TipoRiesgo::orderBy('nombre')->get(),
             'gerenciasPorArea' => $this->gerenciasDe($riesgos->getCollection()),
+            'responsablesPorArea' => Riesgo::responsablesPorArea($riesgos->getCollection()),
+            // El select de responsables lista a los gerentes, no a quienes registraron (D-077).
+            'responsables' => $this->gerenciasConGerente()->pluck('gerente')->filter()->unique('id')->sortBy('realname')->values(),
         ] + $this->opcionesComunes(Riesgo::class));
     }
 }

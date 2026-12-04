@@ -247,7 +247,8 @@ class DetectorInconsistencias
     {
         $hallazgos = [
             ...(! $elemento->area_id ? [$this->error('sin_area', 'No tiene área asignada: ninguna gerencia puede firmarlo.')] : []),
-            ...(! $elemento->user_id ? [$this->advertencia('sin_responsable', 'No tiene responsable.')] : []),
+            // El responsable del riesgo se deriva de su gerencia (D-077): no hay nada que cargar en él.
+            ...(! $elemento instanceof Riesgo && ! $elemento->user_id ? [$this->advertencia('sin_responsable', 'No tiene responsable.')] : []),
         ];
 
         return [...$hallazgos, ...match (true) {

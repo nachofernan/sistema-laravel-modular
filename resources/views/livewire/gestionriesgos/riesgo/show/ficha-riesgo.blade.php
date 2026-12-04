@@ -39,6 +39,10 @@
                     <dd class="text-gray-800">{{ $riesgo->tipoRiesgo->nombre ?? '—' }}</dd>
                 </div>
                 <div>
+                    <dt class="{{ $label }}" title="El gerente de la gerencia del área del riesgo">Responsable</dt>
+                    <dd class="text-gray-800 truncate">{{ $responsable?->realname ?? 'Sin gerente definido' }}</dd>
+                </div>
+                <div>
                     <dt class="{{ $label }}">Registrado por</dt>
                     <dd class="text-gray-800 truncate">{{ $riesgo->user->realname ?? '—' }} · {{ $riesgo->created_at->format('d/m/Y') }}</dd>
                 </div>

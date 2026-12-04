@@ -2690,3 +2690,42 @@ Tests: `un_riesgo_con_todas_las_respuestas_en_cero_nace_con_uno_y_uno`,
 `el_recalculo_tampoco_baja_de_uno_por_eje`, `el_valor_residual_nunca_baja_de_cero`.
 
 Fuente: sesión 2026-12-04, con el usuario presente.
+
+## D-077 — El responsable de un riesgo es el gerente de su gerencia, derivado (2026-12-04)
+
+**Decisión.** El responsable de un riesgo no se elige ni se guarda. Es el gerente de la gerencia del área
+del riesgo (`Riesgo::responsable()`, que usa `Area::gerencia()` y `Area::gerente()`). Por ejemplo, la
+Coordinación de Sistemas depende de la Gerencia de Administración y Finanzas, así que el responsable es
+su gerenta. `riesgos.user_id` sigue siendo **quien lo registró**. Los demás elementos (control,
+objetivo, plan, tarea) mantienen su responsable elegible.
+- **Gerente.** `Area::gerente()` devuelve el `responsable_id` del organigrama y, si no está cargado,
+  el único responsable primario del área. Si hay cero o más de uno, null y la ficha dice "Sin gerente
+  definido". Sale de `CambioArea::gerenteDe()`, que se mueve al modelo sin cambiar de regla.
+- **Pantallas.**
+  - Ficha: "Responsable" además de "Registrado por".
+  - Listado de riesgos: la columna "Responsable / Área" muestra al gerente y debajo "Registró: X".
+  - Filtro "Responsable": lista a los gerentes y filtra por las áreas de las gerencias que encabezan
+    (`whereIn`).
+  - Pendientes y revisión inicial muestran al gerente.
+  - Para no repetir consultas, `Riesgo::responsablesPorArea()` resuelve una vez por área y una vez por
+    gerencia.
+- **Revisión inicial (cascada en permisos).** `RevisionInicialPolicy` toma como responsable de un
+  riesgo al derivado. Se aplica tal cual la regla existente: si el responsable es la gerente de esa
+  gerencia, nadie marca el riesgo como "revisado" y sólo ella marca la revisión completa. Quien lo
+  registró deja de poder revisarlo por haberlo cargado. La advertencia `sin_responsable` del
+  detector no se aplica a riesgos.
+
+**Motivo.** Pedido del usuario: el riesgo lo tiene a cargo la gerencia, no quien lo carga.
+
+**Descartado.**
+- Pisar `user_id` con el gerente: se perdía quién lo registró.
+- Columna `responsable_id` autoasignada: duplicaba un dato que se deriva, con backfill y un
+  mantenimiento en cada cambio de área o de gerente.
+- En la revisión inicial, dejar que el coordinador siga marcando "revisado" los riesgos: el usuario
+  eligió aplicar la regla tal cual.
+
+Tests: `RiesgoResponsableTest`, `el_listado_de_riesgos_filtra_por_el_gerente_responsable`,
+`en_un_riesgo_solo_su_gerente_completa_la_revision_y_nadie_la_marca_revisada`,
+`al_pasar_a_otra_gerencia_el_responsable_es_su_gerente`.
+
+Fuente: sesión 2026-12-04, con el usuario presente.

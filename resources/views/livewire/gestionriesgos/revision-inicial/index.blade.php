@@ -165,7 +165,7 @@
                             </td>
                             <td class="px-4 py-3 text-gray-600">
                                 <div>{{ $elemento->area?->nombre ?? '—' }}</div>
-                                <div class="text-xs text-gray-400">{{ $elemento->user?->realname ?? 'Sin responsable' }}</div>
+                                <div class="text-xs text-gray-400">{{ ($responsablesPorArea !== null ? ($responsablesPorArea[$elemento->area_id] ?? null) : $elemento->user)?->realname ?? 'Sin responsable' }}</div>
                             </td>
                             <td class="px-4 py-3">
                                 <div class="flex flex-wrap gap-1">

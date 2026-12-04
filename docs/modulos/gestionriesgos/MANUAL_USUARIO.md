@@ -223,8 +223,10 @@ editarlas o borrarlas es de la coordinación del comité.
 
 Conviene entender esto antes de ver las pantallas, porque los números aparecen en casi todas.
 
-**Valor total** = impacto + probabilidad. Cada uno va de 0 a 10, así que el total va de 0 a 20.
-Impacto y probabilidad no se cargan a mano: salen del cuestionario del riesgo (ver 6.2).
+**Valor total** = impacto + probabilidad. Cada uno va de 1 a 10, así que el total va de 2 a 20:
+un riesgo nace como mínimo con 1-1, aunque todas las respuestas sumen 0. Impacto y probabilidad
+no se cargan a mano: salen del cuestionario del riesgo (ver 6.2). Lo que sí puede llegar a 0 es el
+**residual**, gracias a los controles y planes.
 
 | Total | Clasificación |
 |---|---|
@@ -308,11 +310,12 @@ con los filtros activos. El Excel de Planes y tareas suma además el detalle de 
 
 Columnas: **Nombre / Tipo** (clic para ir al detalle), **Estado**, **Impacto / Probabilidad**,
 **Total**, **Residual**, **Plan de acción** (un badge por plan con su % de avance: verde al 100%,
-ámbar en curso; si no tiene ninguno dice **"Sin plan"**), **Usuario / Área**, y un botón
+ámbar en curso; si no tiene ninguno dice **"Sin plan"**), **Responsable / Área** (el responsable es
+el gerente de la gerencia del área; debajo figura quién lo registró), y un botón
 **Gestionar** por fila. Los riesgos internos llevan su badge junto al nombre.
 
 Filtros: **Buscar** (por nombre, en vivo), **Tipo**, **Estado**, **Área** (con **Incluir
-sub-áreas**), **Solo mayor criticidad** y **Limpiar filtros**. Se ordena haciendo clic en los
+sub-áreas**), **Responsable** (el gerente), **Solo mayor criticidad** y **Limpiar filtros**. Se ordena haciendo clic en los
 encabezados (Nombre, Estado, Total, Residual).
 
 El botón **Nuevo Riesgo**, arriba a la derecha, abre el asistente de creación.
@@ -380,6 +383,11 @@ Es la pantalla central para gestionar un riesgo.
 
 **Encabezado**: nombre, estado, badge de **Interno** o **Mayor criticidad** si corresponde,
 tipo, área y gerencia, y los botones del ciclo (ver sección 3).
+
+**Responsable**: el responsable de un riesgo es siempre el gerente de la gerencia de su área (por
+ejemplo, un riesgo de la Coordinación de Sistemas lo tiene a cargo la gerencia de Administración y
+Finanzas). No se elige: si el riesgo cambia de área o la gerencia cambia de gerente, cambia solo. La
+ficha muestra aparte quién lo registró.
 
 Debajo, si la revisión inicial está activa, la card **Para la revisión inicial** (ver sección 15).
 

@@ -4,6 +4,7 @@ namespace App\Policies\GestionRiesgos;
 
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\RevisionInicial;
+use App\Models\GestionRiesgos\Riesgo;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -36,7 +37,7 @@ class RevisionInicialPolicy
             return false;
         }
 
-        if ($elemento->user_id === $user->id) {
+        if ($this->responsableDe($elemento)?->is($user)) {
             return true;
         }
 
@@ -77,10 +78,21 @@ class RevisionInicialPolicy
             && Gate::forUser($user)->allows('view', $elemento);
     }
 
+    /**
+     * El responsable del elemento: en el riesgo, el gerente de su gerencia (D-077), así que la
+     * revisión de un riesgo con gerente la completa sólo ella y nadie la marca revisada; en el
+     * resto, su user_id.
+     * Test: en_un_riesgo_solo_su_gerente_completa_la_revision_y_nadie_la_marca_revisada.
+     */
+    private function responsableDe(Model $elemento): ?User
+    {
+        return $elemento instanceof Riesgo ? $elemento->responsable() : $elemento->user;
+    }
+
     /** El responsable del elemento, si es gerente de esta gerencia. */
     private function responsableGerenteDe(Model $elemento, Area $gerencia): ?User
     {
-        $responsable = $elemento->user;
+        $responsable = $this->responsableDe($elemento);
 
         return $responsable?->tieneRolResponsablePrimario() && $responsable->areaGerencia()?->is($gerencia)
             ? $responsable

@@ -26,7 +26,7 @@ use Livewire\Component;
  * origen —la vigente— o, si va a otra gerencia, el de destino (D-068), y la aprueba el comité.
  * Destino (D-066): cualquier área de la gerencia donde está, o el tope de otra gerencia —no sus
  * sectores: una vez allí, esa gerencia decide a qué área va—. Al pasar a otra gerencia el
- * responsable pasa a ser su gerente (gerenteDe()); dentro de la misma se elige entre los que
+ * responsable pasa a ser su gerente (Area::gerente()); dentro de la misma se elige entre los que
  * pueden serlo del área. En el riesgo `user_id` es quien lo registró, así que sólo se cambia el
  * área. En borrador el área se edita con el formulario completo.
  * Tests: CambioAreaTest.
@@ -125,22 +125,6 @@ class CambioArea extends Component
     }
 
     /**
-     * El gerente de una gerencia: el responsable del área en el organigrama o, si no está
-     * cargado, el único responsable primario de esa área. Si no se puede saber, null (queda sin
-     * asignar y lo define la gerencia destino).
-     * Test: al_pasar_a_otra_gerencia_el_responsable_es_su_gerente.
-     */
-    public static function gerenteDe(Area $gerencia): ?User
-    {
-        if ($gerencia->responsable_id) {
-            return User::find($gerencia->responsable_id);
-        }
-        $responsables = User::role(User::ROL_GESTIONRIESGOS_RESPONSABLE_PRIMARIO)->where('area_id', $gerencia->id)->get();
-
-        return $responsables->count() === 1 ? $responsables->first() : null;
-    }
-
-    /**
      * Los responsables posibles del área elegida y, si el área no cambia, el actual aunque
      * quede fuera de la regla (como en la edición: abrir y guardar no lo pierde).
      *
@@ -230,7 +214,7 @@ class CambioArea extends Component
         }
         if ($this->cambiaResponsable()) {
             $responsable = $otraGerencia
-                ? self::gerenteDe(Area::find($this->areaId))?->id
+                ? Area::find($this->areaId)?->gerente()?->id
                 : ($this->responsableId !== '' ? (int) $this->responsableId : null);
             if ($responsable !== $entidad->user_id) {
                 $campos['user_id'] = $responsable;
@@ -280,7 +264,7 @@ class CambioArea extends Component
                 ? Area::whereIn('id', array_diff($this->areasDestino($entidad), $this->idsGerenciaActual($entidad)))->orderBy('nombre')->get(['id', 'nombre'])
                 : collect(),
             'otraGerencia' => $this->abierto && $this->vaAOtraGerencia($entidad),
-            'gerenteDestino' => $this->abierto && $this->vaAOtraGerencia($entidad) ? self::gerenteDe(Area::find($this->areaId)) : null,
+            'gerenteDestino' => $this->abierto && $this->vaAOtraGerencia($entidad) ? Area::find($this->areaId)?->gerente() : null,
             'responsables' => $this->abierto
                 ? User::whereIn('id', $this->responsablesPermitidos($entidad))->orderBy('realname')->get(['id', 'realname'])
                 : collect(),

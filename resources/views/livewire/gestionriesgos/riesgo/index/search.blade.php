@@ -14,7 +14,7 @@
 
     <x-gestionriesgos.filtros-listado :estados="$estados" :gerencias="$gerencias" :areas="$areas"
         :responsables="$responsables" :hayFiltros="$hayFiltros" placeholder="Nombre del riesgo…"
-        :conEstado="false" etiquetaResponsable="Registrado por">
+        :conEstado="false" etiquetaResponsable="Responsable">
         <div class="lg:col-span-2">
             <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Tipo</span>
             <select wire:model.live="filtroTipo" class="h-9 px-3 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -63,7 +63,7 @@
                             </div>
                         </th>
                         <th class="px-4 py-3 text-left">Plan de acción</th>
-                        <th class="px-4 py-3 text-left">Registrado por / Área</th>
+                        <th class="px-4 py-3 text-left">Responsable / Área</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -114,7 +114,7 @@
                                     <span class="text-gray-400">Sin plan</span>
                                 @endforelse
                             </td>
-                            <x-gestionriesgos.celda-responsable :elemento="$riesgo" :gerencias="$gerenciasPorArea" etiquetaVacia="—" />
+                            <x-gestionriesgos.celda-responsable :elemento="$riesgo" :gerencias="$gerenciasPorArea" :responsables="$responsablesPorArea" etiquetaVacia="Sin gerente definido" />
                         </tr>
                     @empty
                         <tr>

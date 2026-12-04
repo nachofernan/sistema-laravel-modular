@@ -245,7 +245,8 @@ class PendientesService
             'descripcion' => $item->descripcion,
             'area_id' => $item->area_id,
             'area' => $item->area?->nombre ?? 'Sin área',
-            'propietario' => $item->user?->realname,
+            // El responsable del riesgo es el gerente de su gerencia (D-077), no quien lo registró.
+            'propietario' => $item instanceof Riesgo ? $item->responsable()?->realname : $item->user?->realname,
             'estado_nombre' => Estado::etiquetaDe($item->estado?->nombre),
             'estado_color' => $item->estado?->color ?? 'gray',
             'datos' => $this->datosEntidad($tipo, $item),

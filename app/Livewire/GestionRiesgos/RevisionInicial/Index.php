@@ -273,6 +273,10 @@ class Index extends Component
         return view('livewire.gestionriesgos.revision-inicial.index', [
             'tipos' => self::TIPOS,
             'filas' => $paginadas,
+            // En el riesgo el responsable es el gerente de su gerencia (D-077), no user_id.
+            'responsablesPorArea' => $this->tipo === 'riesgo'
+                ? Riesgo::responsablesPorArea($paginadas->getCollection()->pluck('elemento'))
+                : null,
             'conteoPorTipo' => $filasPorTipo->map->count(),
             'resumen' => $this->resumen($filasPorTipo->all()),
             'soloLectura' => $this->miraTodo($user),

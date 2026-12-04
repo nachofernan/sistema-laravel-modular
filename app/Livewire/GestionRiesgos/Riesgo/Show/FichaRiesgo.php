@@ -249,6 +249,7 @@ class FichaRiesgo extends Component
 
         return view('livewire.gestionriesgos.riesgo.show.ficha-riesgo', [
             'riesgo' => $riesgo,
+            'responsable' => $riesgo->responsable(),
             'todasLasSedes' => Sede::orderBy('id')->get(),
             'propuestasSedes' => $propuestasSedes,
             'sedesBloqueadas' => $propuestasSedes->isNotEmpty(),
