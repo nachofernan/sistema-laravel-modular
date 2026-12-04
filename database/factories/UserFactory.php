@@ -88,9 +88,9 @@ class UserFactory extends Factory
         return $this->conRolGestionRiesgos(User::ROL_GESTIONRIESGOS_AUDITOR);
     }
 
-    public function oficialCumplimiento(): static
+    public function unidadIntegridad(): static
     {
-        return $this->conRolGestionRiesgos(User::ROL_GESTIONRIESGOS_OFICIAL_CUMPLIMIENTO);
+        return $this->conRolGestionRiesgos(User::ROL_GESTIONRIESGOS_UNIDAD_INTEGRIDAD);
     }
 
     public function adminGestionRiesgos(): static

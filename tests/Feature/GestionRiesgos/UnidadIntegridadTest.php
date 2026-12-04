@@ -22,19 +22,19 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Oficial de Cumplimiento (D-069): asesor de integridad. Ve todas las áreas, crea planes y tareas
+ * Unidad de Integridad (D-069): asesor de integridad. Ve todas las áreas, crea planes y tareas
  * en la suya y, sólo en riesgos de integridad (Corrupción) validados o aprobados, propone: asociar
  * planes al riesgo y cambios en esos planes (incluidas tareas nuevas). Todo nace en borrador y lo
  * valida el dueño; no valida, no aprueba, no rechaza ni aplica nada directo.
  */
 #[Group('gestionriesgos-acceso')]
-class OficialCumplimientoTest extends TestCase
+class UnidadIntegridadTest extends TestCase
 {
     private Area $integridad;
 
     private Area $gerenciaA;
 
-    private User $oficial;
+    private User $unidad;
 
     private User $jefeIntegridad;
 
@@ -54,7 +54,7 @@ class OficialCumplimientoTest extends TestCase
         $this->integridad = Area::factory()->gerencia()->create(['nombre' => 'Coordinación de Integridad']);
         $this->gerenciaA = Area::factory()->gerencia()->create(['nombre' => 'Gerencia Compras']);
 
-        $this->oficial = User::factory()->oficialCumplimiento()->create(['area_id' => $this->integridad->id]);
+        $this->unidad = User::factory()->unidadIntegridad()->create(['area_id' => $this->integridad->id]);
         $this->jefeIntegridad = User::factory()->responsablePrimario()->create(['area_id' => $this->integridad->id]);
         $this->gerenteA = User::factory()->responsablePrimario()->create(['area_id' => $this->gerenciaA->id]);
         $this->comite = User::factory()->comite()->create();
@@ -90,21 +90,21 @@ class OficialCumplimientoTest extends TestCase
     // -------------------------------------------------------
 
     #[Test]
-    public function el_oficial_de_cumplimiento_ve_todas_las_areas(): void
+    public function la_unidad_de_integridad_ve_todas_las_areas(): void
     {
-        $this->assertTrue($this->oficial->veTodasLasAreas());
-        $this->assertFalse($this->oficial->esComite());
-        $this->assertFalse($this->oficial->esResponsablePrimario());
+        $this->assertTrue($this->unidad->veTodasLasAreas());
+        $this->assertFalse($this->unidad->esComite());
+        $this->assertFalse($this->unidad->esResponsablePrimario());
 
-        $this->actingAs($this->oficial)->get(route('gestionriesgos.pendientes.index'))->assertForbidden();
+        $this->actingAs($this->unidad)->get(route('gestionriesgos.pendientes.index'))->assertForbidden();
     }
 
     #[Test]
-    public function el_oficial_crea_planes_solo_en_su_area(): void
+    public function la_unidad_crea_planes_solo_en_su_area(): void
     {
-        $this->assertTrue($this->oficial->can('create', [PlanAccion::class, $this->integridad->id]));
-        $this->assertFalse($this->oficial->can('create', [PlanAccion::class, $this->gerenciaA->id]));
-        $this->assertFalse($this->oficial->can('create', [Riesgo::class, $this->integridad->id]));
+        $this->assertTrue($this->unidad->can('create', [PlanAccion::class, $this->integridad->id]));
+        $this->assertFalse($this->unidad->can('create', [PlanAccion::class, $this->gerenciaA->id]));
+        $this->assertFalse($this->unidad->can('create', [Riesgo::class, $this->integridad->id]));
     }
 
     // -------------------------------------------------------
@@ -113,12 +113,12 @@ class OficialCumplimientoTest extends TestCase
 
     #[Test]
     #[DataProvider('estadosPublicos')]
-    public function el_oficial_propone_un_plan_en_un_riesgo_de_corrupcion_y_lo_valida_el_dueno(string $estado): void
+    public function la_unidad_propone_un_plan_en_un_riesgo_de_corrupcion_y_lo_valida_el_dueno(string $estado): void
     {
         $riesgo = $this->riesgo($estado);
-        $plan = $this->plan($this->integridad, 'validado', $this->oficial);
+        $plan = $this->plan($this->integridad, 'validado', $this->unidad);
 
-        Livewire::actingAs($this->oficial)
+        Livewire::actingAs($this->unidad)
             ->test(GestionPlanes::class, ['riesgo' => $riesgo])
             ->assertSet('puedeActualizar', true)
             ->call('activarEdicion')
@@ -130,7 +130,7 @@ class OficialCumplimientoTest extends TestCase
         $this->assertSame('borrador', $propuesta->estado->nombre);
         $this->assertFalse($riesgo->planesAccion()->whereKey($plan->id)->exists());
 
-        $this->assertFalse($this->oficial->can('validar', $propuesta));
+        $this->assertFalse($this->unidad->can('validar', $propuesta));
         $this->assertFalse($this->jefeIntegridad->can('validar', $propuesta));
         $this->assertTrue($this->gerenteA->can('validar', $propuesta));
 
@@ -144,12 +144,12 @@ class OficialCumplimientoTest extends TestCase
     }
 
     #[Test]
-    public function el_oficial_no_propone_en_un_riesgo_que_no_es_de_corrupcion(): void
+    public function la_unidad_no_propone_en_un_riesgo_que_no_es_de_corrupcion(): void
     {
         $riesgo = $this->riesgo('aprobado', $this->financiero);
 
-        $this->assertFalse($this->oficial->can('proponerPlanes', $riesgo));
-        Livewire::actingAs($this->oficial)
+        $this->assertFalse($this->unidad->can('proponerPlanes', $riesgo));
+        Livewire::actingAs($this->unidad)
             ->test(GestionPlanes::class, ['riesgo' => $riesgo])
             ->assertSet('puedeActualizar', false)
             ->call('guardar')
@@ -161,19 +161,19 @@ class OficialCumplimientoTest extends TestCase
     {
         $riesgo = $this->riesgo('aprobado');
 
-        $this->assertTrue($this->oficial->can('proponerPlanes', $riesgo));
+        $this->assertTrue($this->unidad->can('proponerPlanes', $riesgo));
         foreach (['proponer', 'update', 'delete', 'validar', 'aprobar', 'rechazar'] as $habilidad) {
-            $this->assertFalse($this->oficial->can($habilidad, $riesgo), $habilidad);
+            $this->assertFalse($this->unidad->can($habilidad, $riesgo), $habilidad);
         }
     }
 
     #[Test]
-    public function el_oficial_no_propone_sobre_un_riesgo_de_corrupcion_en_borrador(): void
+    public function la_unidad_no_propone_sobre_un_riesgo_de_corrupcion_en_borrador(): void
     {
         $riesgo = $this->riesgo('borrador');
 
-        $this->assertFalse($this->oficial->can('view', $riesgo));
-        $this->assertFalse($this->oficial->can('proponerPlanes', $riesgo));
+        $this->assertFalse($this->unidad->can('view', $riesgo));
+        $this->assertFalse($this->unidad->can('proponerPlanes', $riesgo));
     }
 
     // -------------------------------------------------------
@@ -181,11 +181,11 @@ class OficialCumplimientoTest extends TestCase
     // -------------------------------------------------------
 
     #[Test]
-    public function el_oficial_propone_mover_su_plan_a_la_gerencia_del_riesgo_y_lo_valida_el_destino(): void
+    public function la_unidad_propone_mover_su_plan_a_la_gerencia_del_riesgo_y_lo_valida_el_destino(): void
     {
-        $plan = $this->plan($this->integridad, 'validado', $this->oficial);
+        $plan = $this->plan($this->integridad, 'validado', $this->unidad);
 
-        Livewire::actingAs($this->oficial)
+        Livewire::actingAs($this->unidad)
             ->test(CambioArea::class, ['modelType' => 'plan', 'modelId' => $plan->id])
             ->call('abrir')
             ->set('areaId', (string) $this->gerenciaA->id)
@@ -204,7 +204,7 @@ class OficialCumplimientoTest extends TestCase
         $this->assertSame($this->gerenciaA->id, $plan->area_id);
         $this->assertSame($this->gerenteA->id, $plan->user_id);
         // Queda registrado quién lo creó y desde dónde.
-        $this->assertSame($this->oficial->id, $propuesta->user_id);
+        $this->assertSame($this->unidad->id, $propuesta->user_id);
     }
 
     // -------------------------------------------------------
@@ -212,7 +212,7 @@ class OficialCumplimientoTest extends TestCase
     // -------------------------------------------------------
 
     #[Test]
-    public function el_oficial_propone_en_un_plan_ajeno_de_un_riesgo_de_corrupcion(): void
+    public function la_unidad_propone_en_un_plan_ajeno_de_un_riesgo_de_corrupcion(): void
     {
         $plan = $this->plan($this->gerenciaA, 'aprobado');
         $this->riesgo('aprobado')->planesAccion()->attach($plan->id);
@@ -220,33 +220,33 @@ class OficialCumplimientoTest extends TestCase
         $otro = $this->plan($this->gerenciaA, 'aprobado');
         $this->riesgo('aprobado', $this->financiero)->planesAccion()->attach($otro->id);
 
-        $this->assertTrue($this->oficial->can('proponer', $plan));
-        $this->assertTrue($this->oficial->can('crearTarea', $plan));
+        $this->assertTrue($this->unidad->can('proponer', $plan));
+        $this->assertTrue($this->unidad->can('crearTarea', $plan));
         foreach (['update', 'delete', 'validar', 'aprobar', 'rechazar', 'proponerEliminacion'] as $habilidad) {
-            $this->assertFalse($this->oficial->can($habilidad, $plan), $habilidad);
+            $this->assertFalse($this->unidad->can($habilidad, $plan), $habilidad);
         }
 
-        $this->assertFalse($this->oficial->can('proponer', $otro));
-        $this->assertFalse($this->oficial->can('crearTarea', $otro));
+        $this->assertFalse($this->unidad->can('proponer', $otro));
+        $this->assertFalse($this->unidad->can('crearTarea', $otro));
     }
 
     #[Test]
-    public function el_oficial_no_ve_los_planes_en_borrador_de_otra_area(): void
+    public function la_unidad_no_ve_los_planes_en_borrador_de_otra_area(): void
     {
         $plan = $this->plan($this->gerenciaA, 'borrador');
         $this->riesgo('aprobado')->planesAccion()->attach($plan->id);
 
-        $this->assertFalse($this->oficial->can('view', $plan));
-        $this->assertFalse($this->oficial->can('proponer', $plan));
+        $this->assertFalse($this->unidad->can('view', $plan));
+        $this->assertFalse($this->unidad->can('proponer', $plan));
     }
 
     #[Test]
-    public function el_oficial_crea_una_tarea_en_un_plan_ajeno_y_el_vinculo_queda_propuesto(): void
+    public function la_unidad_crea_una_tarea_en_un_plan_ajeno_y_el_vinculo_queda_propuesto(): void
     {
         $plan = $this->plan($this->gerenciaA, 'validado');
         $this->riesgo('validado')->planesAccion()->attach($plan->id);
 
-        Livewire::actingAs($this->oficial)
+        Livewire::actingAs($this->unidad)
             ->test(GestionTareas::class, ['plan' => $plan])
             ->assertSet('puedeCrearTarea', true)
             ->call('abrirFormNuevaTarea')
@@ -274,7 +274,7 @@ class OficialCumplimientoTest extends TestCase
         $plan = $this->plan($this->gerenciaA, 'validado');
         $this->riesgo('validado', $this->financiero)->planesAccion()->attach($plan->id);
 
-        Livewire::actingAs($this->oficial)
+        Livewire::actingAs($this->unidad)
             ->test(GestionTareas::class, ['plan' => $plan])
             ->call('abrirFormNuevaTarea')
             ->assertForbidden();

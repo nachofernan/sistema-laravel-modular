@@ -171,10 +171,10 @@ class GestionTareas extends Component
      * de la tarea (si la rechazan queda "borrado" y se oculta; el avance sólo cuenta
      * las aprobadas). Nace siempre en borrador, también si la crea el responsable
      * primario (D-072), y la valida el responsable primario de esa área.
-     * El Oficial de Cumplimiento en un plan ajeno de un riesgo de integridad (D-069) no
+     * El Unidad de Integridad en un plan ajeno de un riesgo de integridad (D-069) no
      * gestiona el plan: la tarea nace en borrador y el vínculo queda como propuesta
      * «agregar» que valida el dueño del plan.
-     * Tests: el_oficial_crea_una_tarea_en_un_plan_ajeno_y_el_vinculo_queda_propuesto,
+     * Tests: la_unidad_crea_una_tarea_en_un_plan_ajeno_y_el_vinculo_queda_propuesto,
      * TareaDesdePlanTest (un_empleado_crea_desde_su_plan_una_tarea_de_otra_area,
      * un_gerente_crea_una_tarea_de_su_linea_y_nace_en_borrador,
      * un_gerente_que_crea_para_otra_area_la_deja_en_borrador) y BorradorInternoTest

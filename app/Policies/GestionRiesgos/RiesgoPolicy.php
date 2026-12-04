@@ -66,10 +66,10 @@ class RiesgoPolicy
 
     /**
      * Proponer altas y bajas de planes del riesgo (bloque Planes): quien propone sobre el riesgo
-     * o el Oficial de Cumplimiento sobre uno de integridad validado o aprobado (D-069). Al oficial
+     * o el Unidad de Integridad sobre uno de integridad validado o aprobado (D-069). A la unidad
      * no le abre nada más del riesgo.
-     * Tests: el_oficial_propone_un_plan_en_un_riesgo_de_corrupcion_y_lo_valida_el_dueno,
-     * el_oficial_no_propone_en_un_riesgo_que_no_es_de_corrupcion.
+     * Tests: la_unidad_propone_un_plan_en_un_riesgo_de_corrupcion_y_lo_valida_el_dueno,
+     * la_unidad_no_propone_en_un_riesgo_que_no_es_de_corrupcion.
      */
     public function proponerPlanes(User $user, Riesgo $riesgo): bool
     {

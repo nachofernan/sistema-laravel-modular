@@ -602,7 +602,7 @@ class Riesgo extends Model implements HasMedia
      * Si el riesgo es de integridad: lo define su tipo (`es_integridad`, hoy sólo
      * Corrupción; D-054, D-069). Sólo estos admiten objetivos PEIS (GestionObjetivos:
      * modal, agregar() y guardar(); reglaTipoRiesgo()) y reciben propuestas de planes
-     * del Oficial de Cumplimiento (User::puedeAsesorarEnIntegridad()).
+     * del Unidad de Integridad (User::puedeAsesorarEnIntegridad()).
      * Tests: un_riesgo_de_corrupcion_asocia_un_objetivo_peis,
      * un_riesgo_que_no_es_de_corrupcion_no_puede_asociar_un_peis.
      */

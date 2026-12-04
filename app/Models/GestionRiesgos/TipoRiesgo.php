@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * `restringe_respuesta` marca los tipos que no admiten transferir el riesgo a un
  * tercero ni convivir con él (hoy, Corrupción): ver RespuestaRiesgo::restringidas().
  * `es_integridad` marca los tipos de integridad (hoy, Corrupción): sus riesgos admiten
- * objetivos PEIS (D-054) y planes del Oficial de Cumplimiento (D-069). Ver Riesgo::esDeIntegridad().
+ * objetivos PEIS (D-054) y planes del Unidad de Integridad (D-069). Ver Riesgo::esDeIntegridad().
  * `metodo_evaluacion` dice con qué wizard se calculan impacto y probabilidad de
  * sus riesgos (hoy, sólo Ambiental usa el suyo; D-043).
  */

@@ -54,7 +54,7 @@ Patrón de plataforma: `GestionRiesgos/Acceso` es solo lectura y los demás role
 | `GestionRiesgos/ResponsablePrimario` | gerente | `*/Editar`, `*/Validar`, `RevisionInicial/Firmar` |
 | `GestionRiesgos/CoordinacionComite` | comite | `*/Editar`, `*/Aprobar`, `Comites/Gestionar` |
 | `GestionRiesgos/Auditor` | auditor | `Controles/Testear`, `Propuestas/Auditar` |
-| `GestionRiesgos/OficialDeCumplimiento` | — | `Planes/Editar`, `Tareas/Editar`, `Propuestas/Integridad` (D-069) |
+| `GestionRiesgos/UnidadDeIntegridad` | — | `Planes/Editar`, `Tareas/Editar`, `Propuestas/Integridad` (D-069) |
 | `GestionRiesgos/Admin` | usuario sin área | todos |
 
 Recursos: `Riesgos`, `Controles`, `Objetivos`, `Planes`, `Tareas`. Los paquetes están en
@@ -70,7 +70,7 @@ calidad en que actúa alguien con dos roles (D-052) sigue saliendo de los roles 
 - **Comité**: opera (edita, aprueba) en cualquier área y ve el panorama completo (panel, vencimientos,
   reportes: `veTodasLasAreas()`), como en el standalone donde estaba en la raíz del
   árbol. No ve borradores ajenos y crea sólo en su subárbol (D-052).
-- **Oficial de Cumplimiento** (D-069): asesor de integridad. Ve el panorama completo como el comité,
+- **Unidad de Integridad** (D-069, renombrado en D-075; antes "Oficial de Cumplimiento"): asesor de integridad. Ve el panorama completo como el comité,
   crea planes y tareas en su área y, en riesgos de integridad (`tipos_riesgo.es_integridad`, hoy
   Corrupción) validados o aprobados, propone planes y cambios en sus planes. No valida ni aprueba.
 - **Cambio a otra gerencia** (D-068): lo valida quien gestiona el área de destino

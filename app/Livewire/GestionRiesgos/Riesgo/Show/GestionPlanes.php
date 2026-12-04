@@ -206,7 +206,7 @@ class GestionPlanes extends Component
     public function guardar(): void
     {
         $riesgo = Riesgo::with('planesAccion.estado')->findOrFail($this->riesgoId);
-        // También el Oficial de Cumplimiento en un riesgo de integridad (D-069).
+        // También el Unidad de Integridad en un riesgo de integridad (D-069).
         $this->authorize('proponerPlanes', $riesgo);
 
         // Los ocultos (borrado / no visibles) se re-agregan al sync para no detacharlos.

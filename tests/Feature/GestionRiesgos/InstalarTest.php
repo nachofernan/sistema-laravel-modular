@@ -63,6 +63,23 @@ test('correrlo dos veces no duplica nada y realinea los paquetes de permisos', f
         ->and(Role::findByName(User::ROL_GESTIONRIESGOS_COLABORADOR)->hasPermissionTo('GestionRiesgos/Riesgos/Aprobar'))->toBeFalse();
 });
 
+test('renombra el rol oficial de cumplimiento a unidad de integridad conservando a quienes lo tenian', function () {
+    desinstalarGestionRiesgos();
+    $viejo = Role::create(['name' => 'GestionRiesgos/OficialDeCumplimiento', 'guard_name' => 'web']);
+    $usuario = User::factory()->sinArea()->create(['legajo' => null]);
+    $usuario->assignRole($viejo);
+
+    instalarGestionRiesgos($this)->assertSuccessful();
+    // Reinstalar no vuelve a crear el viejo ni duplica el nuevo.
+    instalarGestionRiesgos($this)->assertSuccessful();
+
+    expect(Role::where('name', 'like', 'GestionRiesgos/%')->count())->toBe(7)
+        ->and(Role::where('name', 'GestionRiesgos/OficialDeCumplimiento')->get()->firstWhere('name', 'GestionRiesgos/OficialDeCumplimiento'))->toBeNull()
+        ->and(Role::findByName(User::ROL_GESTIONRIESGOS_UNIDAD_INTEGRIDAD)->id)->toBe($viejo->id)
+        ->and($usuario->fresh()->esUnidadIntegridad())->toBeTrue()
+        ->and($usuario->fresh()->can('GestionRiesgos/Propuestas/Integridad'))->toBeTrue();
+});
+
 test('si se responde que no a un paso, ese paso no se hace', function () {
     desinstalarGestionRiesgos();
 

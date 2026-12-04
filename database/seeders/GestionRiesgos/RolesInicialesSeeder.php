@@ -28,8 +28,8 @@ class RolesInicialesSeeder extends Seeder
         // Comité. Mercapidez además es responsable primaria de su coordinación.
         296 => [User::ROL_GESTIONRIESGOS_RESPONSABLE_PRIMARIO, User::ROL_GESTIONRIESGOS_COMITE],  // Mercapidez
         // Asesores de integridad (D-069): proponen planes en riesgos de corrupción, no aprueban.
-        310 => [User::ROL_GESTIONRIESGOS_OFICIAL_CUMPLIMIENTO],  // Munafó
-        118 => [User::ROL_GESTIONRIESGOS_OFICIAL_CUMPLIMIENTO],  // Cufré
+        310 => [User::ROL_GESTIONRIESGOS_UNIDAD_INTEGRIDAD],  // Munafó
+        118 => [User::ROL_GESTIONRIESGOS_UNIDAD_INTEGRIDAD],  // Cufré
         // Unidad de Auditoría Interna: auditores, y colaboradores para mantener lo de su unidad.
         93 => [User::ROL_GESTIONRIESGOS_AUDITOR, User::ROL_GESTIONRIESGOS_COLABORADOR],   // Castiglioni
         45 => [User::ROL_GESTIONRIESGOS_AUDITOR, User::ROL_GESTIONRIESGOS_COLABORADOR],   // Bayón

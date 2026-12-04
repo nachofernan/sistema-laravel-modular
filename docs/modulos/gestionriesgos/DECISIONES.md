@@ -2638,3 +2638,30 @@ Tests: los de texto de `PorValidarTest`, `PendienteControllerTest`, `RevisionIni
 `RevisionInicialPantallaTest`, `CascadaGruposIndependientesTest` y `PlanRequeridoParaMitigarTest`.
 
 Fuente: sesión 2026-12-04, con el usuario presente.
+
+## D-075 — El rol "Oficial de Cumplimiento" pasa a llamarse "Unidad de Integridad" (2026-12-04)
+
+**Decisión.** Cierra el "nombre provisorio" de D-069. El rol pasa a ser `GestionRiesgos/UnidadDeIntegridad`
+en la base y **Unidad de integridad** en pantalla. También se renombran:
+- la constante `ROL_GESTIONRIESGOS_UNIDAD_INTEGRIDAD`;
+- el método `esUnidadIntegridad()`;
+- la factory `unidadIntegridad()`;
+- el test `UnidadIntegridadTest`, con sus métodos `la_unidad_*`.
+
+`puedeAsesorarEnIntegridad()`, los permisos y la regla no cambian.
+
+- **Rol existente.** `gestionriesgos:instalar` renombra el rol que ya está en la base
+  (`GestionRiesgosInstalar::ROLES_RENOMBRADOS`). Es el mismo mecanismo que usó Auditoría en D-061, y
+  conserva a quienes lo tienen asignado. Se compara el nombre exacto en PHP por la collation de MySQL.
+  En producción alcanza con volver a correr el instalador; no hace falta una migración suelta,
+  porque el rol lo crea el instalador.
+
+**Motivo.** Pedido del usuario: así se llama la función en BAESA.
+
+**Ojo.** Ya existe un área "Unidad de Integridad, Transparencia y Gestión de Riesgos" en el organigrama.
+El rol y el área son cosas distintas: el rol se asigna en Usuarios/Roles y no depende del área.
+
+Tests: `renombra el rol oficial de cumplimiento a unidad de integridad conservando a quienes lo
+tenian` (InstalarTest), `UnidadIntegridadTest`.
+
+Fuente: sesión 2026-12-04, con el usuario presente.

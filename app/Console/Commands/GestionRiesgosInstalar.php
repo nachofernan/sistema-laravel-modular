@@ -49,6 +49,14 @@ class GestionRiesgosInstalar extends Command
         'GestionRiesgos/Comites/Gestionar',
     ];
 
+    /**
+     * Nombre viejo de un rol => nombre actual (D-075). El instalador renombra el rol existente en
+     * lugar de crear uno nuevo, así conserva a quienes ya lo tenían.
+     */
+    public const ROLES_RENOMBRADOS = [
+        'GestionRiesgos/OficialDeCumplimiento' => User::ROL_GESTIONRIESGOS_UNIDAD_INTEGRIDAD,
+    ];
+
     /** Tablas del dominio, hijas antes que padres, que --force vacía (los catálogos quedan). */
     private const TABLAS_DOMINIO = [
         'testeos', 'revisiones_iniciales', 'actualizaciones', 'plan_accion_tarea', 'plan_accion_riesgo',
@@ -97,7 +105,7 @@ class GestionRiesgosInstalar extends Command
             User::ROL_GESTIONRIESGOS_COMITE => [...$porAccion('Editar'), ...$porAccion('Aprobar'), 'GestionRiesgos/Comites/Gestionar'],
             User::ROL_GESTIONRIESGOS_AUDITOR => ['GestionRiesgos/Controles/Testear', 'GestionRiesgos/Propuestas/Auditar'],
             // D-069: crea planes y tareas en su área y propone en riesgos de integridad; no valida ni aprueba.
-            User::ROL_GESTIONRIESGOS_OFICIAL_CUMPLIMIENTO => [
+            User::ROL_GESTIONRIESGOS_UNIDAD_INTEGRIDAD => [
                 'GestionRiesgos/Planes/Editar', 'GestionRiesgos/Tareas/Editar', 'GestionRiesgos/Propuestas/Integridad',
             ],
             User::ROL_GESTIONRIESGOS_ADMIN => self::permisos(),
@@ -170,12 +178,32 @@ class GestionRiesgosInstalar extends Command
             Permission::firstOrCreate(['name' => $permiso, 'guard_name' => 'web']);
         }
 
+        $this->renombrarRoles();
+
         foreach (self::roles() as $nombre => $permisos) {
             Role::firstOrCreate(['name' => $nombre, 'guard_name' => 'web'])->syncPermissions($permisos);
             $this->line("{$nombre}: ".count($permisos).' permisos');
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    /**
+     * Pasa los roles de ROLES_RENOMBRADOS a su nombre actual, salvo que ya exista otro rol con ese
+     * nombre. Se compara el nombre exacto en PHP porque la collation de MySQL ignora acentos y
+     * mayúsculas.
+     * Test: renombra el rol oficial de cumplimiento a unidad de integridad conservando a quienes lo tenian.
+     */
+    private function renombrarRoles(): void
+    {
+        foreach (self::ROLES_RENOMBRADOS as $viejo => $nuevo) {
+            $rol = Role::where('name', $viejo)->where('guard_name', 'web')->get()->firstWhere('name', $viejo);
+
+            if ($rol && ! Role::where('name', $nuevo)->where('guard_name', 'web')->whereKeyNot($rol->id)->exists()) {
+                $rol->update(['name' => $nuevo]);
+                $this->line("Rol {$viejo} renombrado a {$nuevo}.");
+            }
+        }
     }
 
     private function organigrama(): void

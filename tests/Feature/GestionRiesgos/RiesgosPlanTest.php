@@ -116,25 +116,25 @@ class RiesgosPlanTest extends TestCase
     }
 
     #[Test]
-    public function el_oficial_propone_asociar_un_riesgo_de_integridad_desde_el_plan(): void
+    public function la_unidad_propone_asociar_un_riesgo_de_integridad_desde_el_plan(): void
     {
         $integridad = Area::factory()->gerencia()->create(['nombre' => 'Coordinación de Integridad']);
-        $oficial = User::factory()->oficialCumplimiento()->create(['area_id' => $integridad->id]);
+        $unidad = User::factory()->unidadIntegridad()->create(['area_id' => $integridad->id]);
         $this->plan = $this->plan('validado', $integridad);
         $corrupcion = TipoRiesgo::factory()->create(['es_integridad' => true]);
         $deCorrupcion = $this->riesgo('validado', tipo: $corrupcion);
         $comun = $this->riesgo('validado');
 
-        $resultados = $this->componente($oficial)->call('abrirModal')->set('filtroArea', null)
+        $resultados = $this->componente($unidad)->call('abrirModal')->set('filtroArea', null)
             ->viewData('resultados')->pluck('id')->all();
         $this->assertContains($deCorrupcion->id, $resultados);
         $this->assertNotContains($comun->id, $resultados);
 
-        $this->componente($oficial)->call('agregar', $deCorrupcion->id)->assertSet('error', '');
+        $this->componente($unidad)->call('agregar', $deCorrupcion->id)->assertSet('error', '');
         $this->assertFalse($deCorrupcion->planesAccion()->exists());
         $this->assertSame(1, $deCorrupcion->actualizaciones()->propuestasPendientes('planesAccion')->count());
 
-        $this->componente($oficial)->call('agregar', $comun->id)->assertForbidden();
+        $this->componente($unidad)->call('agregar', $comun->id)->assertForbidden();
     }
 
     #[Test]

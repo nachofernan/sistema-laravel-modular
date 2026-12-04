@@ -122,7 +122,7 @@ directo), el sistema te bloquea con un error de "No autorizado".
 
 ### Resumen de permisos por rol
 
-| Acción | Usuario | Gerente | Comité | Auditor | Oficial de cumplimiento |
+| Acción | Usuario | Gerente | Comité | Auditor | Unidad de integridad |
 |---|---|---|---|---|---|
 | Crear elementos | En su sector | En su área y sub-áreas | En cualquier área | No | Planes y tareas, en su área |
 | Ver borradores | Los propios | Los de su cascada | Ninguno | Los de su propia área | Los de su propia área |
@@ -137,7 +137,7 @@ directo), el sistema te bloquea con un error de "No autorizado".
 | Acceso a "Interno" | Sí | Sí | No | Sí | Sí |
 | Acceso a "Vencimientos" | Sí (su área) | Sí (su cascada) | Sí (todo) | Sí (su área) | Sí (todo) |
 
-El **Oficial de cumplimiento** es el asesor de integridad: arma planes de acción en su área y los
+La **Unidad de integridad** es el asesor de integridad: arma planes de acción en su área y los
 ofrece a los riesgos de corrupción. Desde el riesgo propone asociar el plan y, desde el plan, propone
 mandarlo a la gerencia del riesgo. Las dos propuestas las valida el dueño del riesgo. Un cambio a otra
 gerencia, de quien sea, siempre lo valida la gerencia que lo recibe.

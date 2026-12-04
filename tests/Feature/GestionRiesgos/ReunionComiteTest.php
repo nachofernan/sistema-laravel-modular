@@ -49,7 +49,7 @@ class ReunionComiteTest extends TestCase
             'colaborador' => ['colaborador'],
             'responsable primario' => ['responsablePrimario'],
             'auditor' => ['auditor'],
-            'oficial de cumplimiento' => ['oficialCumplimiento'],
+            'unidad de integridad' => ['unidadIntegridad'],
         ];
     }
 

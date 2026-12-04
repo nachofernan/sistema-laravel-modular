@@ -34,7 +34,7 @@ trait UsuarioGestionRiesgos
     public const ROL_GESTIONRIESGOS_AUDITOR = 'GestionRiesgos/Auditor';
 
     /** Asesor de integridad (D-069): propone planes en riesgos de integridad, no valida ni aprueba. */
-    public const ROL_GESTIONRIESGOS_OFICIAL_CUMPLIMIENTO = 'GestionRiesgos/OficialDeCumplimiento';
+    public const ROL_GESTIONRIESGOS_UNIDAD_INTEGRIDAD = 'GestionRiesgos/UnidadDeIntegridad';
 
     public const ROL_GESTIONRIESGOS_ADMIN = 'GestionRiesgos/Admin';
 
@@ -54,14 +54,14 @@ trait UsuarioGestionRiesgos
      * Panorama de lectura sin filtro de área (panel, vencimientos, reportes): admin y comité. En
      * el standalone el comité estaba en la raíz del árbol y veía todo por jerarquía; acá está en
      * su área real, así que se dice explícito. No agranda lo que puede ver de cada elemento: eso
-     * sigue en las Policies y scopeVisiblePara (el comité no ve borradores ajenos). El Oficial de
-     * Cumplimiento también, para sus planillas (D-069).
+     * sigue en las Policies y scopeVisiblePara (el comité no ve borradores ajenos). El Unidad de
+     * Integridad también, para sus planillas (D-069).
      * Tests: el_comite_ve_los_riesgos_de_todas_las_gerencias, el_comite_ve_los_vencimientos_de_cualquier_gerencia,
-     * el_oficial_de_cumplimiento_ve_todas_las_areas.
+     * la_unidad_de_integridad_ve_todas_las_areas.
      */
     public function veTodasLasAreas(): bool
     {
-        return $this->esAdminGestionRiesgos() || $this->esComite() || $this->esOficialCumplimiento();
+        return $this->esAdminGestionRiesgos() || $this->esComite() || $this->esUnidadIntegridad();
     }
 
     /** Responsable primario (ex "gerente"), o admin, que cuenta como tal en todo el árbol. */
@@ -139,19 +139,19 @@ trait UsuarioGestionRiesgos
         return $this->can('GestionRiesgos/Propuestas/Auditar') && in_array($estadoEntidad, ['validado', 'aprobado']);
     }
 
-    public function esOficialCumplimiento(): bool
+    public function esUnidadIntegridad(): bool
     {
-        return $this->hasRole(self::ROL_GESTIONRIESGOS_OFICIAL_CUMPLIMIENTO);
+        return $this->hasRole(self::ROL_GESTIONRIESGOS_UNIDAD_INTEGRIDAD);
     }
 
     /**
-     * Regla del Oficial de Cumplimiento (D-069), como puedeProponerComoAuditor(): con el permiso
+     * Regla del Unidad de Integridad (D-069), como puedeProponerComoAuditor(): con el permiso
      * Propuestas/Integridad propone sobre un riesgo de integridad (Riesgo::esDeIntegridad()) o un
      * plan asociado a uno, validado o aprobado, de cualquier área. Nunca sobre un borrador ajeno.
      * Sobre el riesgo sólo le abre el bloque de planes (RiesgoPolicy::proponerPlanes()).
-     * Tests: el_oficial_propone_un_plan_en_un_riesgo_de_corrupcion_y_lo_valida_el_dueno,
-     * el_oficial_no_propone_en_un_riesgo_que_no_es_de_corrupcion,
-     * el_oficial_propone_en_un_plan_ajeno_de_un_riesgo_de_corrupcion.
+     * Tests: la_unidad_propone_un_plan_en_un_riesgo_de_corrupcion_y_lo_valida_el_dueno,
+     * la_unidad_no_propone_en_un_riesgo_que_no_es_de_corrupcion,
+     * la_unidad_propone_en_un_plan_ajeno_de_un_riesgo_de_corrupcion.
      */
     public function puedeAsesorarEnIntegridad(Model $entidad): bool
     {
