@@ -19,8 +19,8 @@ class RiesgoFactory extends Factory
         return [
             'nombre' => $this->faker->sentence(3),
             'descripcion' => $this->faker->paragraph(),
-            'impacto' => $this->faker->numberBetween(0, 10),
-            'probabilidad' => $this->faker->numberBetween(0, 10),
+            'impacto' => $this->faker->numberBetween(1, 10),
+            'probabilidad' => $this->faker->numberBetween(1, 10),
             'mayor_criticidad' => false,
             'tipo_riesgo_id' => TipoRiesgo::factory(),
             'user_id' => User::factory()->sinArea(),

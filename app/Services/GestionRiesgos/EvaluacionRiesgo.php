@@ -111,14 +111,17 @@ class EvaluacionRiesgo
 
     /**
      * Impacto y probabilidad que da una evaluación.
-     * Clásica: cada eje es la suma de sus respuestas, de 0 a 10: probabilidad,
-     * 5 de 0-2; impacto, 10 de sí/no (D-045).
+     * Clásica: cada eje es la suma de sus respuestas, de 1 a 10: probabilidad,
+     * 5 de 0-2; impacto, 10 de sí/no (D-045). Un eje nunca baja de 1: todo riesgo
+     * nace con 1-1, como si el primer punto fuera gratis (D-076). Lo que sí puede
+     * llegar a 0 es el residual, por mitigación.
      * Ambiental: probabilidad = control + frecuencia (2 a 10). Impacto = medio +
      * naturaleza + magnitud (3 a 10) más un extra por materialidades marcadas
      * (ver extraMaterialidad()), con tope 10.
      * Tests: recalcular_actualiza_impacto_y_probabilidad_segun_las_respuestas,
      * el_alta_guarda_la_evaluacion_y_calcula_con_ella,
-     * el_impacto_ambiental_suma_el_extra_y_no_pasa_de_10.
+     * el_impacto_ambiental_suma_el_extra_y_no_pasa_de_10,
+     * un_riesgo_con_todas_las_respuestas_en_cero_nace_con_uno_y_uno.
      *
      * @return array{probabilidad:int, impacto:int}
      */
@@ -128,8 +131,8 @@ class EvaluacionRiesgo
 
         if (MetodoEvaluacion::from($evaluacion['metodo']) === MetodoEvaluacion::Clasica) {
             return [
-                'probabilidad' => array_sum($r['probabilidad']),
-                'impacto' => array_sum($r['impacto']),
+                'probabilidad' => max(1, array_sum($r['probabilidad'])),
+                'impacto' => max(1, array_sum($r['impacto'])),
             ];
         }
 

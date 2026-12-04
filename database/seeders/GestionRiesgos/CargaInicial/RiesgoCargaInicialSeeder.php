@@ -13,8 +13,8 @@ use Illuminate\Database\Seeder;
  * Crea los 161 riesgos de Riesgos.csv. Arrancan todos en estado "aprobado"
  * (decisión de negocio, ver docs/reconstruccion.md): representan controles y
  * planes que ya funcionan hoy en la empresa, no un borrador a revalidar. Los 8
- * riesgos sin impacto/probabilidad en el Excel (111, 142-148) quedan en 0/0,
- * pendientes de completar por el negocio. La columna `codigo` del CSV viene
+ * riesgos sin impacto/probabilidad en el Excel (111, 142-148) quedan en 1/1, el
+ * mínimo (D-076), pendientes de completar por el negocio. La columna `codigo` del CSV viene
  * vacía y se ignora: los riesgos no llevan código.
  */
 class RiesgoCargaInicialSeeder extends Seeder
@@ -39,8 +39,8 @@ class RiesgoCargaInicialSeeder extends Seeder
             $riesgo = Riesgo::create([
                 'nombre' => $nombre,
                 'descripcion' => $descripcion !== '' ? $descripcion : null,
-                'impacto' => $impacto !== '' ? (int) $impacto : 0,
-                'probabilidad' => $probabilidad !== '' ? (int) $probabilidad : 0,
+                'impacto' => $impacto !== '' ? max(1, (int) $impacto) : 1,
+                'probabilidad' => $probabilidad !== '' ? max(1, (int) $probabilidad) : 1,
                 'mayor_criticidad' => strtoupper($mayorCriticidadTxt) === 'SI',
                 'respuesta' => RespuestaRiesgo::from(strtolower(trim($respuestaTxt))),
                 'fundamento' => $fundamento !== '' ? $fundamento : null,

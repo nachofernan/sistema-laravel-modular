@@ -34,7 +34,6 @@ class PendientesFicha extends Component
             'mitigar_sin_plan' => ['planes', 'Ver planes'],
             'sin_controles' => ['controles', 'Ver controles'],
             'sin_evaluacion' => ['valor', 'Ver valor'],
-            'valor_en_cero' => ['valor', 'Ver valor'],
         ],
         'control' => [
             'mitigacion_en_cero' => ['valor', 'Ver valor'],

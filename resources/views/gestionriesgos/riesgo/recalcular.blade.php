@@ -157,14 +157,14 @@
                 if (this.esAmbiental) {
                     return (this.ambiental.control || 0) + (this.ambiental.frecuencia || 0);
                 }
-                return Object.values(this.probabilidad).reduce((a, b) => a + (Number(b) || 0), 0);
+                return Math.max(1, Object.values(this.probabilidad).reduce((a, b) => a + (Number(b) || 0), 0)); // piso 1-1 (D-076)
             },
             get impactoTotal() {
                 if (this.esAmbiental) {
                     const a = this.ambiental;
                     return Math.min(10, (a.medio || 0) + (a.naturaleza || 0) + (a.magnitud || 0) + this.extraMaterialidad);
                 }
-                return Object.values(this.impacto).reduce((a, b) => a + (Number(b) || 0), 0);
+                return Math.max(1, Object.values(this.impacto).reduce((a, b) => a + (Number(b) || 0), 0)); // piso 1-1 (D-076)
             },
             get valorTotal() {
                 return this.probabilidadTotal + this.impactoTotal;

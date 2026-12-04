@@ -175,12 +175,12 @@ class DetectorInconsistenciasTest extends TestCase
     }
 
     #[Test]
-    public function un_riesgo_con_valor_en_cero_o_sin_controles_es_advertencia(): void
+    public function un_riesgo_sin_controles_es_advertencia(): void
     {
-        $riesgo = $this->riesgoCompleto(['probabilidad' => 0]);
+        $riesgo = $this->riesgoCompleto();
         $riesgo->controles()->detach();
 
-        $this->assertSame(['valor_en_cero' => 'advertencia', 'sin_controles' => 'advertencia'], $this->hallazgos($riesgo));
+        $this->assertSame(['sin_controles' => 'advertencia'], $this->hallazgos($riesgo));
     }
 
     #[Test]

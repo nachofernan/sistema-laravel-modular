@@ -283,9 +283,6 @@ class DetectorInconsistencias
         if (($riesgo->evaluacion['metodo'] ?? null) !== $riesgo->metodoEvaluacion()->value) {
             $hallazgos[] = $this->error('sin_evaluacion', 'No tiene evaluación vigente: hay que recalcular impacto y probabilidad.');
         }
-        if ((int) $riesgo->impacto === 0 || (int) $riesgo->probabilidad === 0) {
-            $hallazgos[] = $this->advertencia('valor_en_cero', 'El impacto o la probabilidad están en 0.');
-        }
         if ($riesgo->controles_count === 0) {
             $hallazgos[] = $this->advertencia('sin_controles', 'No tiene controles asociados.');
         }

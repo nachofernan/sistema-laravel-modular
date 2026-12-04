@@ -2665,3 +2665,28 @@ Tests: `renombra el rol oficial de cumplimiento a unidad de integridad conservan
 tenian` (InstalarTest), `UnidadIntegridadTest`.
 
 Fuente: sesión 2026-12-04, con el usuario presente.
+
+## D-076 — Un riesgo nace con 1-1: ni el impacto ni la probabilidad bajan de 1 (2026-12-04)
+
+**Decisión.** En el método clásico cada eje es `max(1, suma de respuestas)`
+(`EvaluacionRiesgo::calcular()`), como si el primer punto del cuestionario fuera gratis. Es un piso, no
+un +1: con respuestas que suman 3 el eje vale 3, y la escala (1 a 10) y la clasificación no cambian.
+El método ambiental ya no podía dar 0.
+- El valor **residual** sí puede llegar a 0 por mitigación (`Riesgo::getValorResidualAttribute`). No
+  cambia.
+- Las vistas previas del wizard (alta y recálculo) aplican el mismo piso.
+- Una migración lleva a 1 los ejes que estaban en 0 (la carga inicial dejó riesgos en 0/0) y cambia
+  el default de las columnas a 1. Es una corrección de datos directa, sin propuesta ni historial.
+- La advertencia `valor_en_cero` del detector de la revisión inicial desaparece, porque ya no puede
+  darse.
+
+**Motivo.** Pedido del usuario: un riesgo identificado tiene, como mínimo, algo de impacto y algo de
+probabilidad. El 0 sólo tiene sentido después de mitigar.
+
+**Descartado.** Sumar 1 siempre (escala 1 a 11): movía el valor de todos los riesgos existentes y su
+clasificación.
+
+Tests: `un_riesgo_con_todas_las_respuestas_en_cero_nace_con_uno_y_uno`,
+`el_recalculo_tampoco_baja_de_uno_por_eje`, `el_valor_residual_nunca_baja_de_cero`.
+
+Fuente: sesión 2026-12-04, con el usuario presente.

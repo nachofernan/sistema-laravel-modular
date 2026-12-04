@@ -91,6 +91,45 @@ class EvaluacionRiesgoTest extends TestCase
     }
 
     #[Test]
+    public function un_riesgo_con_todas_las_respuestas_en_cero_nace_con_uno_y_uno(): void
+    {
+        $gerente = User::factory()->responsablePrimario()->create(['area_id' => $this->gerencia->id]);
+        $ceros = fn (int $n) => array_fill(1, $n, 0);
+
+        $this->actingAs($gerente)->post(route('gestionriesgos.riesgos.store'), [
+            'sedes' => Sede::pluck('id')->all(),
+            'dimensiones' => [Dimension::value('id')],
+            'nombre' => 'Riesgo mínimo',
+            'tipo_riesgo_id' => TipoRiesgo::factory()->create()->id,
+            'probabilidad_respuestas' => $ceros(5),
+            'impacto_respuestas' => $ceros(10),
+            'respuesta' => 'mitigar',
+            'area_id' => $this->gerencia->id,
+        ])->assertSessionHasNoErrors();
+
+        $riesgo = Riesgo::sole();
+        $this->assertSame(1, $riesgo->probabilidad);
+        $this->assertSame(1, $riesgo->impacto);
+        // El primer punto es "gratis": con una respuesta que suma 1, el eje sigue en 1.
+        $this->assertSame(['probabilidad' => 1, 'impacto' => 1], EvaluacionRiesgo::calcular($this->evaluacion([1 => 1] + $ceros(5), [1 => 1] + $ceros(10))));
+    }
+
+    #[Test]
+    public function el_recalculo_tampoco_baja_de_uno_por_eje(): void
+    {
+        $gerente = User::factory()->responsablePrimario()->create(['area_id' => $this->gerencia->id]);
+        $riesgo = Riesgo::factory()->borrador()->create([
+            'area_id' => $this->gerencia->id, 'probabilidad' => 6, 'impacto' => 3, 'evaluacion' => $this->evaluacion(),
+        ]);
+
+        $this->recalcular($gerente, $riesgo, array_fill(1, 5, 0), array_fill(1, 10, 0))->assertSessionHasNoErrors();
+
+        $riesgo->refresh();
+        $this->assertSame(1, $riesgo->probabilidad);
+        $this->assertSame(1, $riesgo->impacto);
+    }
+
+    #[Test]
     public function el_wizard_de_recalculo_arranca_con_las_respuestas_vigentes(): void
     {
         $gerente = User::factory()->responsablePrimario()->create(['area_id' => $this->gerencia->id]);
