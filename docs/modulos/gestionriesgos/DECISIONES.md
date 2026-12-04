@@ -2575,3 +2575,34 @@ Tests: `un_responsable_primario_propone_sobre_lo_validado_y_queda_en_borrador_ha
 `con_doble_rol_en_su_area_una_propuesta_nace_en_borrador`, `TareaDesdePlanTest`.
 
 Fuente: sesión 2026-12-04, con el usuario presente.
+
+## D-073 — Card «Por validar» en las fichas: lo que el usuario manda al comité, de a uno o todo junto (2026-12-04)
+
+**Decisión.** Las fichas de riesgo, objetivo, control, plan y tarea tienen una card nueva en el lateral,
+arriba de Actividad (`PorValidar`). **Si el usuario no tiene nada que validar ahí, no se renderiza.**
+- **Entidad en borrador que el usuario puede validar.** Leyenda "Validá el riesgo para enviarlo al
+  comité con estos elementos". Lista lo que va con la entidad: objetivos, controles, planes y tareas en
+  borrador, según `ValidacionMasivaService::analizar()`, con los impedimentos. El botón abre la
+  validación en cascada de siempre: no se duplica.
+- **Entidad validada o aprobada.** Lista las propuestas en borrador que el usuario puede validar
+  (`ActualizacionPolicy::validar`) y los **elementos nuevos** que esas propuestas agregan y que siguen
+  en borrador, por ejemplo un control recién creado. Cada ítem se valida por separado, o todos con
+  **Validar todo**.
+  - Validar todo valida primero los elementos y después las propuestas, en una transacción.
+  - Si un elemento tiene un motivo para no validarse (control sin cuestionario D-051, plan sin
+    estimación D-050, otra área), queda en la card **junto con la propuesta que lo vincula**. Así al
+    comité no le llega un vínculo a un borrador.
+- La validación de un elemento suelto usa la misma regla que la cascada
+  (`ValidacionMasivaService::validarUno()` / `motivoParaNoValidar()`).
+- Lo interno no aparece (D-044). El colaborador no ve la card. El banner de `ResumenPropuestas` se
+  mantiene, porque también le habla al comité y al colaborador.
+
+**Motivo.** Con D-072 todo lo del responsable primario queda en borrador: lo que hay que validar tiene
+que estar a la vista y poder mandarse de una, como un paquete ("validar el riesgo actualizado para
+enviarlo al comité con estos cambios").
+
+**Descartado.** Rechazar desde la card: se sigue haciendo en cada bloque.
+
+Tests: `PorValidarTest`.
+
+Fuente: sesión 2026-12-04, con el usuario presente.

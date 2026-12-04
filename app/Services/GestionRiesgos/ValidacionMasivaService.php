@@ -152,6 +152,37 @@ class ValidacionMasivaService
         }
     }
 
+    /**
+     * Por qué $usuario no puede validar suelto este elemento ahora: sin permiso (otra
+     * área, no está en borrador, es interno) o le falta algo (D-050/D-051). Null si puede.
+     * Misma regla que los opcionales de ejecutar(); la usa la card «Por validar» (D-073).
+     */
+    public function motivoParaNoValidar(Model $modelo, User $usuario): ?string
+    {
+        if (! Gate::forUser($usuario)->allows('validar', $modelo)) {
+            return 'Lo valida el responsable primario de su área.';
+        }
+
+        return implode(' ', $this->motivosBloqueo($modelo)) ?: null;
+    }
+
+    /**
+     * Valida un elemento suelto (borrador → validado, con sus actualizaciones en borrador),
+     * sin cascada. Devuelve el motivo si no se pudo, null si se validó. Lo usa la card
+     * «Por validar» (D-073) para los elementos nuevos que traen las propuestas.
+     * Test: validar_todo_valida_las_propuestas_y_los_elementos_nuevos_y_quedan_esperando_al_comite.
+     */
+    public function validarUno(Model $modelo, User $usuario): ?string
+    {
+        if ($motivo = $this->motivoParaNoValidar($modelo, $usuario)) {
+            return $motivo;
+        }
+
+        DB::connection('gestionriesgos')->transaction(fn () => $this->procesarTransicion($modelo, 'validar', $usuario));
+
+        return null;
+    }
+
     // -------------------------------------------------------
     // Análisis por tipo de entidad
     // -------------------------------------------------------

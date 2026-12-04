@@ -73,6 +73,7 @@
             @livewire('gestion-riesgos.control.show.valor-control', ['control' => $control])
             @livewire('gestion-riesgos.control.show.info-control', ['control' => $control])
             @livewire('gestion-riesgos.cambio-area', ['modelType' => 'control', 'modelId' => $control->id])
+            @livewire('gestion-riesgos.por-validar', ['modelType' => 'control', 'modelId' => $control->id])
             @livewire('gestion-riesgos.actualizaciones.gestion-actualizaciones', ['modelType' => 'control', 'modelId' => $control->id, 'variante' => 'timeline'])
         </aside>
 

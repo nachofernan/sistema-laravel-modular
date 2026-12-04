@@ -117,6 +117,14 @@ el auditor) habilita `GestionTareas::guardarNuevaTarea()`:
 
 Tests: `BorradorInternoTest`, `ProyeccionInternaTest`.
 
+**Card «Por validar» (D-073).** `PorValidar` va en el lateral de las cinco fichas, arriba de Actividad, y
+sólo aparece cuando el usuario tiene algo para validar ahí:
+- **Entidad en borrador:** la leyenda, lo que va con ella y el botón que abre la cascada.
+- **Validada o aprobada:** sus propuestas en borrador más los elementos nuevos que vinculan, de a uno o
+  todo junto. Lo trabado queda en la card junto con su propuesta.
+
+Tests: `PorValidarTest`.
+
 Un usuario con `area_id = null` es superusuario: `esGerente()` da `true` y ve y gestiona todo. Por eso el auditor lleva área propia.
 
 Tests: `AuditorTest`.

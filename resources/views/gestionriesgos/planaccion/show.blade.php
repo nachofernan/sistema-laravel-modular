@@ -77,6 +77,7 @@
             @livewire('gestion-riesgos.plan-accion.show.info-plan', ['plan' => $planAccion])
             @livewire('gestion-riesgos.cambio-area', ['modelType' => 'plan', 'modelId' => $planAccion->id])
             @livewire('gestion-riesgos.plan-accion.show.valor-plan', ['plan' => $planAccion])
+            @livewire('gestion-riesgos.por-validar', ['modelType' => 'plan', 'modelId' => $planAccion->id])
             @livewire('gestion-riesgos.actualizaciones.gestion-actualizaciones', ['modelType' => 'plan', 'modelId' => $planAccion->id, 'variante' => 'timeline'])
         </aside>
 

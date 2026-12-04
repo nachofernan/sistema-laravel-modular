@@ -11,6 +11,10 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-04
 
+### Gestión de Riesgos — card «Por validar» en las fichas
+Arriba de Actividad, sólo cuando hay algo para validar: las propuestas en borrador y los elementos nuevos que vinculan,
+de a uno o todo junto ("enviar al comité"). En borrador, abre la validación en cascada. D-073, `docs/updates/2026-12-04_todo-nace-en-borrador.md`.
+
 ### Gestión de Riesgos — todo lo que crea o propone el responsable primario nace en borrador
 Las propuestas de cambio del responsable primario y la tarea que crea desde un plan nacen en borrador.
 Validar es su "enviar al comité". El comité no cambia. D-072, `docs/updates/2026-12-04_todo-nace-en-borrador.md`.

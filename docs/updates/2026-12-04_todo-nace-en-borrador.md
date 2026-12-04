@@ -24,3 +24,22 @@ Decisión en `docs/modulos/gestionriesgos/DECISIONES.md` (D-072).
 
 ## Deploy
 - Sin migraciones ni permisos nuevos.
+
+---
+
+# Segunda etapa — Card «Por validar» (D-073)
+
+## Cambios
+- Componente nuevo `app/Livewire/GestionRiesgos/PorValidar.php`, con su vista
+  `livewire/gestionriesgos/por-validar.blade.php`. Se montó en las cinco fichas (`*/show.blade.php`),
+  arriba de Actividad.
+- `ValidacionMasivaService` suma dos métodos públicos:
+  - `motivoParaNoValidar()`: devuelve el motivo por el que un elemento no se puede validar.
+  - `validarUno()`: valida un elemento suelto, con la misma regla que los opcionales de la cascada.
+
+## Tests
+- `PorValidarTest`: 9 casos. Cubre la card oculta, el ejemplo del riesgo aprobado, validar todo,
+  validar de a una, el elemento trabado, el colaborador, lo interno, el riesgo en borrador y el plan.
+
+## Deploy
+- Sin migraciones ni permisos nuevos. Requiere `npm run build` por las clases de Tailwind nuevas.
