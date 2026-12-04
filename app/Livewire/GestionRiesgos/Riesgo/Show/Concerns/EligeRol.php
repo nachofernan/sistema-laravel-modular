@@ -9,7 +9,7 @@ use Livewire\Attributes\Locked;
 /**
  * Elegir con qué rol se guarda un cambio cuando el usuario es gerente y comité
  * (D-052): sobre algo aprobado de su subárbol, "Enviar como propuesta" (nace
- * validada, como cualquier gerente) o "Establecer como comité" (nace aprobada,
+ * en borrador, como la de cualquier responsable primario, D-072) o "Establecer como comité" (nace aprobada,
  * se aplica y guarda N° y fecha del comité). Cuando el cambio igual se va a
  * establecer como comité (comité puro, o doble rol fuera de su subárbol), el
  * mismo modal sólo confirma y pide N° y fecha (D-053). El botón de guardar llama

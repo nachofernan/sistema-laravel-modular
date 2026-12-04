@@ -11,6 +11,7 @@ use App\Models\GestionRiesgos\Riesgo;
 use App\Models\GestionRiesgos\Tarea;
 use App\Models\User;
 use Database\Seeders\GestionRiesgos\EstadoRiesgoSeeder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Group;
@@ -70,6 +71,16 @@ class EliminacionRiesgoTest extends TestCase
         return $this->actingAs($this->comite)->post(route('gestionriesgos.actualizaciones.aprobar', $propuesta));
     }
 
+    /** El responsable primario valida sus propuestas: su "enviar al comité" (D-072). */
+    private function validar(Model ...$entidades): void
+    {
+        foreach ($entidades as $entidad) {
+            $this->actingAs($this->gerente)
+                ->post(route('gestionriesgos.actualizaciones.validar', $this->propuestaDe($entidad)))
+                ->assertSessionHasNoErrors();
+        }
+    }
+
     private function propuestaDe($entidad): Actualizacion
     {
         return Actualizacion::eliminacionPendienteDe($entidad);
@@ -85,12 +96,13 @@ class EliminacionRiesgoTest extends TestCase
             ->assertRedirect(route('gestionriesgos.riesgos.show', $riesgo));
 
         $propuesta = $this->propuestaDe($riesgo);
-        $this->assertSame('validado', $propuesta->estado->nombre);
+        $this->assertSame('borrador', $propuesta->estado->nombre);
         $this->assertSame('Ya no aplica a la operación.', $propuesta->mensaje);
         $this->assertCount(1, $propuesta->getMedia('adjuntos'));
         // Hasta que decide el comité, el riesgo sigue vigente.
         $this->assertSame('aprobado', $riesgo->fresh()->estado->nombre);
 
+        $this->validar($riesgo);
         $this->aprobar($propuesta);
 
         $this->assertSame('borrado', $riesgo->fresh()->estado->nombre);
@@ -175,6 +187,7 @@ class EliminacionRiesgoTest extends TestCase
         $a->controles()->attach($c->id);
 
         $this->proponer($this->gerente, $a, ['controles' => [$c->id]]);
+        $this->validar($a, $c);
 
         $this->actingAs($this->comite)->post(route('gestionriesgos.actualizaciones.rechazar', $this->propuestaDe($a)), ['motivo' => 'El riesgo sigue vigente.']);
         $this->aprobar($this->propuestaDe($c));
@@ -196,6 +209,7 @@ class EliminacionRiesgoTest extends TestCase
         $otroPlan->tareas()->attach($compartida->id);
 
         $this->proponer($this->gerente, $a, ['planes' => [$d->id]]);
+        $this->validar($a, $d);
         $this->aprobar($this->propuestaDe($a));
         $this->aprobar($this->propuestaDe($d));
 
@@ -211,6 +225,7 @@ class EliminacionRiesgoTest extends TestCase
         $c = $this->control();
         $a->controles()->attach($c->id);
         $this->proponer($this->gerente, $a, ['controles' => [$c->id]]);
+        $this->validar($a, $c);
 
         // Mientras espera al comité, alguien lo asocia a otro riesgo.
         $this->riesgo()->controles()->attach($c->id);

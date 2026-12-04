@@ -89,9 +89,9 @@ Los roles viven en spatie/laravel-permission (`HasRoles`, D-052) y el área en `
 | Rol | Ve | Propone / edita | Valida · aprueba | Crea · elimina |
 |---|---|---|---|---|
 | `empleado` | Lo validado o aprobado de todos, más todo lo de su subárbol | Sobre lo de su subárbol. Fuera de borrador, su propuesta nace en borrador | — | En su subárbol |
-| `gerente` | Igual que el empleado | Igual. Fuera de borrador aplica directo | Valida lo de su subárbol | En su subárbol |
+| `gerente` | Igual que el empleado | Igual: fuera de borrador su propuesta también nace en borrador y la valida él (D-072) | Valida lo de su subárbol | En su subárbol |
 | `comite` | Sólo lo validado o aprobado | Aplica directo sobre lo aprobado | Aprueba, y rechaza lo validado | Ver D-006 |
-| `gerente` + `comite` (D-052) | Lo validado o aprobado de todos, más los borradores de su subárbol | Como comité en cualquier área. Sobre lo aprobado de su subárbol elige: propuesta (nace validada) o establecer como comité (aplica directo, con N° y fecha). Recalcula y valora sólo como gerente, en su área | Valida lo de su subárbol; aprueba y rechaza lo validado de todos | En su subárbol |
+| `gerente` + `comite` (D-052) | Lo validado o aprobado de todos, más los borradores de su subárbol | Como comité en cualquier área. Sobre lo aprobado de su subárbol elige: propuesta (nace en borrador, D-072) o establecer como comité (aplica directo, con N° y fecha). Recalcula y valora sólo como gerente, en su área | Valida lo de su subárbol; aprueba y rechaza lo validado de todos | En su subárbol |
 | `OficialDeCumplimiento` (D-069) | Igual que el empleado, más panel y reportes de todas las áreas | Crea planes y tareas en su área. En riesgos de integridad (`es_integridad`) validados o aprobados propone sólo planes; en sus planes, todo, incluidas tareas nuevas (vínculo propuesto). Siempre nace en borrador | — | Planes y tareas, en su subárbol |
 | `auditor` | Igual que el empleado | **Sobre cualquier elemento validado o aprobado.** Su propuesta siempre nace en borrador. Aplica en el acto el testeo de evidencia (D-040) y la reevaluación del cuestionario de un control aprobado (`ControlPolicy::reevaluar`, D-051) | — | — |
 
@@ -103,7 +103,7 @@ Los roles viven en spatie/laravel-permission (`HasRoles`, D-052) y el área en `
 **Tareas creadas desde un plan (D-030).** `PlanAccionPolicy::crearTarea` (quien gestiona el plan, salvo
 el auditor) habilita `GestionTareas::guardarNuevaTarea()`:
 - la tarea admite **cualquier área**;
-- nace validada sólo si la crea un gerente para su propia línea; si no, en borrador;
+- nace siempre en borrador, también si la crea un gerente para su propia línea (D-072);
 - queda asociada al plan en el acto, sin propuesta: el vínculo sigue a la tarea.
 
 `TareaPolicy::view` y `comentar` también habilitan a quien gestiona un plan que contiene la tarea.

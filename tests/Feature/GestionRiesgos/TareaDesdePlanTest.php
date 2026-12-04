@@ -117,13 +117,14 @@ class TareaDesdePlanTest extends TestCase
     }
 
     #[Test]
-    public function un_gerente_crea_una_tarea_de_su_linea_y_nace_validada(): void
+    public function un_gerente_crea_una_tarea_de_su_linea_y_nace_en_borrador(): void
     {
+        // Aunque sea de su línea, la crea en borrador y la valida después (D-072, reemplaza D-030).
         $this->crear($this->gerenteAmbiente, ['area_id' => (string) $this->sectorAmbiente->id])->assertHasNoErrors();
 
         $tarea = Tarea::sole();
-        $this->assertSame('validado', $tarea->estado->nombre);
-        $this->assertSame('validado', $tarea->actualizaciones()->sole()->estado->nombre);
+        $this->assertSame('borrador', $tarea->estado->nombre);
+        $this->assertSame('borrador', $tarea->actualizaciones()->sole()->estado->nombre);
     }
 
     #[Test]

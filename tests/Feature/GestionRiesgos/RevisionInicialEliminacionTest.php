@@ -82,9 +82,11 @@ class RevisionInicialEliminacionTest extends TestCase
         $riesgo = $this->riesgoInconsistente();
         $this->assertTrue(DetectorInconsistencias::tieneErrores($this->hallazgos($riesgo)));
 
+        // La del responsable primario nace en borrador (D-072): la vista previa de
+        // "Validar y firmar" ya la cuenta, y la firma la valida.
         $this->proponerEliminacion($this->gerente, $riesgo);
 
-        $hallazgos = collect($this->hallazgos($riesgo));
+        $hallazgos = collect($this->hallazgos($riesgo, contarBorradores: true));
         $this->assertTrue($hallazgos->every(fn ($h) => $h['severidad'] === DetectorInconsistencias::EN_CURSO));
 
         RevisionInicial::validarYFirmar($riesgo, $this->gerencia, $this->gerente);

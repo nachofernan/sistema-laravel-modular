@@ -145,15 +145,20 @@ class RiesgoSedesTest extends TestCase
     }
 
     #[Test]
-    public function un_gerente_cambia_las_sedes_de_un_riesgo_validado_en_el_acto(): void
+    public function un_gerente_cambia_las_sedes_de_un_riesgo_validado_al_validar_su_propuesta(): void
     {
         $riesgo = $this->riesgoValidado();
         $necochea = $this->sede('Necochea');
 
         $this->proponerSedes($this->gerente, $riesgo, [$necochea])->assertHasNoErrors();
 
+        // Nace en borrador (D-072) y se aplica al validarla.
+        $propuesta = $riesgo->actualizaciones()->sole();
+        $this->assertNotEquals([$necochea->id], $riesgo->fresh()->sedes->pluck('id')->all());
+        $propuesta->marcarValidada($this->gerente);
+
         $this->assertEquals([$necochea->id], $riesgo->fresh()->sedes->pluck('id')->all());
-        $this->assertNotNull($riesgo->actualizaciones()->sole()->data['activated_by'] ?? null);
+        $this->assertNotNull($propuesta->fresh()->data['activated_by'] ?? null);
     }
 
     #[Test]

@@ -135,11 +135,11 @@ class CamposRiesgoEditablesTest extends TestCase
             ->call('guardar')
             ->assertHasNoErrors();
 
-        // Un gerente sobre un riesgo aprobado: la propuesta arranca "validado"
-        // (estadoParaActualizacion()) y necesita al comité para aplicarse. El riesgo
-        // mismo sigue aprobado, no retrocede.
+        // Un responsable primario sobre un riesgo aprobado: la propuesta nace en borrador
+        // (D-072); la valida él y después la aprueba el comité. El riesgo mismo sigue
+        // aprobado, no retrocede.
         $actualizacion = Actualizacion::latest('id')->first();
-        $this->assertEquals('validado', $actualizacion->estado->nombre);
+        $this->assertEquals('borrador', $actualizacion->estado->nombre);
         $this->assertEquals('Riesgo original', $riesgo->fresh()->nombre);
         $this->assertEquals('aprobado', $riesgo->fresh()->estado->nombre);
     }

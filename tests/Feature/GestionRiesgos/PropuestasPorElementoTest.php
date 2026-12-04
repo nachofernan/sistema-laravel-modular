@@ -270,7 +270,8 @@ class PropuestasPorElementoTest extends TestCase
         $aprobado = Riesgo::factory()->aprobado()->create(['area_id' => $this->gerencia->id]);
 
         $this->assertEquals('directo', $modo($this->empleado, $borrador));
-        $this->assertEquals('directo', $modo($this->gerente, $this->riesgo));   // gerente sobre validado
+        $this->assertEquals('propuesta', $modo($this->gerente, $this->riesgo)); // RP sobre validado: borrador (D-072)
+        $this->assertEquals('directo', $modo($comite, $this->riesgo));          // comité sobre validado
         $this->assertEquals('propuesta', $modo($this->empleado, $this->riesgo));
         $this->assertEquals('propuesta', $modo($this->gerente, $aprobado));     // espera al comité
         $this->assertEquals('directo', $modo($comite, $aprobado));

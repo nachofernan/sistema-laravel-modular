@@ -141,8 +141,12 @@ class RiesgoRecalcularTest extends TestCase
         $this->assertEquals('aprobado', $riesgo->estado->nombre);
 
         $propuesta = Actualizacion::latest('id')->first();
-        $this->assertEquals('validado', $propuesta->estado->nombre);
+        $this->assertEquals('borrador', $propuesta->estado->nombre);
         $this->assertEquals('cambio', $propuesta->data['tipo']);
+
+        // La valida el responsable primario (D-072) y queda esperando al comité.
+        $propuesta->marcarValidada($gerente);
+        $this->assertEquals(0, $riesgo->fresh()->impacto);
 
         $this->actingAs($comite)->post(route('gestionriesgos.actualizaciones.aprobar', $propuesta));
 
@@ -165,11 +169,11 @@ class RiesgoRecalcularTest extends TestCase
     }
 
     #[Test]
-    public function un_gerente_recalcula_un_riesgo_ya_validado_y_se_aplica_al_toque(): void
+    public function un_gerente_recalcula_un_riesgo_ya_validado_y_se_aplica_al_validarlo(): void
     {
-        // La propuesta arranca "validado" (estadoInicialParaCambio()) y el riesgo ya
-        // está justo ahí: no hace falta que nadie más la valide, se aplica en el acto
-        // — mismo criterio que un cambio de campo cualquiera vía GestionActualizaciones.
+        // La propuesta nace en borrador (D-072). Como el riesgo ya está validado, se
+        // aplica en cuanto el responsable primario la valida, sin esperar al comité:
+        // mismo criterio que un cambio de campo cualquiera.
         $gerente = User::factory()->responsablePrimario()->adminGestionRiesgos()->create(['area_id' => null]);
         $riesgo = Riesgo::factory()->validado()->create([
             'user_id' => $gerente->id,
@@ -184,14 +188,17 @@ class RiesgoRecalcularTest extends TestCase
 
         $respuesta->assertRedirect(route('gestionriesgos.riesgos.show', $riesgo));
 
+        $actualizacion = Actualizacion::latest('id')->first();
+        $this->assertEquals('borrador', $actualizacion->estado->nombre);
+        $this->assertEquals('cambio', $actualizacion->data['tipo']);
+        $this->assertEquals(0, $riesgo->fresh()->impacto);
+
+        $actualizacion->marcarValidada($gerente);
+
         $riesgo->refresh();
         $this->assertEquals(3, $riesgo->impacto);
         $this->assertEquals(6, $riesgo->probabilidad);
         $this->assertEquals('validado', $riesgo->estado->nombre);
-
-        $actualizacion = Actualizacion::latest('id')->first();
-        $this->assertEquals('validado', $actualizacion->estado->nombre);
-        $this->assertEquals('cambio', $actualizacion->data['tipo']);
     }
 
     #[Test]

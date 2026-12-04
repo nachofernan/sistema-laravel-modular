@@ -298,9 +298,10 @@ class EvaluacionAmbientalTest extends TestCase
             ->call('guardar')
             ->assertHasNoErrors();
 
-        // Gerente sobre un riesgo validado: se aplica en el acto.
-        $this->assertSame(Condicion::Contingencia, $riesgo->fresh()->condicion);
+        // Responsable primario sobre un riesgo validado: queda en borrador y se aplica al validarla (D-072).
         $propuesta = $riesgo->actualizaciones()->latest('id')->firstOrFail();
+        $propuesta->marcarValidada($this->gerente);
+        $this->assertSame(Condicion::Contingencia, $riesgo->fresh()->condicion);
         $this->assertSame('Contingencia', $propuesta->diffLegible()['campos'][0]['despues']);
     }
 

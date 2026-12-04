@@ -206,6 +206,8 @@ class RiesgoDimensionesTest extends TestCase
         $riesgo->update(['fundamento_dimension' => 'Viejo fundamento']);
 
         $this->proponerDimensiones($this->gerente, $riesgo, [$medioambiente], 'Viejo fundamento')->assertHasNoErrors();
+        // Nace en borrador y se aplica al validarla (D-072).
+        $riesgo->actualizaciones()->latest('id')->firstOrFail()->marcarValidada($this->gerente);
 
         $riesgo->refresh();
         $this->assertEquals([$medioambiente->id], $riesgo->dimensiones->pluck('id')->all());

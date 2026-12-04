@@ -11,6 +11,10 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-04
 
+### Gestión de Riesgos — todo lo que crea o propone el responsable primario nace en borrador
+Las propuestas de cambio del responsable primario y la tarea que crea desde un plan nacen en borrador.
+Validar es su "enviar al comité". El comité no cambia. D-072, `docs/updates/2026-12-04_todo-nace-en-borrador.md`.
+
 ### Gestión de Riesgos — asociar y quitar riesgos desde el plan
 La ficha del plan permite asociar y quitar riesgos. Cada alta o baja es un cambio del riesgo (como desde el objetivo, D-055):
 en borrador se aplica, si no queda propuesta en el riesgo. D-071, `docs/updates/2026-12-04_riesgos-desde-el-plan.md`.

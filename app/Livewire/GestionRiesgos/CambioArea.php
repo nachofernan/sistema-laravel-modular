@@ -125,18 +125,6 @@ class CambioArea extends Component
     }
 
     /**
-     * Pisa el de EligeRol: un cambio a otra gerencia lo valida el destino (D-068), así que el
-     * modo («directo» o «propuesta») depende también del área elegida.
-     */
-    private function estadoParaActualizacion(): int
-    {
-        $entidad = $this->entidad();
-        $destino = $this->vaAOtraGerencia($entidad) ? (int) $this->areaId : null;
-
-        return Actualizacion::estadoInicialParaCambio(Auth::user(), $this->estadoModelo, $this->areaModelo, $this->comoComite, $destino);
-    }
-
-    /**
      * El gerente de una gerencia: el responsable del área en el organigrama o, si no está
      * cargado, el único responsable primario de esa área. Si no se puede saber, null (queda sin
      * asignar y lo define la gerencia destino).

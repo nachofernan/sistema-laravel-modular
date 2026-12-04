@@ -156,7 +156,7 @@ class DobleRolGerenteComiteTest extends TestCase
     }
 
     #[Test]
-    public function con_doble_rol_propone_sobre_lo_aprobado_de_su_area(): void
+    public function con_doble_rol_en_su_area_una_propuesta_nace_en_borrador(): void
     {
         $riesgo = $this->riesgoAprobado($this->propia);
 
@@ -168,7 +168,7 @@ class DobleRolGerenteComiteTest extends TestCase
             ->assertHasNoErrors();
 
         $propuesta = $this->ultimaActualizacion($riesgo);
-        $this->assertSame('validado', $propuesta->estado->nombre);
+        $this->assertSame('borrador', $propuesta->estado->nombre);
         $this->assertNull($propuesta->reunion_comite_id);
         $this->assertSame('Original', $riesgo->fresh()->nombre);
     }
@@ -289,7 +289,7 @@ class DobleRolGerenteComiteTest extends TestCase
             ->assertSet('eligiendoRol', false)
             ->assertHasNoErrors();
 
-        $this->assertSame('validado', $this->ultimaActualizacion($riesgo)->estado->nombre);
+        $this->assertSame('borrador', $this->ultimaActualizacion($riesgo)->estado->nombre);
     }
 
     #[Test]
@@ -336,7 +336,7 @@ class DobleRolGerenteComiteTest extends TestCase
             ->assertHasNoErrors();
 
         $propuesta = $this->ultimaActualizacion($riesgo);
-        $this->assertSame('validado', $propuesta->estado->nombre);
+        $this->assertSame('borrador', $propuesta->estado->nombre);
         $this->assertSame('Original', $riesgo->fresh()->nombre);
     }
 
@@ -368,7 +368,7 @@ class DobleRolGerenteComiteTest extends TestCase
         $this->actingAs($this->dobleRol)
             ->post(route('gestionriesgos.riesgos.eliminacion', $propuesto), ['observaciones' => 'Ya no aplica.', 'como' => 'propuesta']);
         $this->assertSame('aprobado', $propuesto->fresh()->estado->nombre);
-        $this->assertSame('validado', $this->ultimaActualizacion($propuesto)->estado->nombre);
+        $this->assertSame('borrador', $this->ultimaActualizacion($propuesto)->estado->nombre);
 
         $establecido = $this->riesgoAprobado($this->propia);
         $this->actingAs($this->dobleRol)

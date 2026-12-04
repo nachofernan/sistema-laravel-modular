@@ -294,39 +294,33 @@ class Actualizacion extends Model implements HasMedia
 
     /**
      * Estado inicial de una propuesta de cambio según el rol de quien la crea,
-     * relativo al estado de la entidad editada: comité editando algo ya aprobado
-     * arranca directamente aprobado (se aplica al toque); gerente o comité en
-     * cualquier otro caso saltean el borrador y arrancan validado; el resto
-     * arranca en borrador. La usan GestionActualizaciones::guardar() (cambios de
-     * campo genéricos) y RiesgoController::recalcularStore() (wizard de
-     * recálculo de impacto/probabilidad), para no duplicar la regla.
-     * Con rol de gerente y de comité (D-052), sobre algo aprobado de su propio
-     * subárbol ($areaId) elige: $comoComite lo establece, si no es una propuesta
-     * de gerente. Fuera de su subárbol sólo puede actuar como comité. Un
-     * $comoComite de quien no tiene el rol se ignora.
-     * Un cambio a otra gerencia ($areaDestino, D-068) lo valida el destino: el gerente lo
-     * saltea sólo si gestiona el área de destino; si no, nace en borrador.
-     * Tests: con_doble_rol_propone_sobre_lo_aprobado_de_su_area,
-     * con_doble_rol_establece_como_comite_y_queda_con_los_datos_del_comite,
-     * un_gerente_que_manda_como_comite_sigue_proponiendo,
-     * el_responsable_primario_de_origen_ya_no_aplica_el_cambio_a_otra_gerencia.
+     * relativo al estado de la entidad editada. Todo nace en borrador (D-072): el
+     * responsable primario también, y validar es su "enviar al comité". La excepción
+     * es el comité, que no propone sino que carga lo resuelto en reunión: sobre algo
+     * aprobado nace aprobado (se aplica en el acto) y en cualquier otro caso validado.
+     * Con rol de responsable primario y de comité (D-052), en su propio subárbol
+     * ($areaId) actúa como responsable primario salvo que elija $comoComite sobre lo
+     * aprobado; fuera de su subárbol sólo puede actuar como comité. Un $comoComite de
+     * quien no tiene el rol se ignora. La usan registrarCambio*(), EligeRol y
+     * RiesgoController::recalcularStore(), para no duplicar la regla.
+     * Tests: un_responsable_primario_propone_sobre_lo_validado_y_queda_en_borrador_hasta_que_lo_valida,
+     * el_comite_puro_sobre_lo_validado_sigue_aplicando_en_el_acto,
+     * con_doble_rol_en_su_area_una_propuesta_nace_en_borrador,
+     * con_doble_rol_establece_como_comite_y_queda_con_los_datos_del_comite.
      */
-    public static function estadoInicialParaCambio(User $usuario, ?string $estadoEntidad, ?int $areaId = null, bool $comoComite = false, ?int $areaDestino = null): int
+    public static function estadoInicialParaCambio(User $usuario, ?string $estadoEntidad, ?int $areaId = null, bool $comoComite = false): int
     {
-        if ($estadoEntidad === 'aprobado' && $usuario->esComite()
-            && ($comoComite || ! $usuario->actuaComoResponsablePrimarioEn($areaId))) {
+        if (! $usuario->esComite()) {
+            return Estado::borrador()->id;
+        }
+
+        $actuaComoComite = ! $usuario->actuaComoResponsablePrimarioEn($areaId);
+
+        if ($estadoEntidad === 'aprobado' && ($comoComite || $actuaComoComite)) {
             return Estado::aprobado()->id;
         }
 
-        if ($usuario->esComite()) {
-            return Estado::validado()->id;
-        }
-
-        if ($usuario->esResponsablePrimario() && ($areaDestino === null || $usuario->puedeGestionarArea($areaDestino))) {
-            return Estado::validado()->id;
-        }
-
-        return Estado::borrador()->id;
+        return $actuaComoComite ? Estado::validado()->id : Estado::borrador()->id;
     }
 
     /**
@@ -442,8 +436,7 @@ class Actualizacion extends Model implements HasMedia
     public static function registrarCambioCampos(Model $entidad, User $usuario, string $mensaje, array $campos, ?array $comoComite = null): self
     {
         $estadoEntidad = $entidad->estado?->nombre;
-        $areaDestino = static::esOtraGerencia($entidad, $campos['area_id'] ?? null) ? (int) $campos['area_id'] : null;
-        $estadoId = static::estadoInicialParaCambio($usuario, $estadoEntidad, static::areaDe($entidad), $comoComite !== null, $areaDestino);
+        $estadoId = static::estadoInicialParaCambio($usuario, $estadoEntidad, static::areaDe($entidad), $comoComite !== null);
         $columnasComite = static::columnasComiteSiAplica($estadoId, $comoComite);
 
         $diff = [];

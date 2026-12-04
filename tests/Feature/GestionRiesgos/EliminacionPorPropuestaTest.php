@@ -61,6 +61,14 @@ class EliminacionPorPropuestaTest extends TestCase
         return $this->actingAs($user)->post(route("gestionriesgos.{$prefijo}.eliminacion", $elemento), $datos + ['observaciones' => 'Ya no existe.']);
     }
 
+    /** El responsable primario valida su propuesta: su "enviar al comité" (D-072). */
+    private function validar(Model $elemento): void
+    {
+        $this->actingAs($this->gerente)
+            ->post(route('gestionriesgos.actualizaciones.validar', Actualizacion::eliminacionPendienteDe($elemento)))
+            ->assertSessionHasNoErrors();
+    }
+
     #[Test]
     public function el_gerente_propone_y_queda_borrado_cuando_aprueba_el_comite(): void
     {
@@ -71,8 +79,10 @@ class EliminacionPorPropuestaTest extends TestCase
                 ->assertRedirect(route("gestionriesgos.{$prefijo}.show", $elemento));
 
             $propuesta = Actualizacion::eliminacionPendienteDe($elemento);
-            $this->assertSame('validado', $propuesta->estado->nombre, $prefijo);
+            $this->assertSame('borrador', $propuesta->estado->nombre, $prefijo);
             $this->assertSame('aprobado', $elemento->fresh()->estado->nombre, $prefijo);
+
+            $this->validar($elemento);
 
             $this->actingAs($this->comite)->post(route('gestionriesgos.actualizaciones.aprobar', $propuesta));
 
@@ -151,6 +161,7 @@ class EliminacionPorPropuestaTest extends TestCase
         }
 
         $this->proponer($this->gerente, 'controles', $control);
+        $this->validar($control);
         $this->actingAs($this->comite)->post(route('gestionriesgos.actualizaciones.aprobar', Actualizacion::eliminacionPendienteDe($control)));
 
         $this->assertSame('borrado', $control->fresh()->estado->nombre);
@@ -168,6 +179,7 @@ class EliminacionPorPropuestaTest extends TestCase
         $riesgo->planesAccion()->attach($plan->id);
 
         $this->proponer($this->gerente, 'planes', $plan);
+        $this->validar($plan);
         $this->actingAs($this->comite)->post(route('gestionriesgos.actualizaciones.aprobar', Actualizacion::eliminacionPendienteDe($plan)));
 
         $this->assertSame('borrado', $plan->fresh()->estado->nombre);

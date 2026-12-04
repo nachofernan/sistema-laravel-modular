@@ -2537,3 +2537,41 @@ el plan): permitiría tocar riesgos de otra gerencia sin que intervenga su dueñ
 Tests: `RiesgosPlanTest`.
 
 Fuente: sesión 2026-12-04, con el usuario presente.
+
+## D-072 — Todo lo que crea o propone el responsable primario nace en borrador; validar es "enviar al comité" (2026-12-04)
+
+**Decisión.** El responsable primario deja de saltearse el borrador:
+- **Propuestas de cambio** (campos, relaciones, recálculo, eliminación, cambio de área): nacen en
+  borrador, como las del colaborador. `Actualizacion::estadoInicialParaCambio()` sólo deja de lado el
+  borrador cuando actúa el comité.
+- **Tarea creada desde un plan:** nace siempre en borrador (reemplaza la bifurcación de D-030).
+- Las altas por controlador ya nacían en borrador y no cambian.
+- **Validar no cambia de mecánica.** Es el paso explícito con el que el responsable primario da por
+  bueno lo que armó y lo deja a la vista del comité. Una propuesta sobre algo validado se aplica al
+  validarla, igual que antes. Sobre algo aprobado queda esperando al comité.
+- **El comité no cambia.** No propone: carga lo resuelto en reunión. Sobre lo aprobado nace aprobado (se
+  aplica en el acto). En cualquier otro caso nace validado.
+- **Doble rol (D-052):** en su propio subárbol actúa como responsable primario, así que su propuesta
+  nace en borrador, salvo que elija "Establecer como comité" sobre lo aprobado. Fuera de su subárbol
+  actúa como comité, como antes.
+- **D-068:** desaparece el caso especial. Como el responsable primario de origen ya nunca se saltea el
+  borrador, se quita `$areaDestino` de la regla. Quién valida un cambio a otra gerencia sigue siendo el
+  destino (`areaQueValida()`).
+
+Reemplaza la parte correspondiente de D-014, D-030, D-046/D-047, D-052 y D-068.
+
+**Motivo.** Pedido del usuario: el responsable primario a veces está armando y no quiere que lo que
+carga salga directo hacia el comité. Hasta que algo no está aprobado no tiene validez para la matriz, y
+validar funciona como "solicitar aprobación".
+
+**Descartado.**
+- Que el comité también nazca en borrador: no propone, y el doble rol ya elige con qué rol carga.
+- Que toda propuesta validada espere al comité aunque la entidad esté sólo validada: cambiaría
+  `marcarValidada()` y la aplicación de cambios sin necesidad, porque el comité ya la ve al aprobar la
+  entidad.
+
+Tests: `un_responsable_primario_propone_sobre_lo_validado_y_queda_en_borrador_hasta_que_lo_valida`,
+`el_comite_puro_sobre_lo_validado_sigue_aplicando_en_el_acto`,
+`con_doble_rol_en_su_area_una_propuesta_nace_en_borrador`, `TareaDesdePlanTest`.
+
+Fuente: sesión 2026-12-04, con el usuario presente.

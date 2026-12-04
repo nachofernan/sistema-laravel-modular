@@ -132,8 +132,9 @@ class ValorPlanTest extends TestCase
         $this->valorar($this->gerente, $plan, 'estimada', 6, 0)->assertHasNoErrors();
 
         $propuesta = $plan->actualizaciones()->propuestasPendientes('campos')->sole();
-        $this->assertSame(Estado::validado()->id, $propuesta->estado_id);
-        $this->assertSame(14, $this->residual($riesgo)); // la propuesta no mueve el residual
+        $this->assertSame(Estado::borrador()->id, $propuesta->estado_id); // D-072
+        $propuesta->marcarValidada($this->gerente);
+        $this->assertSame(14, $this->residual($riesgo)); // validada tampoco mueve el residual: espera al comité
 
         $propuesta->marcarAprobada($this->comite);
 
@@ -148,6 +149,7 @@ class ValorPlanTest extends TestCase
         $plan->update(['evaluacion_estimada' => PlanAccionFactory::evaluacion(2, 0)]);
         $this->valorar($this->gerente, $plan, 'estimada', 6, 4);
         $propuesta = $plan->actualizaciones()->propuestasPendientes('campos')->sole();
+        $propuesta->marcarValidada($this->gerente);
 
         Livewire::actingAs($this->comite)
             ->test(AccionActualizacionModal::class)

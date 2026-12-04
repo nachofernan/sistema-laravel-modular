@@ -77,8 +77,12 @@ class FichaObjetivoTest extends TestCase
             ->call('guardar')
             ->assertHasNoErrors();
 
-        $this->assertEquals('2027-03-31', $this->objetivo->fresh()->fecha_objetivo->format('Y-m-d'));
+        // Queda en borrador y se aplica cuando el responsable primario la valida (D-072).
         $cambio = $this->objetivo->actualizaciones()->where('data->tipo', 'cambio')->sole();
+        $this->assertEquals('2026-12-31', $this->objetivo->fresh()->fecha_objetivo->format('Y-m-d'));
+        $cambio->marcarValidada($this->gerente);
+
+        $this->assertEquals('2027-03-31', $this->objetivo->fresh()->fecha_objetivo->format('Y-m-d'));
         $this->assertEquals(['antes' => '2026-12-31', 'despues' => '2027-03-31'], $cambio->data['diff']['campos']['fecha_objetivo']);
     }
 

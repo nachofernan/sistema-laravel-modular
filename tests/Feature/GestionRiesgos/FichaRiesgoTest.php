@@ -67,16 +67,33 @@ class FichaRiesgoTest extends TestCase
     }
 
     #[Test]
-    public function un_gerente_edita_la_ficha_de_un_riesgo_validado_y_se_aplica_en_el_acto(): void
+    public function un_responsable_primario_propone_sobre_lo_validado_y_queda_en_borrador_hasta_que_lo_valida(): void
     {
         $this->editar($this->gerente, ['descripcion' => 'Nueva descripción'])
             ->assertHasNoErrors()
             ->assertDispatched('riesgo-actualizado')
             ->assertSet('editando', false);
 
+        $this->assertEquals('Descripción original', $this->riesgo->refresh()->descripcion);
+        $act = $this->riesgo->actualizaciones()->propuestasPendientes('campos')->sole();
+        $this->assertEquals('borrador', $act->estado->nombre);
+
+        // Validar es su "enviar al comité": sobre un riesgo validado, se aplica ahí.
+        $act->marcarValidada($this->gerente);
+
         $this->assertEquals('Nueva descripción', $this->riesgo->refresh()->descripcion);
-        $act = $this->riesgo->actualizaciones()->sole();
-        $this->assertEquals($this->gerente->realname, $act->data['activated_by']);
+        $this->assertEquals($this->gerente->realname, $act->refresh()->data['activated_by']);
+    }
+
+    #[Test]
+    public function el_comite_puro_sobre_lo_validado_sigue_aplicando_en_el_acto(): void
+    {
+        $comite = User::factory()->comite()->create();
+
+        $this->editar($comite, ['descripcion' => 'Nueva descripción'])->assertHasNoErrors();
+
+        $this->assertEquals('Nueva descripción', $this->riesgo->refresh()->descripcion);
+        $this->assertEquals($comite->realname, $this->riesgo->actualizaciones()->sole()->data['activated_by']);
     }
 
     #[Test]
@@ -110,11 +127,10 @@ class FichaRiesgoTest extends TestCase
         $this->editar($this->gerente, ['descripcion' => 'Segunda propuesta', 'nombre' => 'Nombre nuevo'])
             ->assertHasNoErrors();
 
-        $this->riesgo->refresh();
-        $this->assertEquals('Nombre nuevo', $this->riesgo->nombre);
-        $this->assertEquals('Descripción original', $this->riesgo->descripcion);
+        $this->assertEquals('Descripción original', $this->riesgo->refresh()->descripcion);
         $ultima = $this->riesgo->actualizaciones()->latest('id')->first();
         $this->assertEquals(['nombre'], array_keys($ultima->data['campos']));
+        $this->assertEquals('borrador', $ultima->estado->nombre);
     }
 
     #[Test]

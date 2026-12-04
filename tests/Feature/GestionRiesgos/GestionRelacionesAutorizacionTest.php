@@ -213,7 +213,10 @@ class GestionRelacionesAutorizacionTest extends TestCase
             'area_id' => $this->gerProd->id,
         ]);
 
-        Livewire::actingAs($this->gerenteProd)
+        // Sobre lo validado sólo el comité aplica en el acto: el responsable primario propone en borrador (D-072).
+        $comite = User::factory()->comite()->create();
+
+        Livewire::actingAs($comite)
             ->test(GestionControles::class, ['riesgo' => $riesgo])
             ->call('activarEdicion')
             ->call('agregar', $control->id)
@@ -223,6 +226,6 @@ class GestionRelacionesAutorizacionTest extends TestCase
         $actualizacion = $riesgo->actualizaciones()->latest('id')->first();
 
         $this->assertNotNull($actualizacion);
-        $this->assertSame($this->gerenteProd->realname, $actualizacion->data['activated_by'] ?? null);
+        $this->assertSame($comite->realname, $actualizacion->data['activated_by'] ?? null);
     }
 }
