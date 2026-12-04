@@ -29,7 +29,7 @@
                 <select wire:model.live="filtroEstado" class="w-full border-gray-200 rounded-xl px-3 py-2 text-xs focus:border-indigo-500 focus:ring-indigo-500">
                     <option value="">Todos los estados</option>
                     @foreach($estados as $estado)
-                        <option value="{{ $estado->id }}">{{ ucfirst($estado->nombre) }}</option>
+                        <option value="{{ $estado->id }}">{{ $estado->etiqueta }}</option>
                     @endforeach
                 </select>
             </div>

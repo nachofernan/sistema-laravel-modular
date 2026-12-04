@@ -5,7 +5,7 @@
             Borrador interno
             <x-gestionriesgos.interno-badge :activo="true" />
         </span>
-        <span class="block text-xs text-gray-400 mt-0.5">Gestión propia del área: no entra a Pendientes ni se puede validar hasta quitarle la marca. Sus controles, planes y tareas internos cuentan en la proyección.</span>
+        <span class="block text-xs text-gray-400 mt-0.5">Gestión propia del área: no entra a Pendientes ni se puede enviar a comité hasta quitarle la marca. Sus controles, planes y tareas internos cuentan en la proyección.</span>
     </span>
     <input type="hidden" name="interno" value="0" />
     <input type="checkbox" name="interno" value="1"

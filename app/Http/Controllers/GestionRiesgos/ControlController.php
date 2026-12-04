@@ -99,7 +99,7 @@ class ControlController extends Controller
 
         if ($control->estado?->nombre !== 'borrador') {
             return redirect()->route('gestionriesgos.controles.show', $control)
-                ->with('error', 'El control ya fue validado. Los cambios deben realizarse a través del sistema de actualizaciones.');
+                ->with('error', 'El control ya fue enviado a comité. Los cambios deben realizarse a través del sistema de actualizaciones.');
         }
 
         return view('gestionriesgos.control.edit', ['control' => $control]
@@ -113,7 +113,7 @@ class ControlController extends Controller
 
         if ($control->estado?->nombre !== 'borrador') {
             return redirect()->route('gestionriesgos.controles.show', $control)
-                ->with('error', 'El control ya fue validado. Los cambios deben realizarse a través del sistema de actualizaciones.');
+                ->with('error', 'El control ya fue enviado a comité. Los cambios deben realizarse a través del sistema de actualizaciones.');
         }
 
         $data = $request->validate([
@@ -200,12 +200,12 @@ class ControlController extends Controller
 
         $control->actualizaciones()->create([
             'user_id' => Auth::id(),
-            'mensaje' => 'Validado por '.Auth::user()->realname,
+            'mensaje' => 'Enviado a comité por '.Auth::user()->realname,
             'estado_id' => Estado::validado()->id,
             'data' => ['tipo' => 'validacion'],
         ]);
 
-        return back()->with('ok', 'Control validado correctamente.');
+        return back()->with('ok', 'Control enviado a comité.');
     }
 
     /**

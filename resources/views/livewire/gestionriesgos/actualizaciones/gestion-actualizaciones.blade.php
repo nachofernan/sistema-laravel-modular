@@ -138,7 +138,7 @@
                         {{-- Trazabilidad de validación/aprobación/rechazo: quién y cuándo, no solo quién propuso --}}
                         @if($actualizacion->validado_por_id)
                             <p class="text-[11px] text-gray-500">
-                                Validado por {{ $actualizacion->validadoPor?->realname }} — {{ $actualizacion->validado_en?->format('d/m/Y H:i') }}
+                                Enviado a comité por {{ $actualizacion->validadoPor?->realname }} — {{ $actualizacion->validado_en?->format('d/m/Y H:i') }}
                             </p>
                         @endif
                         @if($actualizacion->aprobado_por_id)
@@ -293,9 +293,9 @@
                         @if($estadoModelo !== 'borrador')
                             @can('validar', $actualizacion)
                                 <button wire:click="validarActualizacion({{ $actualizacion->id }})"
-                                        wire:confirm="¿Validar esta actualización?"
+                                        wire:confirm="¿Enviar esta actualización a comité?"
                                         class="px-2.5 py-1 bg-blue-50 text-blue-700 text-[11px] font-bold rounded-lg hover:bg-blue-100 transition-colors">
-                                    Validar
+                                    Enviar a comité
                                 </button>
                             @endcan
                         @endif

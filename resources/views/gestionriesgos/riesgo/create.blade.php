@@ -175,7 +175,7 @@
                         Un riesgo de este tipo no puede compartirse ni aceptarse: sólo se puede mitigar o evitar.
                     </p>
                     <p class="text-xs text-amber-600 mt-1.5 font-medium" x-show="respuesta === 'mitigar'" x-cloak>
-                        Si la respuesta es "Reducir / Mitigar", va a hacer falta asociar un plan de acción antes de poder validar este riesgo.
+                        Si la respuesta es "Reducir / Mitigar", va a hacer falta asociar un plan de acción antes de poder enviar este riesgo a comité.
                     </p>
                 </div>
 

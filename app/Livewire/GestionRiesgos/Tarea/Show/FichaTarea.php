@@ -82,7 +82,7 @@ class FichaTarea extends Component
 
         $this->dispatch('tarea-actualizado');
         $this->cancelarEdicion();
-        session()->flash('ok', isset($actualizacion->data['activated_by']) ? 'Datos actualizados.' : 'Propuesta registrada. Pendiente de validación.');
+        session()->flash('ok', isset($actualizacion->data['activated_by']) ? 'Datos actualizados.' : 'Propuesta registrada. Pendiente de envío a comité.');
     }
 
     protected function validarAntesDeGuardar(): bool

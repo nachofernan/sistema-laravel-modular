@@ -1,6 +1,6 @@
 <div>
     <x-gestionriesgos.bloque-riesgo ancla="riesgos" titulo="Riesgos asociados" :contador="$riesgos->count()" sujeto="objetivo"
-        :subtitulo="$objetivo->es_peis ? 'Sólo riesgos de Corrupción. Cada cambio queda en el riesgo.' : 'Cada alta o baja es un cambio del riesgo: si no está en borrador, la valida su gerencia.'"
+        :subtitulo="$objetivo->es_peis ? 'Sólo riesgos de Corrupción. Cada cambio queda en el riesgo.' : 'Cada alta o baja es un cambio del riesgo: si no está en borrador, la envía a comité su gerencia.'"
         :hayPropuestas="$propuestas->isNotEmpty()">
 
         <x-slot:accion>
@@ -55,7 +55,7 @@
                         {{ $propuesta->actualizable->nombre }}
                     </a>
                     <span class="shrink-0 text-[11px] text-gray-500">
-                        {{ $propuesta->user?->realname }} · {{ $propuesta->estado?->nombre === 'validado' ? 'espera al comité' : 'espera validación' }}
+                        {{ $propuesta->user?->realname }} · {{ $propuesta->estado?->nombre === 'validado' ? 'espera al comité' : 'espera envío a comité' }}
                     </span>
                 </div>
             @endforeach

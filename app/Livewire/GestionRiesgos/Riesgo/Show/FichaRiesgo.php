@@ -138,7 +138,7 @@ class FichaRiesgo extends Component
         $this->dispatch('riesgo-actualizado');
         $this->cancelarEdicion();
         $aplicadas = $registradas->every(fn ($a) => isset($a->data['activated_by']));
-        session()->flash('ok', $aplicadas ? 'Datos actualizados.' : 'Propuesta registrada. Pendiente de validación.');
+        session()->flash('ok', $aplicadas ? 'Datos actualizados.' : 'Propuesta registrada. Pendiente de envío a comité.');
     }
 
     protected function validarAntesDeGuardar(): bool

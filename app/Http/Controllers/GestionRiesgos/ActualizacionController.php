@@ -88,7 +88,7 @@ class ActualizacionController extends Controller
         $this->authorize('validar', $actualizacion);
         $actualizacion->marcarValidada(Auth::user());
 
-        return back()->with('ok', 'Actualización validada y cambios aplicados.');
+        return back()->with('ok', 'Actualización enviada a comité y cambios aplicados.');
     }
 
     /**

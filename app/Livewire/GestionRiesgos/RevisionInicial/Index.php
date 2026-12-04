@@ -104,13 +104,13 @@ class Index extends Component
         $this->authorize('firmar', [RevisionInicial::class, $elemento, $gerencia]);
 
         if (RevisionInicial::cambiosAValidar($elemento, Auth::user())->isNotEmpty()) {
-            throw ValidationException::withMessages(['revision' => 'Tiene cambios sin validar: usá «Validar y firmar».']);
+            throw ValidationException::withMessages(['revision' => 'Tiene cambios sin enviar a comité: usá «Enviar a comité y marcar revisión completa».']);
         }
 
         $hallazgos = (new DetectorInconsistencias)->detectar($elemento);
         RevisionInicial::registrarFirma($elemento, $gerencia, Auth::user(), $hallazgos, $comentario);
 
-        $this->mensaje = "«{$elemento->nombre}» quedó firmado.";
+        $this->mensaje = "«{$elemento->nombre}»: revisión completa.";
         $this->dispatch('revision-registrada');
     }
 
@@ -124,7 +124,7 @@ class Index extends Component
 
         $validados = RevisionInicial::validarYFirmar($elemento, $gerencia, Auth::user(), $comentario);
 
-        $this->mensaje = "«{$elemento->nombre}»: {$validados} cambio(s) validado(s) y firmado.";
+        $this->mensaje = "«{$elemento->nombre}»: {$validados} cambio(s) enviado(s) a comité y revisión completa.";
         $this->dispatch('revision-registrada');
     }
 

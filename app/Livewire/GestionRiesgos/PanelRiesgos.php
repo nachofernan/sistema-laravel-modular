@@ -245,9 +245,9 @@ class PanelRiesgos extends Component
         return [
             'mostrar' => true,
             'accion' => match (true) {
-                $user->esComite() && $user->esResponsablePrimario() => 'validar o aprobar',
+                $user->esComite() && $user->esResponsablePrimario() => 'enviar a comité o aprobar',
                 $user->esComite() => 'aprobar',
-                default => 'validar',
+                default => 'enviar a comité',
             },
             'total' => $total,
         ];

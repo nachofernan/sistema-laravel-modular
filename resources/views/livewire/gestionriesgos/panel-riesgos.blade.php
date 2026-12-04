@@ -29,7 +29,7 @@
 
     {{-- Filtros (valen para todas las pestañas y para el Excel) --}}
     <div class="flex items-center gap-x-5 gap-y-3 flex-wrap">
-        <label class="flex items-center gap-2 cursor-pointer select-none" title="Encendido: sólo riesgos aprobados. Apagado: también los validados. Nunca borradores.">
+        <label class="flex items-center gap-2 cursor-pointer select-none" title="Encendido: sólo riesgos aprobados. Apagado: también los enviados a comité. Nunca borradores.">
             <button type="button" wire:click="$toggle('soloAprobados')"
                     class="relative inline-flex h-5 w-9 items-center rounded-full transition-colors {{ $soloAprobados ? 'bg-indigo-600' : 'bg-gray-300' }}">
                 <span class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition {{ $soloAprobados ? 'translate-x-4' : 'translate-x-0.5' }}"></span>

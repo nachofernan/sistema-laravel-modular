@@ -141,7 +141,7 @@ class RiesgosPlan extends Component
         $this->cerrarModal();
 
         if ($resultado === 'propuesta') {
-            session()->flash('ok', 'Propuesta registrada en el riesgo. Pendiente de validación.');
+            session()->flash('ok', 'Propuesta registrada en el riesgo. Pendiente de envío a comité.');
 
             return;
         }
@@ -200,7 +200,7 @@ class RiesgosPlan extends Component
 
         return $estado === 'aprobado'
             ? 'Un riesgo aprobado con respuesta "Reducir/Mitigar" debe conservar al menos un plan de acción aprobado.'
-            : 'Un riesgo validado con respuesta "Reducir/Mitigar" debe conservar al menos un plan de acción validado (o aprobado).';
+            : 'Un riesgo enviado a comité con respuesta "Reducir/Mitigar" debe conservar al menos un plan de acción enviado a comité (o aprobado).';
     }
 
     private function reiniciarAccion(): void

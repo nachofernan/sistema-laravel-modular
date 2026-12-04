@@ -19,7 +19,7 @@
     // Estado actual de una tarea creada desde el plan, para el chip de su alta (D-031).
     $chipsTarea = [
         'borrador' => ['hoy: en borrador', 'text-gray-600 bg-gray-100'],
-        'validado' => ['hoy: validada', 'text-blue-700 bg-blue-100'],
+        'validado' => ['hoy: enviada a comité', 'text-blue-700 bg-blue-100'],
         'aprobado' => ['hoy: aprobada', 'text-emerald-700 bg-emerald-100'],
         'borrado' => ['hoy: rechazada', 'text-red-700 bg-red-100'],
     ];
@@ -46,7 +46,7 @@
             $tipo === 'estado_tarea' => match ($data['evento'] ?? null) {
                 'rechazada' => ['rechazada', 'bg-red-400', 'Tarea rechazada', 'text-red-700 bg-red-100'],
                 'aprobada' => ['aplicada', 'bg-emerald-500', 'Tarea aprobada', 'text-emerald-700 bg-emerald-100'],
-                default => ['estado', 'bg-blue-500', 'Tarea validada', 'text-blue-700 bg-blue-100'],
+                default => ['estado', 'bg-blue-500', 'Tarea enviada a comité', 'text-blue-700 bg-blue-100'],
             },
             $estado === 'borrado' => ['rechazada', 'bg-red-400', $a->rechazado_por_id ? 'Rechazada' : 'Retirada', 'text-red-700 bg-red-100'],
             $tipo === 'creacion' => ['alta', 'bg-gray-500', 'Alta', 'text-gray-700 bg-gray-100'],

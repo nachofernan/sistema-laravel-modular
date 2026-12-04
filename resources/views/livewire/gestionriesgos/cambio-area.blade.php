@@ -59,7 +59,7 @@
                 <div class="px-6 py-4 space-y-4">
                     <p class="text-xs text-gray-500">
                         @if($esPropuesta)
-                            Queda como propuesta: la valida el responsable primario del área actual y la aprueba el comité. Recién ahí el elemento pasa al área nueva.
+                            Queda como propuesta: la envía a comité el responsable primario del área actual y la aprueba el comité. Recién ahí el elemento pasa al área nueva.
                         @else
                             El cambio se aplica en el acto y queda registrado en la actividad.
                         @endif

@@ -4,6 +4,7 @@ namespace App\Services\GestionRiesgos;
 
 use App\Models\GestionRiesgos\Actualizacion;
 use App\Models\GestionRiesgos\Control;
+use App\Models\GestionRiesgos\Estado;
 use App\Models\GestionRiesgos\Objetivo;
 use App\Models\GestionRiesgos\PlanAccion;
 use App\Models\GestionRiesgos\RevisionInicial;
@@ -245,7 +246,7 @@ class PendientesService
             'area_id' => $item->area_id,
             'area' => $item->area?->nombre ?? 'Sin área',
             'propietario' => $item->user?->realname,
-            'estado_nombre' => $item->estado?->nombre ?? 'borrador',
+            'estado_nombre' => Estado::etiquetaDe($item->estado?->nombre),
             'estado_color' => $item->estado?->color ?? 'gray',
             'datos' => $this->datosEntidad($tipo, $item),
             'url' => route($cfg['prefijo'].'.show', $item),
@@ -327,7 +328,7 @@ class PendientesService
             'propietario' => $actualizacion->user?->realname,
             'fecha' => $actualizacion->created_at?->diffForHumans(),
             'fecha_completa' => $actualizacion->created_at?->format('d/m/Y H:i'),
-            'situacion' => $actualizacion->estado?->nombre === 'validado' ? 'Espera al comité' : 'Espera validación',
+            'situacion' => $actualizacion->estado?->nombre === 'validado' ? 'Espera al comité' : 'Espera envío a comité',
             'mensaje' => $actualizacion->mensaje,
             'diff' => $actualizacion->diffLegible(),
             'url' => $tipo ? route(self::TIPOS[$tipo]['prefijo'].'.show', $entidad) : null,

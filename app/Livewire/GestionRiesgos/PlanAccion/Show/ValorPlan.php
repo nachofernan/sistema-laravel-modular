@@ -90,7 +90,7 @@ class ValorPlan extends Component
         session()->flash('ok', match (true) {
             $actualizacion === null => 'No hubo cambios en las respuestas.',
             ($actualizacion->data['tipo'] ?? null) === 'edicion', isset($actualizacion->data['activated_by']) => 'Valor del plan actualizado.',
-            default => 'Propuesta registrada. Pendiente de validación.',
+            default => 'Propuesta registrada. Pendiente de envío a comité.',
         });
     }
 

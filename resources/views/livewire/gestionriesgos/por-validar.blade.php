@@ -10,7 +10,7 @@
                     <span class="absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-60 animate-ping"></span>
                     <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-blue-500"></span>
                 </span>
-                <h2 class="text-[13px] font-extrabold text-gray-900 tracking-tight">Por validar</h2>
+                <h2 class="text-[13px] font-extrabold text-gray-900 tracking-tight">Para enviar a comité</h2>
             </header>
 
             @if($aviso)
@@ -20,7 +20,7 @@
             @if($modo === 'entidad')
                 <div class="px-4 pb-4 space-y-3">
                     <p class="text-sm text-gray-700">
-                        Validá {{ $sustantivo }} para enviar{{ $femenino ? 'la' : 'lo' }} al comité{{ $acompanan->isNotEmpty() ? ' con estos elementos:' : '.' }}
+                        Enviá {{ $sustantivo }} al comité{{ $acompanan->isNotEmpty() ? ' con estos elementos:' : '.' }}
                     </p>
 
                     @if($acompanan->isNotEmpty())
@@ -42,7 +42,7 @@
                         <button type="button"
                                 onclick="Livewire.dispatch('abrir-validacion-cascada', { tipo: '{{ $modelType }}', id: {{ $modelId }}, accion: 'validar' })"
                                 class="px-3 py-1.5 text-xs font-bold rounded-lg text-white bg-blue-600 hover:bg-blue-700">
-                            Validar
+                            Enviar a comité
                         </button>
                     </div>
                 </div>
@@ -50,9 +50,9 @@
                 <div class="px-4 pb-4 space-y-3">
                     <p class="text-sm text-gray-700">
                         @if($aprobada)
-                            Validá {{ $sustantivo }} {{ $femenino ? 'actualizada' : 'actualizado' }} para enviar{{ $femenino ? 'la' : 'lo' }} al comité con estos cambios:
+                            Enviá {{ $sustantivo }} {{ $femenino ? 'actualizada' : 'actualizado' }} al comité con estos cambios:
                         @else
-                            Validá estos cambios para que el comité los vea en {{ $sustantivo }}:
+                            Enviá a comité estos cambios sobre {{ $sustantivo }}:
                         @endif
                     </p>
 
@@ -70,7 +70,7 @@
                                 </div>
                                 <button type="button" wire:click="validarPropuesta({{ $propuesta->id }})"
                                         wire:loading.attr="disabled" class="{{ $btnChico }}">
-                                    Validar
+                                    Enviar a comité
                                 </button>
                             </li>
                         @endforeach
@@ -89,7 +89,7 @@
                                 @unless($elemento['motivo'])
                                     <button type="button" wire:click="validarElemento('{{ $elemento['tipo'] }}', {{ $elemento['modelo']->id }})"
                                             wire:loading.attr="disabled" class="{{ $btnChico }}">
-                                        Validar
+                                        Enviar a comité
                                     </button>
                                 @endunless
                             </li>
@@ -98,9 +98,9 @@
 
                     <div class="flex justify-end">
                         <button type="button" wire:click="validarTodo" wire:loading.attr="disabled"
-                                wire:confirm="¿Validar todos estos cambios y enviarlos al comité?"
+                                wire:confirm="¿Enviar todos estos cambios al comité?"
                                 class="px-3 py-1.5 text-xs font-bold rounded-lg text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60">
-                            Validar todo
+                            Enviar todo a comité
                         </button>
                     </div>
                 </div>

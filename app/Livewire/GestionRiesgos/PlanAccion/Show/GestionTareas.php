@@ -255,7 +255,7 @@ class GestionTareas extends Component
         if ($soloPropone) {
             $this->cargar();
             $this->dispatch('plan-actualizado');
-            session()->flash('ok', 'Tarea creada en borrador. Su incorporación al plan queda propuesta, pendiente de validación.');
+            session()->flash('ok', 'Tarea creada en borrador. Su incorporación al plan queda propuesta, pendiente de envío a comité.');
 
             return;
         }
@@ -268,7 +268,7 @@ class GestionTareas extends Component
         $this->dispatch('plan-actualizado');
         session()->flash('ok', $estado->nombre === 'validado'
             ? 'Tarea creada y agregada al plan.'
-            : 'Tarea creada en borrador y agregada al plan. La valida el responsable primario de su área.');
+            : 'Tarea creada en borrador y agregada al plan. La envía a comité el responsable primario de su área.');
     }
 
     public function agregar(int $tareaId): void
@@ -375,7 +375,7 @@ class GestionTareas extends Component
             session()->flash('ok', 'Tareas actualizadas.');
         } else {
             $this->proponerPorElemento($plan, 'tareas', $diffRel, $estadoId, 'tarea');
-            session()->flash('ok', 'Propuesta registrada. Pendiente de validación.');
+            session()->flash('ok', 'Propuesta registrada. Pendiente de envío a comité.');
         }
 
         $this->dispatch('plan-actualizado');

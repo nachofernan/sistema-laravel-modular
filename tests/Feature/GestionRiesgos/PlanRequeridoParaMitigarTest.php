@@ -78,7 +78,7 @@ class PlanRequeridoParaMitigarTest extends TestCase
         $motivos = $riesgo->motivosBloqueoValidacion();
 
         $this->assertNotEmpty($motivos);
-        $this->assertStringContainsString('debe estar validado', $motivos[0]);
+        $this->assertStringContainsString('debe estar enviado a comité', $motivos[0]);
     }
 
     #[Test]
@@ -291,7 +291,7 @@ class PlanRequeridoParaMitigarTest extends TestCase
             ->test(GestionPlanes::class, ['riesgo' => $riesgo])
             ->call('activarEdicion')
             ->call('quitar', $plan->id)
-            ->assertSet('error', fn ($error) => str_contains($error, 'validado'))
+            ->assertSet('error', fn ($error) => str_contains($error, 'enviado a comité'))
             ->assertSet('seleccionados', fn ($sel) => collect($sel)->pluck('id')->contains($plan->id));
     }
 

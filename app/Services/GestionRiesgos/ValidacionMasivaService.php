@@ -94,7 +94,7 @@ class ValidacionMasivaService
                 DB::connection('gestionriesgos')->rollBack();
 
                 return [
-                    'error' => 'No se pudo completar la validación porque un prerequisito no pudo procesarse.',
+                    'error' => 'No se pudo completar el envío a comité porque un prerequisito no pudo procesarse.',
                     'fallidos' => $fallidos,
                     'exitosos' => $exitosos,
                 ];
@@ -160,7 +160,7 @@ class ValidacionMasivaService
     public function motivoParaNoValidar(Model $modelo, User $usuario): ?string
     {
         if (! Gate::forUser($usuario)->allows('validar', $modelo)) {
-            return 'Lo valida el responsable primario de su área.';
+            return 'Lo envía a comité el responsable primario de su área.';
         }
 
         return implode(' ', $this->motivosBloqueo($modelo)) ?: null;
@@ -203,7 +203,7 @@ class ValidacionMasivaService
         );
 
         $impedimentos = [];
-        $verbo = $accion === 'validar' ? 'validar' : 'aprobar';
+        $verbo = $accion === 'validar' ? 'enviar a comité' : 'aprobar';
 
         if (! $tieneObjetivoValido) {
             foreach ($objetivos as $obj) {
@@ -222,7 +222,7 @@ class ValidacionMasivaService
             }
 
             $impedimentos[] = match (true) {
-                $objetivos->isEmpty() => "El riesgo no tiene objetivos asociados: hay que asociarle uno para poder {$verbo}lo.",
+                $objetivos->isEmpty() => "El riesgo no tiene objetivos asociados: hay que asociarle uno para poder {$verbo}.",
                 ! $this->haySeleccionable($bloqueantes, 'objetivo') => "Ningún objetivo asociado se puede {$verbo} desde acá (ver el motivo de cada uno).",
                 default => null,
             };
@@ -255,7 +255,7 @@ class ValidacionMasivaService
                 }
 
                 $impedimentos[] = match (true) {
-                    $planes->isEmpty() => "Un riesgo con respuesta \"Reducir/Mitigar\" necesita un plan de acción asociado para poder {$verbo}lo.",
+                    $planes->isEmpty() => "Un riesgo con respuesta \"Reducir/Mitigar\" necesita un plan de acción asociado para poder {$verbo}.",
                     ! $this->haySeleccionable($bloqueantes, 'plan') => "Ningún plan de acción asociado se puede {$verbo} desde acá (ver el motivo de cada uno).",
                     default => null,
                 };
@@ -333,7 +333,7 @@ class ValidacionMasivaService
                 ->update(['estado_id' => Estado::validado()->id]);
             $entidad->actualizaciones()->create([
                 'user_id' => $usuario->id,
-                'mensaje' => 'Validado por '.$usuario->realname,
+                'mensaje' => 'Enviado a comité por '.$usuario->realname,
                 'estado_id' => Estado::validado()->id,
                 'data' => ['tipo' => 'validacion'],
             ]);

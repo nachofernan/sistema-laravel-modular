@@ -70,7 +70,7 @@
                 <select wire:model.live="filtroEstado" class="{{ $campo }} capitalize">
                     <option value="">Todos</option>
                     @foreach($estados as $estado)
-                        <option value="{{ $estado->id }}">{{ $estado->nombre }}</option>
+                        <option value="{{ $estado->id }}">{{ $estado->etiqueta }}</option>
                     @endforeach
                 </select>
             </div>

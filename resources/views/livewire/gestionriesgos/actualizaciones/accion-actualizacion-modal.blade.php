@@ -13,7 +13,7 @@
                 <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
                     <div>
                         <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-0.5">
-                            Confirmar {{ match($accion) { 'validar' => 'validación', 'aprobar' => 'aprobación', default => 'rechazo' } }}{{ $esBaja ? ' de la baja' : '' }}
+                            Confirmar {{ match($accion) { 'validar' => 'envío a comité', 'aprobar' => 'aprobación', default => 'rechazo' } }}{{ $esBaja ? ' de la baja' : '' }}
                         </p>
                         <h3 class="text-base font-extrabold text-gray-900 leading-tight">
                             {{ $entidadNombre }}
@@ -58,7 +58,7 @@
                 @else
                     <div class="px-6 py-5">
                         <p class="text-sm text-gray-600">
-                            ¿Confirmar <strong>{{ $accion }}</strong> de esta actualización?
+                            ¿Confirmar <strong>{{ match($accion) { 'validar' => 'el envío a comité', 'aprobar' => 'la aprobación', default => 'el rechazo' } }}</strong> de esta actualización?
                         </p>
                     </div>
                 @endif
@@ -101,7 +101,7 @@
                             class="px-5 py-2 text-white text-sm font-bold rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed
                                 {{ match (true) { $accion === 'rechazar' && $esBaja => 'bg-gray-700 hover:bg-gray-800', $accion === 'rechazar', $esBaja => 'bg-red-600 hover:bg-red-700', default => 'bg-blue-600 hover:bg-blue-700' } }}">
                         <span wire:loading.remove wire:target="confirmar">
-                            Confirmar {{ match($accion) { 'validar' => 'validación', 'aprobar' => 'aprobación', default => 'rechazo' } }}{{ $esBaja ? ' de la baja' : '' }}
+                            Confirmar {{ match($accion) { 'validar' => 'envío a comité', 'aprobar' => 'aprobación', default => 'rechazo' } }}{{ $esBaja ? ' de la baja' : '' }}
                         </span>
                         <span wire:loading wire:target="confirmar">
                             Procesando...

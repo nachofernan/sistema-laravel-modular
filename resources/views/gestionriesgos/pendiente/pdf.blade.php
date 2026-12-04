@@ -39,7 +39,7 @@
     @foreach($colas as $accion => $porNaturaleza)
         @php $totalCola = collect($porNaturaleza)->flatten()->count(); @endphp
         @if($totalCola > 0)
-            <div class="section-title {{ $accion }}">Para {{ $accion }} ({{ $totalCola }})</div>
+            <div class="section-title {{ $accion }}">{{ $accion === 'validar' ? 'Para enviar a comité' : 'Para aprobar' }} ({{ $totalCola }})</div>
 
             @foreach($porNaturaleza as $naturaleza => $claves)
                 @if(count($claves))

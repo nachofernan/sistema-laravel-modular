@@ -184,7 +184,7 @@ class GestionPlanes extends Component
             if (! $restantes->contains(fn ($p) => in_array($p['estado'], $estadosQueRespaldan, true))) {
                 $this->error = $this->estadoModelo === 'aprobado'
                     ? 'Un riesgo aprobado con respuesta "Reducir/Mitigar" debe conservar al menos un plan de acción aprobado.'
-                    : 'Un riesgo validado con respuesta "Reducir/Mitigar" debe conservar al menos un plan de acción validado (o aprobado).';
+                    : 'Un riesgo enviado a comité con respuesta "Reducir/Mitigar" debe conservar al menos un plan de acción enviado a comité (o aprobado).';
 
                 return;
             }
@@ -234,7 +234,7 @@ class GestionPlanes extends Component
         $this->cancelarEdicion();
         session()->flash('ok', $resultado === 'directo'
             ? 'Planes de acción actualizados.'
-            : 'Propuesta registrada. Pendiente de validación.');
+            : 'Propuesta registrada. Pendiente de envío a comité.');
     }
 
     /**

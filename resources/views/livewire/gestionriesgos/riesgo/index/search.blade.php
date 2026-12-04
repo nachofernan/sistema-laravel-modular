@@ -31,7 +31,7 @@
                     <label class="flex items-center gap-1.5 cursor-pointer">
                         <input type="checkbox" wire:model.live="filtroEstados" value="{{ $estado->id }}"
                                class="w-3.5 h-3.5 border-gray-300 rounded text-indigo-600 focus:ring-indigo-500">
-                        <span class="text-xs text-gray-600 capitalize">{{ $estado->nombre }}</span>
+                        <span class="text-xs text-gray-600">{{ $estado->etiqueta }}</span>
                     </label>
                 @endforeach
             </div>

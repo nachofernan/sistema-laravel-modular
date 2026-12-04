@@ -166,7 +166,7 @@ class RevisionInicialPantallaTest extends TestCase
 
         $this->pantalla($this->gerente)
             ->set('tipo', 'riesgo')
-            ->assertSee('Validar y firmar')
+            ->assertSee('Enviar a comité y marcar revisión completa')
             ->call('validarYFirmar', 'riesgo', $riesgo->id, $this->sistemas->id)
             ->assertHasNoErrors();
 

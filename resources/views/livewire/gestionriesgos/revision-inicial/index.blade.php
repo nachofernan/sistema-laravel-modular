@@ -19,9 +19,9 @@
         <x-slot:subtitle>
         <p class="text-sm text-gray-500 max-w-3xl">
             Lo que vino del Excel y del Redmine, elemento por elemento. Los <span class="font-semibold text-red-700">errores</span>
-            hay que arreglarlos en la pantalla del elemento antes de firmar (alcanza con que el arreglo esté
-            <span class="font-semibold text-sky-700">validado</span>, aunque espere al comité); las <span class="font-semibold text-amber-700">advertencias</span>
-            se pueden firmar con un comentario. Revisa el responsable o el coordinador; firma el responsable primario.
+            hay que arreglarlos en la pantalla del elemento antes de dar la revisión por completa (alcanza con que el arreglo esté
+            <span class="font-semibold text-sky-700">enviado a comité</span>, aunque todavía no esté aprobado); con <span class="font-semibold text-amber-700">advertencias</span>
+            se puede completar dejando un comentario. Revisa el responsable o el coordinador; la marca como completa el responsable primario.
         </p>
         </x-slot:subtitle>
     </x-page-header>
@@ -41,10 +41,10 @@
                     <tr>
                         <th class="px-6 py-3 text-left">Gerencia</th>
                         <th class="px-6 py-3 text-left w-1/3">Avance</th>
-                        <th class="px-4 py-3 text-right">Firmados</th>
+                        <th class="px-4 py-3 text-right">Completos</th>
                         <th class="px-4 py-3 text-right">Revisados</th>
                         <th class="px-4 py-3 text-right">Pendientes</th>
-                        <th class="px-4 py-3 text-right" title="Firmados con una baja o un arreglo que todavía espera al comité">Esperan comité</th>
+                        <th class="px-4 py-3 text-right" title="Completos con una baja o un arreglo que todavía espera al comité">Esperan comité</th>
                         <th class="px-4 py-3 text-right">Con errores</th>
                     </tr>
                 </thead>
@@ -79,7 +79,7 @@
     @if ($esComite && $esperanComite > 0)
         <a href="{{ route('gestionriesgos.pendientes.index', ['cola' => 'aprobar', 'origen' => 'revision']) }}"
            class="flex items-center justify-between gap-4 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900 hover:bg-violet-100 transition-colors">
-            <span><span class="font-bold">{{ $esperanComite }}</span> {{ $esperanComite === 1 ? 'firma de la revisión se apoya' : 'firmas de la revisión se apoyan' }} en propuestas que esperan la aprobación del comité.</span>
+            <span><span class="font-bold">{{ $esperanComite }}</span> {{ $esperanComite === 1 ? 'revisión completa se apoya' : 'revisiones completas se apoyan' }} en propuestas que esperan la aprobación del comité.</span>
             <span class="font-bold shrink-0">Ver en Pendientes →</span>
         </a>
     @endif
@@ -108,7 +108,7 @@
                 <select wire:model.live="filtroRevision"
                         class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <option value="pendiente">Pendientes</option>
-                    <option value="firmado">Firmados</option>
+                    <option value="firmado">Completos</option>
                 </select>
             </div>
             <div>
@@ -161,7 +161,7 @@
                                 @if($tipo === 'objetivo' && $elemento->es_peis)
                                     <span class="ml-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 align-middle">PEIS</span>
                                 @endif
-                                <div class="text-xs text-gray-400 mt-0.5">{{ $elemento->estado?->nombre }}</div>
+                                <div class="text-xs text-gray-400 mt-0.5">{{ $elemento->estado?->etiqueta }}</div>
                             </td>
                             <td class="px-4 py-3 text-gray-600">
                                 <div>{{ $elemento->area?->nombre ?? '—' }}</div>
@@ -184,7 +184,7 @@
                                 </div>
                                 @if ($fila['cambios']->isNotEmpty())
                                     <div class="mt-1.5 text-xs text-violet-700 font-medium">
-                                        ✎ {{ $fila['cambios']->count() }} cambio(s) propuesto(s) sin validar
+                                        ✎ {{ $fila['cambios']->count() }} cambio(s) propuesto(s) sin enviar a comité
                                     </div>
                                 @endif
                             </td>
@@ -193,7 +193,7 @@
                                     @forelse ($fila['gerencias'] as ['gerencia' => $g, 'revision' => $r])
                                         <div class="flex flex-wrap items-center gap-2">
                                             @if ($r?->firmado_en)
-                                                <span class="text-xs text-green-700 font-semibold">✓ Firmado</span>
+                                                <span class="text-xs text-green-700 font-semibold">✓ Revisión completa</span>
                                                 <span class="text-xs text-gray-400">{{ $r->firmadoPor?->realname }} · {{ $r->firmado_en->format('d/m/Y') }}</span>
                                                 @if ($fila['salida'] === 'baja')
                                                     <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700">Baja propuesta · espera al comité</span>
@@ -226,7 +226,7 @@
                                                         @endphp
                                                         @if ($validables->isNotEmpty())
                                                             @if ($previos->contains('severidad', 'error'))
-                                                                <span class="text-xs text-red-600">Firma bloqueada por errores, aun validando los cambios</span>
+                                                                <span class="text-xs text-red-600">No se puede completar por errores, aun enviando los cambios a comité</span>
                                                             @else
                                                                 <button type="button"
                                                                         x-on:click="abrir(@js([
@@ -237,16 +237,16 @@
                                                                             'cambios' => $validables->map(fn ($a) => ['autor' => $a->user?->realname, 'mensaje' => $a->mensaje, 'lineas' => $fila['lineasCambios'][$a->id]])->values(),
                                                                         ]))"
                                                                         class="px-2 py-1 text-xs font-semibold text-white bg-violet-600 hover:bg-violet-700 rounded-md">
-                                                                    ✓ Validar y firmar
+                                                                    ✓ Enviar a comité y marcar revisión completa
                                                                 </button>
                                                             @endif
                                                         @elseif ($conErrores)
-                                                            <span class="text-xs text-red-600" title="Hay que arreglar los errores antes de firmar">Firma bloqueada por errores</span>
+                                                            <span class="text-xs text-red-600" title="Hay que arreglar los errores antes de completar la revisión">No se puede completar: tiene errores</span>
                                                         @else
                                                             <button type="button"
                                                                     x-on:click="abrir(@js(['accion' => 'firmar', 'tipo' => $tipo, 'id' => $elemento->id, 'gerenciaId' => $g->id, 'nombre' => $elemento->nombre, 'peis' => $tipo === 'objetivo' && $elemento->es_peis, 'gerencia' => $g->nombre, 'advertencias' => $advertencias,'enCurso' => $enCurso]))"
                                                                     class="px-2 py-1 text-xs font-semibold text-white bg-green-600 hover:bg-green-700 rounded-md">
-                                                                ✓ Firmar
+                                                                ✓ Marcar revisión completa
                                                             </button>
                                                         @endif
                                                     @endcan
@@ -254,7 +254,7 @@
                                             @endif
                                         </div>
                                     @empty
-                                        <span class="text-xs text-red-600">Sin gerencia que lo firme</span>
+                                        <span class="text-xs text-red-600">Sin gerencia que complete la revisión</span>
                                     @endforelse
                                 </div>
                             </td>
@@ -277,7 +277,7 @@
          x-on:keydown.escape.window="abierto = false">
         <div class="bg-white rounded-xl shadow-xl w-full max-w-lg p-6 space-y-4" x-on:click.outside="abierto = false">
             <div>
-                <h2 class="text-lg font-bold text-gray-900" x-text="{ firmar: 'Firmar', validarYFirmar: 'Validar los cambios y firmar', revisar: 'Marcar revisado' }[accion]"></h2>
+                <h2 class="text-lg font-bold text-gray-900" x-text="{ firmar: 'Marcar revisión completa', validarYFirmar: 'Enviar los cambios a comité y marcar revisión completa', revisar: 'Marcar revisado' }[accion]"></h2>
                 <p class="text-sm text-gray-500">
                     <span class="font-semibold text-gray-700" x-text="nombre"></span>
                     <span x-show="peis" x-cloak class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 align-middle">PEIS</span>
@@ -287,7 +287,7 @@
 
             <template x-if="accion === 'validarYFirmar'">
                 <div class="rounded-lg bg-violet-50 border border-violet-200 p-3 text-sm text-violet-900 space-y-2">
-                    <p class="font-semibold">Se validan estos cambios propuestos y después se firma:</p>
+                    <p class="font-semibold">Se envían a comité estos cambios propuestos y después se marca la revisión completa:</p>
                     <template x-for="c in cambios">
                         <div>
                             <p><span class="font-semibold" x-text="c.autor"></span>: <span x-text="c.mensaje"></span></p>
@@ -302,7 +302,7 @@
 
             <template x-if="accion !== 'revisar' && enCurso.length">
                 <div class="rounded-lg bg-sky-50 border border-sky-200 p-3 text-sm text-sky-900">
-                    <p class="font-semibold mb-1">Firmás con arreglos validados que todavía esperan al comité:</p>
+                    <p class="font-semibold mb-1">La completás con arreglos enviados que todavía esperan al comité:</p>
                     <ul class="list-disc pl-5 space-y-0.5">
                         <template x-for="a in enCurso"><li x-text="a"></li></template>
                     </ul>
@@ -311,7 +311,7 @@
 
             <template x-if="accion !== 'revisar' && advertencias.length">
                 <div class="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">
-                    <p class="font-semibold mb-1">Firmás aceptando estas advertencias:</p>
+                    <p class="font-semibold mb-1">La completás aceptando estas advertencias:</p>
                     <ul class="list-disc pl-5 space-y-0.5">
                         <template x-for="a in advertencias"><li x-text="a"></li></template>
                     </ul>
@@ -337,7 +337,7 @@
                 <button type="button" x-on:click="confirmar()"
                         :class="{ firmar: 'bg-green-600 hover:bg-green-700', validarYFirmar: 'bg-violet-600 hover:bg-violet-700', revisar: 'bg-indigo-600 hover:bg-indigo-700' }[accion]"
                         class="px-3 py-1.5 text-sm font-bold text-white rounded-lg"
-                        x-text="{ firmar: 'Firmar', validarYFirmar: 'Validar y firmar', revisar: 'Marcar revisado' }[accion]"></button>
+                        x-text="{ firmar: 'Marcar revisión completa', validarYFirmar: 'Enviar a comité y marcar revisión completa', revisar: 'Marcar revisado' }[accion]"></button>
             </div>
         </div>
     </div>

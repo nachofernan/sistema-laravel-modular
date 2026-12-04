@@ -81,7 +81,7 @@ class PorValidarTest extends TestCase
     #[Test]
     public function sin_nada_que_validar_la_card_no_aparece(): void
     {
-        $this->card($this->gerente)->assertViewHas('modo', null)->assertDontSee('Por validar');
+        $this->card($this->gerente)->assertViewHas('modo', null)->assertDontSee('Para enviar a comité');
     }
 
     #[Test]
@@ -95,7 +95,7 @@ class PorValidarTest extends TestCase
             ->assertViewHas('modo', 'propuestas')
             ->assertViewHas('propuestas', fn ($p) => $p->count() === 3)
             ->assertViewHas('elementos', fn ($e) => $e->pluck('modelo.id')->sort()->values()->all() === collect([$a->id, $b->id])->sort()->values()->all())
-            ->assertSee('Validá el riesgo actualizado para enviarlo al comité con estos cambios')
+            ->assertSee('Enviá el riesgo actualizado al comité con estos cambios')
             ->assertSee('Control A');
     }
 
@@ -180,7 +180,7 @@ class PorValidarTest extends TestCase
 
         $this->card($this->gerente, 'riesgo', $riesgo->id)
             ->assertViewHas('modo', 'entidad')
-            ->assertSee('Validá el riesgo para enviarlo al comité con estos elementos')
+            ->assertSee('Enviá el riesgo al comité con estos elementos')
             ->assertSee('Control en borrador')
             ->assertSeeHtml('abrir-validacion-cascada');
 
@@ -194,7 +194,7 @@ class PorValidarTest extends TestCase
         $propuesta = Actualizacion::registrarCambioCampos($plan, $this->gerente, 'Renombro', ['nombre' => 'Plan renombrado']);
 
         $this->card($this->gerente, 'plan', $plan->id)
-            ->assertSee('Validá el plan actualizado para enviarlo al comité')
+            ->assertSee('Enviá el plan actualizado al comité')
             ->call('validarPropuesta', $propuesta->id)
             ->assertDispatched('plan-actualizado');
 

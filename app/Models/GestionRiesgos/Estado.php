@@ -38,6 +38,27 @@ class Estado extends Model
     ];
 
     /**
+     * Cómo se lee cada estado en pantalla cuando difiere de su nombre en la base. "validado"
+     * se muestra "Enviado a comité" (D-074): el nombre interno no cambia.
+     */
+    public const ETIQUETAS = [
+        'validado' => 'Enviado a comité',
+    ];
+
+    /** Etiqueta visible de un estado por su nombre (null cae en borrador, como en los badges). */
+    public static function etiquetaDe(?string $nombre): string
+    {
+        $nombre ??= 'borrador';
+
+        return self::ETIQUETAS[$nombre] ?? ucfirst($nombre);
+    }
+
+    public function getEtiquetaAttribute(): string
+    {
+        return self::etiquetaDe($this->nombre);
+    }
+
+    /**
      * Fragmento SQL para ORDER BY sobre una columna de nombre de estado (por
      * defecto 'estados.nombre' tras un join). Usarlo como primer criterio de
      * cualquier orderByRaw/orderBy para que el estado mande sobre el resto.

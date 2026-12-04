@@ -114,7 +114,7 @@ class RevisionInicialFichaTest extends TestCase
         ]);
 
         $this->card($this->gerente, 'riesgo', $riesgo->id)
-            ->assertSee('Revisión inicial firmada por')
+            ->assertSee('Revisión inicial completada por')
             ->assertSee($this->gerente->realname)
             ->assertDontSee('No tiene evaluación vigente')
             ->assertDontSee('data-revision-recalcular', false);
@@ -154,10 +154,10 @@ class RevisionInicialFichaTest extends TestCase
     public function desde_la_ficha_el_gerente_firma(): void
     {
         $this->card($this->gerente, 'control', $this->control->id)
-            ->assertSee('Firmar')
+            ->assertSee('Marcar revisión completa')
             ->call('firmar')
             ->assertHasNoErrors()
-            ->assertSee('Revisión inicial firmada por');
+            ->assertSee('Revisión inicial completada por');
 
         $this->assertEquals($this->gerente->id, RevisionInicial::where('revisable_id', $this->control->id)->value('firmado_por_id'));
     }
@@ -176,7 +176,7 @@ class RevisionInicialFichaTest extends TestCase
         ]);
 
         $this->card($this->gerente, 'riesgo', $riesgo->id)
-            ->assertSee('Validar y firmar (1 cambio)')
+            ->assertSee('Enviar a comité y marcar revisión completa (1 cambio)')
             ->call('firmar')
             ->assertHasNoErrors()
             ->assertDispatched('riesgo-actualizado');
@@ -192,7 +192,7 @@ class RevisionInicialFichaTest extends TestCase
 
         $this->card($this->gerente, 'riesgo', $riesgo->id)
             // Riesgo aprobado: la otra salida es proponer el borrado (D-058).
-            ->assertSee('Arreglá los errores o proponé eliminarlo para poder firmar.')
+            ->assertSee('Arreglá los errores o proponé eliminarlo para poder completar la revisión.')
             ->assertSee('Proponer eliminación')
             ->call('firmar')
             ->assertHasErrors('revision');

@@ -5,7 +5,7 @@
             <svg class="h-4 w-4 text-green-600" viewBox="0 0 20 20" fill="currentColor">
                 <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
             </svg>
-            Revisión inicial firmada por <strong class="font-semibold text-gray-700">{{ $firma->firmadoPor?->realname ?? '—' }}</strong>
+            Revisión inicial completada por <strong class="font-semibold text-gray-700">{{ $firma->firmadoPor?->realname ?? '—' }}</strong>
             el {{ $firma->firmado_en->format('d/m/Y') }}
         </p>
     @else
@@ -23,11 +23,11 @@
                     <strong class="font-extrabold">Para la revisión inicial</strong>
                     ·
                     @if($errores > 0)
-                        {{ $errores === 1 ? '1 error bloquea la firma' : "{$errores} errores bloquean la firma" }}
+                        {{ $errores === 1 ? '1 error impide completarla' : "{$errores} errores impiden completarla" }}
                     @elseif($advertencias > 0)
-                        Sólo advertencias: se firma con comentario
+                        Sólo advertencias: se completa con comentario
                     @else
-                        Lista para firmar
+                        Lista para marcar como completa
                     @endif
                 </h2>
                 <div class="flex items-center gap-3 text-[11px] text-gray-500">
@@ -73,19 +73,19 @@
                 <p class="mt-2 text-xs font-semibold text-red-700">{{ $message }}</p>
             @enderror
 
-            {{-- Revisar y firmar desde la ficha (D-049): mismas reglas que la pantalla de revisión. --}}
+            {{-- Revisar y completar desde la ficha (D-049): mismas reglas que la pantalla de revisión. --}}
             @if($puedeRevisar || $puedeFirmar || $puedeProponerEliminacion)
                 @php
                     $etiquetaFirma = $cambiosAValidar > 0
-                        ? "Validar y firmar ({$cambiosAValidar} ".($cambiosAValidar === 1 ? 'cambio' : 'cambios').')'
-                        : 'Firmar';
+                        ? "Enviar a comité y marcar revisión completa ({$cambiosAValidar} ".($cambiosAValidar === 1 ? 'cambio' : 'cambios').')'
+                        : 'Marcar revisión completa';
                 @endphp
                 <div class="mt-3 pt-3 border-t border-black/5">
                     @if($accion)
                         <label class="block text-[11px] font-semibold text-gray-600">
                             Comentario
                             @if($accion === 'firmar' && $advertencias > 0)
-                                <span class="text-amber-700">(obligatorio: firmás con advertencias)</span>
+                                <span class="text-amber-700">(obligatorio: la completás con advertencias)</span>
                             @else
                                 <span class="font-normal text-gray-400">(opcional)</span>
                             @endif
@@ -96,7 +96,7 @@
                             <p class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
                         @enderror
                         @if($accion === 'firmar' && $cambiosAValidar > 0)
-                            <p class="mt-1 text-[11px] text-gray-500">Se validan los cambios en borrador y se firma todo junto. Si la firma no procede, no se valida nada.</p>
+                            <p class="mt-1 text-[11px] text-gray-500">Se envían a comité los cambios en borrador y se marca la revisión completa, todo junto. Si la revisión no se puede completar, no se envía nada.</p>
                         @endif
                         <div class="mt-2 flex items-center justify-end gap-2">
                             <button type="button" wire:click="cancelar"
@@ -113,14 +113,14 @@
                                 <button type="button" wire:click="abrir('revisar')"
                                         class="text-xs font-bold text-indigo-700 bg-white border border-indigo-200 hover:bg-indigo-50 rounded-lg px-3 py-1.5">Marcar revisado</button>
                             @endif
-                            {{-- La otra salida de la firma (D-058): proponer el borrado deja todo en curso. --}}
+                            {{-- La otra salida de la revisión (D-058): proponer el borrado deja todo en curso. --}}
                             @if($puedeProponerEliminacion)
                                 <button type="button" x-on:click="$dispatch('abrir-eliminacion')"
                                         class="text-xs font-bold text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-lg px-3 py-1.5">Proponer eliminación</button>
                             @endif
                             @if($puedeFirmar)
                                 @if($errores > 0)
-                                    <span class="text-[11px] text-red-700">{{ $puedeProponerEliminacion ? 'Arreglá los errores o proponé eliminarlo para poder firmar.' : 'Arreglá los errores para poder firmar.' }}</span>
+                                    <span class="text-[11px] text-red-700">{{ $puedeProponerEliminacion ? 'Arreglá los errores o proponé eliminarlo para poder completar la revisión.' : 'Arreglá los errores para poder completar la revisión.' }}</span>
                                     <button type="button" disabled
                                             class="text-xs font-bold text-white bg-gray-300 rounded-lg px-3 py-1.5 cursor-not-allowed">{{ $etiquetaFirma }}</button>
                                 @else

@@ -204,7 +204,7 @@ class RevisionInicialEliminacionTest extends TestCase
 
         $this->actingAs($this->gerente)->get(route('gestionriesgos.riesgos.show', $riesgo))
             ->assertOk()
-            ->assertSee('o proponé eliminarlo para poder firmar', false);
+            ->assertSee('o proponé eliminarlo para poder completar la revisión', false);
 
         $this->proponerEliminacion($this->gerente, $riesgo);
 

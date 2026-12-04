@@ -196,7 +196,7 @@ class GestionObjetivos extends Component
 
         $this->dispatch('riesgo-actualizado');
         $this->cancelarEdicion();
-        session()->flash('ok', $resultado === 'directo' ? 'Objetivos actualizados.' : 'Propuesta registrada. Pendiente de validación.');
+        session()->flash('ok', $resultado === 'directo' ? 'Objetivos actualizados.' : 'Propuesta registrada. Pendiente de envío a comité.');
     }
 
     protected function validarAntesDeGuardar(): bool

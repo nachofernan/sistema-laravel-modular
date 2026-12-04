@@ -127,7 +127,7 @@ class ObjetivoController extends Controller
 
         if ($objetivo->estado?->nombre !== 'borrador') {
             return redirect()->route('gestionriesgos.objetivos.show', $objetivo)
-                ->with('error', 'El objetivo ya fue validado. Los cambios deben realizarse a través del sistema de actualizaciones.');
+                ->with('error', 'El objetivo ya fue enviado a comité. Los cambios deben realizarse a través del sistema de actualizaciones.');
         }
 
         $objetivo->load('peis');
@@ -143,7 +143,7 @@ class ObjetivoController extends Controller
 
         if ($objetivo->estado?->nombre !== 'borrador') {
             return redirect()->route('gestionriesgos.objetivos.show', $objetivo)
-                ->with('error', 'El objetivo ya fue validado. Los cambios deben realizarse a través del sistema de actualizaciones.');
+                ->with('error', 'El objetivo ya fue enviado a comité. Los cambios deben realizarse a través del sistema de actualizaciones.');
         }
 
         $data = $request->validate([
@@ -224,12 +224,12 @@ class ObjetivoController extends Controller
 
         $objetivo->actualizaciones()->create([
             'user_id' => Auth::id(),
-            'mensaje' => 'Validado por '.Auth::user()->realname,
+            'mensaje' => 'Enviado a comité por '.Auth::user()->realname,
             'estado_id' => Estado::validado()->id,
             'data' => ['tipo' => 'validacion'],
         ]);
 
-        return back()->with('ok', 'Objetivo validado correctamente.');
+        return back()->with('ok', 'Objetivo enviado a comité.');
     }
 
     /**

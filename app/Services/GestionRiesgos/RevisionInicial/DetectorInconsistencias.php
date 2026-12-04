@@ -105,7 +105,7 @@ class DetectorInconsistencias
         return array_map(fn ($h) => $siguen->contains($h['codigo']) ? $h : [
             ...$h,
             'severidad' => self::EN_CURSO,
-            'mensaje' => $h['mensaje'].' Tiene un arreglo validado que espera al comité.',
+            'mensaje' => $h['mensaje'].' Tiene un arreglo enviado que espera al comité.',
         ], $actuales);
     }
 

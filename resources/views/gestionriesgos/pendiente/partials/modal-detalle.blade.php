@@ -182,7 +182,7 @@
                                         class="px-3 py-1.5 text-xs font-bold rounded-lg transition-colors"
                                         :class="item.naturaleza === 'baja' ? 'bg-rose-600 text-white hover:bg-rose-700'
                                             : (item.accion === 'validar' ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' : 'bg-green-50 text-green-700 hover:bg-green-100')"
-                                        x-text="(item.accion === 'validar' ? 'Validar' : 'Aprobar') + (item.naturaleza === 'baja' ? ' baja' : '')"></button>
+                                        x-text="item.accion === 'validar' ? (item.naturaleza === 'baja' ? 'Enviar baja a comité' : 'Enviar a comité') : (item.naturaleza === 'baja' ? 'Aprobar baja' : 'Aprobar')"></button>
                             </template>
 
                             <template x-if="item.puede_rechazar && item.modo === 'propuesta'">

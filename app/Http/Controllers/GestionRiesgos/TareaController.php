@@ -99,7 +99,7 @@ class TareaController extends Controller
 
         if ($tarea->estado?->nombre !== 'borrador') {
             return redirect()->route('gestionriesgos.tareas.show', $tarea)
-                ->with('error', 'La tarea ya fue validada. Los cambios deben realizarse a través del sistema de actualizaciones.');
+                ->with('error', 'La tarea ya fue enviada a comité. Los cambios deben realizarse a través del sistema de actualizaciones.');
         }
 
         return view('gestionriesgos.tarea.edit', ['tarea' => $tarea]
@@ -112,7 +112,7 @@ class TareaController extends Controller
 
         if ($tarea->estado?->nombre !== 'borrador') {
             return redirect()->route('gestionriesgos.tareas.show', $tarea)
-                ->with('error', 'La tarea ya fue validada. Los cambios deben realizarse a través del sistema de actualizaciones.');
+                ->with('error', 'La tarea ya fue enviada a comité. Los cambios deben realizarse a través del sistema de actualizaciones.');
         }
 
         $data = $request->validate([
@@ -182,13 +182,13 @@ class TareaController extends Controller
 
         $tarea->actualizaciones()->create([
             'user_id' => Auth::id(),
-            'mensaje' => 'Validado por '.Auth::user()->realname,
+            'mensaje' => 'Enviado a comité por '.Auth::user()->realname,
             'estado_id' => Estado::validado()->id,
             'data' => ['tipo' => 'validacion'],
         ]);
         $tarea->registrarEnSusPlanes('validada', Auth::user());
 
-        return back()->with('ok', 'Tarea validada correctamente.');
+        return back()->with('ok', 'Tarea enviada a comité.');
     }
 
     /**

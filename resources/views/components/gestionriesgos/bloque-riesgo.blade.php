@@ -82,7 +82,7 @@
                             @if($modo === 'directo')
                                 Los cambios se aplican {{ $al }} en cuanto guardes.
                             @else
-                                Vas a armar una <strong>propuesta</strong>: lo vigente no cambia hasta que se valide.
+                                Vas a armar una <strong>propuesta</strong>: lo vigente no cambia hasta que se envíe a comité.
                             @endif
                         </span>
                     </div>

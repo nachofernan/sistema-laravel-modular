@@ -68,7 +68,7 @@ class PorValidar extends Component
         $this->authorize('validar', $propuesta);
 
         $propuesta->marcarValidada(Auth::user());
-        $this->terminar('Propuesta validada.');
+        $this->terminar('Propuesta enviada a comité.');
     }
 
     public function validarElemento(string $tipo, int $id): void
@@ -78,7 +78,7 @@ class PorValidar extends Component
         abort_unless($elemento && $elemento['motivo'] === null, 403);
 
         app(ValidacionMasivaService::class)->validarUno($elemento['modelo'], Auth::user());
-        $this->terminar("«{$elemento['modelo']->nombre}» validado.");
+        $this->terminar("«{$elemento['modelo']->nombre}» enviado a comité.");
     }
 
     /**
@@ -113,8 +113,8 @@ class PorValidar extends Component
         });
 
         $this->terminar($quedan->isEmpty()
-            ? 'Cambios validados: quedan a la vista del comité.'
-            : 'Se validó lo que estaba listo. Lo que sigue en la card necesita que antes se resuelva su motivo.');
+            ? 'Cambios enviados: quedan a la vista del comité.'
+            : 'Se envió a comité lo que estaba listo. Lo que sigue en la card necesita que antes se resuelva su motivo.');
     }
 
     public function render()

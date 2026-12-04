@@ -95,7 +95,7 @@ class PlanAccionController extends Controller
 
         if ($planAccion->estado?->nombre !== 'borrador') {
             return redirect()->route('gestionriesgos.planes.show', $planAccion)
-                ->with('error', 'El plan ya fue validado. Los cambios deben realizarse a través del sistema de actualizaciones.');
+                ->with('error', 'El plan ya fue enviado a comité. Los cambios deben realizarse a través del sistema de actualizaciones.');
         }
 
         return view('gestionriesgos.planaccion.edit', ['planAccion' => $planAccion]
@@ -113,7 +113,7 @@ class PlanAccionController extends Controller
 
         if ($planAccion->estado?->nombre !== 'borrador') {
             return redirect()->route('gestionriesgos.planes.show', $planAccion)
-                ->with('error', 'El plan ya fue validado. Los cambios deben realizarse a través del sistema de actualizaciones.');
+                ->with('error', 'El plan ya fue enviado a comité. Los cambios deben realizarse a través del sistema de actualizaciones.');
         }
 
         $data = $request->validate([
@@ -186,12 +186,12 @@ class PlanAccionController extends Controller
 
         $planAccion->actualizaciones()->create([
             'user_id' => Auth::id(),
-            'mensaje' => 'Validado por '.Auth::user()->realname,
+            'mensaje' => 'Enviado a comité por '.Auth::user()->realname,
             'estado_id' => Estado::validado()->id,
             'data' => ['tipo' => 'validacion'],
         ]);
 
-        return back()->with('ok', 'Plan validado correctamente.');
+        return back()->with('ok', 'Plan enviado a comité.');
     }
 
     /**

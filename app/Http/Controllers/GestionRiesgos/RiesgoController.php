@@ -206,7 +206,7 @@ class RiesgoController extends Controller
 
         if ($riesgo->estado?->nombre !== 'borrador') {
             return redirect()->route('gestionriesgos.riesgos.show', $riesgo)
-                ->with('error', 'El riesgo ya fue validado. Los cambios deben realizarse a través del sistema de actualizaciones.');
+                ->with('error', 'El riesgo ya fue enviado a comité. Los cambios deben realizarse a través del sistema de actualizaciones.');
         }
 
         // Sólo los tipos del mismo método de evaluación (D-043).
@@ -233,7 +233,7 @@ class RiesgoController extends Controller
 
         if ($riesgo->estado?->nombre !== 'borrador') {
             return redirect()->route('gestionriesgos.riesgos.show', $riesgo)
-                ->with('error', 'El riesgo ya fue validado. Los cambios deben realizarse a través del sistema de actualizaciones.');
+                ->with('error', 'El riesgo ya fue enviado a comité. Los cambios deben realizarse a través del sistema de actualizaciones.');
         }
 
         $areasPermitidas = Auth::user()->idsAreasGestionables();
@@ -497,12 +497,12 @@ class RiesgoController extends Controller
 
         $riesgo->actualizaciones()->create([
             'user_id' => Auth::id(),
-            'mensaje' => 'Validado por '.Auth::user()->realname,
+            'mensaje' => 'Enviado a comité por '.Auth::user()->realname,
             'estado_id' => Estado::validado()->id,
             'data' => ['tipo' => 'validacion'],
         ]);
 
-        return back()->with('ok', 'Riesgo validado correctamente.');
+        return back()->with('ok', 'Riesgo enviado a comité.');
     }
 
     /**

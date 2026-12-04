@@ -160,7 +160,7 @@
             @if($vista === 'orden')
                 <p class="text-sm text-gray-500 max-w-3xl">
                     Lo que hoy espera al comité en <span class="font-semibold text-gray-700">Pendientes</span>: se arma solo
-                    y cambia a medida que se valida o se aprueba. Para decidir, entrá a Pendientes.
+                    y cambia a medida que se envía a comité o se aprueba. Para decidir, entrá a Pendientes.
                 </p>
             @endif
 

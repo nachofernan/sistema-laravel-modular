@@ -13,7 +13,7 @@
                 <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
                     <div>
                         <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-0.5">
-                            Confirmar {{ $accion === 'validar' ? 'validación' : 'aprobación' }}
+                            {{ $accion === 'validar' ? 'Confirmar envío a comité' : 'Confirmar aprobación' }}
                         </p>
                         <h3 class="text-base font-extrabold text-gray-900 leading-tight">
                             {{ $nombre }}
@@ -31,7 +31,7 @@
                 @if(!empty($impedimentos))
                     <div class="px-6 py-4 border-b border-red-100 bg-red-50">
                         <p class="text-xs font-bold text-red-700 uppercase tracking-wide mb-2">
-                            No se puede {{ $accion === 'validar' ? 'validar' : 'aprobar' }} todavía
+                            No se puede {{ $accion === 'validar' ? 'enviar a comité' : 'aprobar' }} todavía
                         </p>
                         <ul class="space-y-1 list-disc ml-5">
                             @foreach($impedimentos as $impedimento)
@@ -67,7 +67,7 @@
                                 @endphp
                                 <div wire:key="grupo-{{ $grupoTipo }}">
                                     <p class="text-xs text-amber-600 mb-2 ml-6">
-                                        <strong>{{ $labelGrupo }}:</strong> seleccioná al menos uno para {{ $accion === 'validar' ? 'validar' : 'aprobar' }} primero.
+                                        <strong>{{ $labelGrupo }}:</strong> seleccioná al menos uno para {{ $accion === 'validar' ? 'enviar a comité' : 'aprobar' }} primero.
                                     </p>
 
                                     <div class="space-y-2">
@@ -215,7 +215,7 @@
                             @disabled(!$this->puedeConfirmar())
                             class="px-5 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
                         <span wire:loading.remove wire:target="confirmar">
-                            Confirmar {{ $accion === 'validar' ? 'validación' : 'aprobación' }}
+                            {{ $accion === 'validar' ? 'Confirmar envío a comité' : 'Confirmar aprobación' }}
                         </span>
                         <span wire:loading wire:target="confirmar">
                             Procesando...

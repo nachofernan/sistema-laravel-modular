@@ -12,7 +12,9 @@
     $naturaleza = $detalle['naturaleza'];
     $accion = $detalle['accion'];
     $esBaja = $naturaleza === 'baja';
-    $etiquetaAccion = ucfirst($accion).($esBaja ? ' baja' : '');
+    $etiquetaAccion = $accion === 'validar'
+        ? ($esBaja ? 'Enviar baja a comité' : 'Enviar a comité')
+        : 'Aprobar'.($esBaja ? ' baja' : '');
     $claseAccion = match (true) {
         $esBaja => 'bg-rose-600 text-white hover:bg-rose-700',
         $accion === 'validar' => 'bg-blue-50 text-blue-700 hover:bg-blue-100',

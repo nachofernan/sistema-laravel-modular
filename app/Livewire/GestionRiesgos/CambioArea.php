@@ -188,7 +188,7 @@ class CambioArea extends Component
 
         $this->dispatch("{$this->modelType}-actualizado");
         $this->cerrar();
-        session()->flash('ok', isset($actualizacion->data['activated_by']) ? 'Área actualizada.' : 'Propuesta de cambio de área registrada. Pendiente de validación.');
+        session()->flash('ok', isset($actualizacion->data['activated_by']) ? 'Área actualizada.' : 'Propuesta de cambio de área registrada. Pendiente de envío a comité.');
     }
 
     protected function validarAntesDeGuardar(): bool

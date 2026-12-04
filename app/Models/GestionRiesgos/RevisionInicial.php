@@ -77,7 +77,7 @@ class RevisionInicial extends Model
         $revision = static::deElemento($elemento, $gerencia);
 
         if ($revision->firmado_en) {
-            throw ValidationException::withMessages(['revision' => 'Ya está firmado.']);
+            throw ValidationException::withMessages(['revision' => 'La revisión ya está completa.']);
         }
 
         $revision->fill([
@@ -103,19 +103,19 @@ class RevisionInicial extends Model
     public static function registrarFirma(Model $elemento, Area $gerencia, User $usuario, array $hallazgos, ?string $comentario = null): self
     {
         if (DetectorInconsistencias::tieneErrores($hallazgos)) {
-            throw ValidationException::withMessages(['revision' => 'Tiene errores sin resolver: no se puede firmar.']);
+            throw ValidationException::withMessages(['revision' => 'Tiene errores sin resolver: no se puede completar la revisión.']);
         }
 
         $advertencias = collect($hallazgos)->where('severidad', DetectorInconsistencias::ADVERTENCIA)->pluck('codigo')->values()->all();
 
         if ($advertencias && blank($comentario)) {
-            throw ValidationException::withMessages(['comentario' => 'Para firmar con advertencias hace falta un comentario.']);
+            throw ValidationException::withMessages(['comentario' => 'Para completar la revisión con advertencias hace falta un comentario.']);
         }
 
         $revision = static::deElemento($elemento, $gerencia);
 
         if ($revision->firmado_en) {
-            throw ValidationException::withMessages(['revision' => 'Ya está firmado.']);
+            throw ValidationException::withMessages(['revision' => 'La revisión ya está completa.']);
         }
 
         $revision->fill([

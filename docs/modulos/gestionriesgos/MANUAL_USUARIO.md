@@ -101,13 +101,13 @@ posición en el árbol de áreas:
 | Estado | Quién lo ve |
 |---|---|
 | **Borrador** | Quien lo creó, y el gerente de esa cascada de áreas. Nadie más, ni siquiera el comité. |
-| **Validado** | Todos dentro de esa misma gerencia (el gerente y sus sub-áreas), más el comité y los auditores. |
+| **Enviado a comité** | Todos dentro de esa misma gerencia (el gerente y sus sub-áreas), más el comité y los auditores. |
 | **Aprobado** | Toda la organización. |
 | **Borrado** | Igual que un borrador: solo quien lo creó y su gerente. |
 
 Ejemplo concreto: creás un riesgo en Contabilidad. Mientras esté en **borrador**, solo vos y el
 gerente de Administración lo ven, ni el gerente de Producción ni el comité. Cuando el gerente
-lo **valida**, lo empieza a ver también tu compañero de Recursos Humanos (misma gerencia), el
+lo **envía a comité**, lo empieza a ver también tu compañero de Recursos Humanos (misma gerencia), el
 comité y los auditores. Cuando el comité lo **aprueba**, lo ve toda la organización.
 
 Hay una excepción: quien gestiona un plan de acción ve **todas las tareas de ese plan**, en
@@ -127,10 +127,10 @@ directo), el sistema te bloquea con un error de "No autorizado".
 | Crear elementos | En su sector | En su área y sub-áreas | En cualquier área | No | Planes y tareas, en su área |
 | Ver borradores | Los propios | Los de su cascada | Ninguno | Los de su propia área | Los de su propia área |
 | Editar directo en borrador | Lo propio | Lo de su cascada | — | — | Lo propio |
-| Proponer cambios sobre validado/aprobado | Sobre lo de su área | Sobre lo de su cascada (se aplica directo o nace validado) | Se aplica directo sobre lo aprobado | Sobre cualquier elemento, nace en borrador | Planes de los riesgos de corrupción (asociarlos, sus tareas y su ficha), nace en borrador |
-| Validar borradores | No | Sí, los de su cascada | No | No | No |
-| Aprobar validados | No | No | Sí | No | No |
-| Rechazar | No | Borradores de su cascada | Lo validado | No | No |
+| Proponer cambios sobre lo enviado a comité/aprobado | Sobre lo de su área | Sobre lo de su cascada (nace en borrador y lo envía a comité) | Se aplica directo sobre lo aprobado | Sobre cualquier elemento, nace en borrador | Planes de los riesgos de corrupción (asociarlos, sus tareas y su ficha), nace en borrador |
+| Enviar borradores a comité | No | Sí, los de su cascada | No | No | No |
+| Aprobar lo enviado a comité | No | No | Sí | No | No |
+| Rechazar | No | Borradores de su cascada | Lo enviado a comité | No | No |
 | Proponer la eliminación de un riesgo aprobado | Sí | Sí | Se aplica directo | No | No |
 | Testear evidencia / reevaluar un control aprobado | No | No | No | Sí | No |
 | Acceso a "Pendientes" | No | Sí | Sí | No | No |
@@ -150,20 +150,22 @@ Riesgos, Controles, Objetivos, Planes de Acción y Tareas comparten el mismo cic
 estados:
 
 1. **Borrador** (gris): recién creado. Se edita libremente mientras esté acá.
-2. **Validado** (azul): un gerente lo revisó y le dio el primer visto bueno.
+2. **Enviado a comité** (azul): el responsable primario lo dio por bueno y lo mandó al comité
+   para que lo apruebe. En el sistema es el botón **Enviar a comité**.
 3. **Aprobado** (verde): el comité dio la aprobación final. Es la versión definitiva y vigente.
 4. **Borrado** (rojo): se rechazó o se eliminó. Queda registrado pero deja de estar activo.
 
 El **estado nunca retrocede**. Un elemento aprobado no vuelve a borrador cuando alguien propone
-un cambio: lo que pasa por el ciclo borrador → validado → aprobado es **cada propuesta de
+un cambio: lo que pasa por el ciclo borrador → enviado a comité → aprobado es **cada propuesta de
 cambio**, no el elemento en sí (ver sección 11).
 
 ### Botones del ciclo
 
 Cada pantalla de detalle muestra, según tu rol y el estado actual:
 
-- **Validar** (borrador → validado, lo hace un gerente).
-- **Aprobar** (validado → aprobado, lo hace el comité). Al aprobar se pueden cargar el
+- **Enviar a comité** (borrador → enviado a comité, lo hace el responsable primario). Antes se
+  llamaba "Validar": es el mismo paso, con un nombre que dice qué hace.
+- **Aprobar** (enviado a comité → aprobado, lo hace el comité). Al aprobar se pueden cargar el
   **N° de comité** y la **Fecha del comité** que lo dictaminó. Los dos son opcionales y la fecha
   no puede ser futura.
 - **Rechazar**: pide siempre un motivo (ver 11.5).

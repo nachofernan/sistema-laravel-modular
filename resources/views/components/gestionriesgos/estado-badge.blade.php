@@ -1,7 +1,7 @@
 @props(['estado' => null, 'color' => null, 'nombre' => null, 'size' => 'normal'])
 @php
     $c  = $color  ?? $estado?->color  ?? 'gray';
-    $n  = $nombre ?? $estado?->nombre ?? 'borrador';
+    $n  = \App\Models\GestionRiesgos\Estado::etiquetaDe($nombre ?? $estado?->nombre);
     $sz = match($size) {
         'xs'    => 'px-1.5 py-0.5 text-[9px]',
         'sm'    => 'px-2 py-0.5 text-[10px]',
@@ -21,6 +21,6 @@
         default => 'bg-gray-400',
     };
 @endphp
-<span class="inline-flex items-center gap-1.5 {{ $sz }} rounded-full font-bold capitalize {{ $clases }}">
+<span class="inline-flex items-center gap-1.5 {{ $sz }} rounded-full font-bold {{ $clases }}">
     <span class="w-1.5 h-1.5 rounded-full {{ $punto }}"></span>{{ $n }}
 </span>

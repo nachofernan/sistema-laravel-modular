@@ -133,7 +133,7 @@ class RiesgosObjetivo extends Component
         $this->cerrarModal();
 
         if ($resultado === 'propuesta') {
-            session()->flash('ok', 'Propuesta registrada en el riesgo. Pendiente de validación.');
+            session()->flash('ok', 'Propuesta registrada en el riesgo. Pendiente de envío a comité.');
 
             return;
         }

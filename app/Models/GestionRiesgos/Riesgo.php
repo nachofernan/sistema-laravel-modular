@@ -473,18 +473,18 @@ class Riesgo extends Model implements HasMedia
         $objetivos = $this->objetivos()->with('estado')->get();
 
         if ($objetivos->isEmpty()) {
-            $motivos[] = 'El riesgo debe tener al menos un objetivo asociado para poder validarse.';
+            $motivos[] = 'El riesgo debe tener al menos un objetivo asociado para poder enviarse a comité.';
         } elseif (! $objetivos->contains(fn ($objetivo) => in_array($objetivo->estado?->nombre, ['validado', 'aprobado']))) {
-            $motivos[] = 'El objetivo asociado debe estar validado (o aprobado) para poder validar este riesgo.';
+            $motivos[] = 'El objetivo asociado debe estar enviado a comité (o aprobado) para poder enviar este riesgo.';
         }
 
         if ($this->respuesta === RespuestaRiesgo::Mitigar) {
             $planes = $this->planesAccion()->with('estado')->get();
 
             if ($planes->isEmpty()) {
-                $motivos[] = 'Un riesgo con respuesta "Reducir/Mitigar" debe tener al menos un plan de acción asociado para poder validarse.';
+                $motivos[] = 'Un riesgo con respuesta "Reducir/Mitigar" debe tener al menos un plan de acción asociado para poder enviarse a comité.';
             } elseif (! $planes->contains(fn ($plan) => in_array($plan->estado?->nombre, ['validado', 'aprobado']))) {
-                $motivos[] = 'El plan de acción asociado debe estar validado (o aprobado) para poder validar este riesgo.';
+                $motivos[] = 'El plan de acción asociado debe estar enviado a comité (o aprobado) para poder enviar este riesgo.';
             }
         }
 

@@ -2606,3 +2606,35 @@ enviarlo al comité con estos cambios").
 Tests: `PorValidarTest`.
 
 Fuente: sesión 2026-12-04, con el usuario presente.
+
+## D-074 — "Validar" se lee "Enviar a comité"; la revisión inicial se "marca como completa", no se firma (2026-12-04)
+
+**Decisión.** Cambia sólo lo que se ve. La mecánica, los estados en la base, las rutas, los permisos y los
+métodos siguen igual.
+- **Estados.** Lo que ve el usuario es **Borrador → Enviado a comité → Aprobado**. El estado `validado`
+  sigue llamándose así en la base y en el código. La etiqueta sale de `Estado::etiquetaDe()` /
+  `$estado->etiqueta` (mapa `Estado::ETIQUETAS`), que usan los badges, los puntos de estado, los filtros,
+  Pendientes y el Excel de planes.
+- **Botones y textos.** "Validar" pasa a ser **Enviar a comité** en todos lados: fichas, cascada, card,
+  propuestas, Pendientes ("Me toca enviar a comité", "Enviar baja a comité") y mensajes. También en las
+  propuestas, aunque una propuesta sobre algo enviado a comité se aplique al enviarla (D-072): el
+  nombre describe la intención del responsable primario, no el destino técnico de cada propuesta.
+- **Historial.** Los textos nuevos se guardan como "Enviado a comité por …". Lo que ya está grabado
+  ("Validado por …") no se reescribe.
+- **Revisión inicial.** "Firmar" pasa a ser **Marcar revisión completa**, y "Validar y firmar" pasa a
+  ser **Enviar a comité y marcar revisión completa**. Las columnas `firmado_*` y el permiso
+  `RevisionInicial/Firmar` quedan.
+- **Quedan como identificadores** el permiso `…/Validar`, las rutas `*.validar`, el componente
+  `por-validar`, `ValidacionMasivaService` y las columnas `validado_por_id` / `validado_en`.
+
+**Motivo.** Pedido del usuario: "validar" y "aprobar" se confundían (qué es cada uno y quién lo hace).
+Desde D-072, validar es justamente mandar al comité, así que el botón lo dice. La revisión inicial no
+es una firma: es dar por terminada la revisión.
+
+**Descartado.** Renombrar también los identificadores (estado en la base, permisos, rutas, métodos):
+son ~110 archivos y ~60 tests, más migraciones de datos, para un cambio que el usuario no ve.
+
+Tests: los de texto de `PorValidarTest`, `PendienteControllerTest`, `RevisionInicialFichaTest`,
+`RevisionInicialPantallaTest`, `CascadaGruposIndependientesTest` y `PlanRequeridoParaMitigarTest`.
+
+Fuente: sesión 2026-12-04, con el usuario presente.

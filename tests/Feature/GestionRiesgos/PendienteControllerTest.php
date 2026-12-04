@@ -255,7 +255,7 @@ class PendienteControllerTest extends TestCase
         $validado = Riesgo::factory()->validado()->create(['area_id' => $this->gerProd->id]);
 
         $this->actingAs($dobleRol)->get(route('gestionriesgos.pendientes.index'))
-            ->assertSee('Me toca validar')
+            ->assertSee('Me toca enviar a comité')
             ->assertSee('Me toca aprobar')
             ->assertViewHas('colas', fn ($colas) => $colas['validar']['alta'] === ["riesgo-{$borrador->id}"]
                 && $colas['aprobar']['alta'] === ["riesgo-{$validado->id}"]);

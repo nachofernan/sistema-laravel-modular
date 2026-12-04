@@ -7,7 +7,7 @@
 @props(['estado' => null, 'color' => null, 'nombre' => null, 'soloPunto' => false, 'size' => 'normal'])
 @php
     $c = $color  ?? $estado?->color  ?? 'gray';
-    $n = $nombre ?? $estado?->nombre ?? 'borrador';
+    $n = \App\Models\GestionRiesgos\Estado::etiquetaDe($nombre ?? $estado?->nombre);
     $punto = match($c) {
         'blue'   => 'bg-blue-500',
         'green'  => 'bg-green-500',
@@ -25,9 +25,9 @@
     $dot = $size === 'sm' ? 'w-2 h-2' : 'w-2.5 h-2.5';
 @endphp
 @if($soloPunto)
-    <span {{ $attributes->merge(['class' => "inline-block shrink-0 {$dot} rounded-full {$punto}"]) }} title="{{ ucfirst($n) }}"></span>
+    <span {{ $attributes->merge(['class' => "inline-block shrink-0 {$dot} rounded-full {$punto}"]) }} title="{{ $n }}"></span>
 @else
-    <span {{ $attributes->merge(['class' => "inline-flex items-center gap-1.5 text-sm font-semibold capitalize {$texto}"]) }}>
+    <span {{ $attributes->merge(['class' => "inline-flex items-center gap-1.5 text-sm font-semibold {$texto}"]) }}>
         <span class="{{ $dot }} rounded-full {{ $punto }}"></span>{{ $n }}
     </span>
 @endif

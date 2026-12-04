@@ -104,7 +104,7 @@
                         <legend class="block text-xs font-bold text-gray-700 mb-1">Cómo la registrás</legend>
                         <label class="flex items-start gap-2 text-sm text-gray-700">
                             <input type="radio" name="como" value="propuesta" x-model="como" class="mt-0.5">
-                            <span>Enviar como propuesta <span class="block text-xs text-gray-500">Queda en borrador: cuando la validás como responsable primario, pasa al comité.</span></span>
+                            <span>Enviar como propuesta <span class="block text-xs text-gray-500">Queda en borrador: cuando la enviás a comité como responsable primario, pasa al comité.</span></span>
                         </label>
                         <label class="flex items-start gap-2 text-sm text-gray-700">
                             <input type="radio" name="como" value="comite" x-model="como" class="mt-0.5">

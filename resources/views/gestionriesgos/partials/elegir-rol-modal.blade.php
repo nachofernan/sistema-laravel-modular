@@ -24,7 +24,7 @@
 
                 <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-2">
                     <p class="text-sm font-bold text-amber-800">Enviar como propuesta</p>
-                    <p class="text-xs text-amber-700">Queda en borrador: cuando la validás como responsable primario, pasa al comité.</p>
+                    <p class="text-xs text-amber-700">Queda en borrador: pasa al comité cuando la enviás como responsable primario.</p>
                     <div class="flex justify-end">
                         <button type="button" wire:click="guardarComo('propuesta')" wire:loading.attr="disabled" wire:target="guardarComo"
                             class="px-4 py-2 text-xs font-bold rounded-lg text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-60">

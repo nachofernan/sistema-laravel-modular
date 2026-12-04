@@ -16,8 +16,8 @@
     $diff = $esCampos ? ($data['diff']['campos'] ?? []) : ($data['diff']['relaciones'][$parte] ?? []);
 
     $esperaComite = $propuesta->estado?->nombre === 'validado';
-    $situacion = $esperaComite ? 'espera al comité' : 'espera validación';
-    $situacionTitulo = $esperaComite ? 'Validada por '.($propuesta->validadoPor?->realname ?? 'la gerencia') : 'Pendiente de validación de un responsable primario';
+    $situacion = $esperaComite ? 'espera al comité' : 'espera envío a comité';
+    $situacionTitulo = $esperaComite ? 'Enviada a comité por '.($propuesta->validadoPor?->realname ?? 'la gerencia') : 'Pendiente de envío a comité de un responsable primario';
 
     $evento = ['objetivos' => 'ver-objetivo', 'controles' => 'ver-control', 'planesAccion' => 'ver-plan', 'tareas' => 'ver-tarea'][$parte] ?? null;
 

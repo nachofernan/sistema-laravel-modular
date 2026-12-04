@@ -188,7 +188,7 @@
                                     $pasos = collect();
                                     if (!$x['esNota']) {
                                         $pasos->push(['bg-gray-400', $x['tipo'] === 'creacion' ? 'Creado' : ($x['tipo'] === 'cambio' ? 'Propuesto' : 'Registrado'), $autor?->realname, $a->created_at]);
-                                        if ($a->validado_por_id) $pasos->push(['bg-blue-500', 'Validada', $a->validadoPor?->realname, $a->validado_en]);
+                                        if ($a->validado_por_id) $pasos->push(['bg-blue-500', 'Enviada a comité', $a->validadoPor?->realname, $a->validado_en]);
                                         if ($a->aprobado_por_id) $pasos->push(['bg-emerald-600', 'Aprobada', $a->aprobadoPor?->realname, $a->aprobado_en]);
                                         if ($a->rechazado_por_id) $pasos->push(['bg-red-500', 'Rechazada', $a->rechazadoPor?->realname, $a->rechazado_en]);
                                         if (!empty($data['activated_by']) && !$a->aprobado_por_id) $pasos->push(['bg-emerald-500', 'Aplicada', $data['activated_by'], null]);
@@ -389,8 +389,8 @@
                                                 <div class="flex flex-wrap gap-1.5 pt-1 border-t border-gray-100">
                                                     @if($estadoModelo !== 'borrador')
                                                         @can('validar', $a)
-                                                            <button wire:click="validarActualizacion({{ $a->id }})" wire:confirm="¿Validar esta actualización?"
-                                                                class="mt-2 px-3 py-1 bg-blue-50 text-blue-700 text-[11px] font-bold rounded-lg hover:bg-blue-100">Validar</button>
+                                                            <button wire:click="validarActualizacion({{ $a->id }})" wire:confirm="¿Enviar esta actualización a comité?"
+                                                                class="mt-2 px-3 py-1 bg-blue-50 text-blue-700 text-[11px] font-bold rounded-lg hover:bg-blue-100">Enviar a comité</button>
                                                         @endcan
                                                         @can('rechazar', $a)
                                                             <x-gestionriesgos.boton-rechazar :actualizacionId="$a->id"

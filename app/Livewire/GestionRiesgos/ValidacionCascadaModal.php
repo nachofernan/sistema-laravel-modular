@@ -182,7 +182,7 @@ class ValidacionCascadaModal extends Component
 
         $entidad = $this->resolverModelo($this->tipo, $this->entidadId);
         if (! $entidad) {
-            $this->error = 'No se encontró el elemento a validar.';
+            $this->error = 'No se encontró el elemento a enviar a comité.';
 
             return;
         }
@@ -207,11 +207,11 @@ class ValidacionCascadaModal extends Component
 
         if (isset($resultado['ok'])) {
             $this->abierto = false;
-            $mensajeAccion = $this->accion === 'validar' ? 'validado' : 'aprobado';
+            $mensajeAccion = $this->accion === 'validar' ? 'enviado' : 'aprobado';
             $total = count($resultado['exitosos'] ?? []);
             $ok = $total > 1
-                ? "{$total} elementos {$mensajeAccion}s correctamente."
-                : ucfirst($mensajeAccion).' correctamente.';
+                ? "{$total} elementos {$mensajeAccion}s".($this->accion === 'validar' ? ' a comité.' : ' correctamente.')
+                : ucfirst($mensajeAccion).($this->accion === 'validar' ? ' a comité.' : ' correctamente.');
 
             if (! empty($resultado['fallidos'])) {
                 $nombresF = implode(', ', array_column($resultado['fallidos'], 'nombre'));

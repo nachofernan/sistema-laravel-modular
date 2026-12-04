@@ -80,7 +80,7 @@ class CascadaGruposIndependientesTest extends TestCase
         $motivos = $riesgo->motivosBloqueoValidacion();
 
         $this->assertNotEmpty($motivos);
-        $this->assertStringContainsString('objetivo asociado debe estar validado', $motivos[0]);
+        $this->assertStringContainsString('objetivo asociado debe estar enviado a comité', $motivos[0]);
     }
 
     #[Test]

@@ -130,7 +130,7 @@ class PendientesFicha extends Component
             $this->dispatch("{$this->tipo}-actualizado");
         }
 
-        $this->cerrar($validados > 0 ? "{$validados} cambio(s) validado(s) y firmado." : 'Quedó firmado.');
+        $this->cerrar($validados > 0 ? "{$validados} cambio(s) enviado(s) a comité y revisión completa." : 'Revisión completa.');
     }
 
     private function cerrar(string $mensaje): void

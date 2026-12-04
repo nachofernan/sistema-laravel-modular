@@ -8,8 +8,8 @@
 --}}
 @if($puedeValidar)
     <button type="button" class="{{ $btn }} bg-blue-600 text-white hover:bg-blue-700"
-            onclick="if (confirm('¿Validar esta propuesta?')) { this.disabled = true; this.classList.add('opacity-50', 'cursor-wait'); Livewire.dispatch('resolver-actualizacion', { id: {{ $propuesta->id }}, accion: 'validar' }) }">
-        Validar
+            onclick="if (confirm('¿Enviar esta propuesta a comité?')) { this.disabled = true; this.classList.add('opacity-50', 'cursor-wait'); Livewire.dispatch('resolver-actualizacion', { id: {{ $propuesta->id }}, accion: 'validar' }) }">
+        Enviar a comité
     </button>
 @endif
 @if($puedeAprobar)

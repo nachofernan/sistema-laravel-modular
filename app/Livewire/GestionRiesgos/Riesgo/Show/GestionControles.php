@@ -235,7 +235,7 @@ class GestionControles extends Component
 
                 $this->dispatch('riesgo-actualizado');
                 $this->cancelarEdicion();
-                session()->flash('ok', 'Propuesta registrada. Pendiente de validación.');
+                session()->flash('ok', 'Propuesta registrada. Pendiente de envío a comité.');
             }
         }
     }

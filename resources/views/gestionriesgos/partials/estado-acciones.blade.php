@@ -21,13 +21,13 @@
         <button type="button"
                 onclick="Livewire.dispatch('abrir-validacion-cascada', { tipo: '{{ $modelTipo }}', id: {{ $item->id }}, accion: 'validar' })"
                 class="{{ $btn }} bg-blue-500 hover:bg-blue-600 text-white">
-            Validar
+            Enviar a comité
         </button>
     @else
         <form action="{{ route('gestionriesgos.' . $routePrefix . '.validar', $item) }}" method="POST" class="inline">
             @csrf
             <button type="submit" class="{{ $btn }} bg-blue-500 hover:bg-blue-600 text-white">
-                Validar
+                Enviar a comité
             </button>
         </form>
     @endif
