@@ -294,6 +294,7 @@ app/Livewire/GestionRiesgos/
 ├── Riesgo/Show/
 │   ├── Concerns/PropuestasEnBloque.php — modo de cambio, propuestas pendientes y propuesta por elemento
 │   ├── Concerns/CambiaObjetivosDelRiesgo.php — registra un cambio en los objetivos de un riesgo (lo usan GestionObjetivos y RiesgosObjetivo, D-055)
+│   ├── Concerns/CambiaPlanesDelRiesgo.php — registra un cambio en los planes de un riesgo (lo usan GestionPlanes y RiesgosPlan, D-071)
 │   ├── ResumenPropuestas.php   — banner con las propuestas pendientes del riesgo
 │   ├── FichaRiesgo.php         — datos propios del riesgo, editables en el bloque
 │   ├── InfoRiesgo.php          — tarjeta Valor: total, desglose de mitigación, residual
@@ -318,7 +319,7 @@ app/Livewire/GestionRiesgos/
 └── PlanAccion/Show/
     ├── FichaPlan.php           — datos del plan, editables en el bloque
     ├── GestionTareas.php       — tareas del plan, propuesta por elemento (D-018)
-    ├── RiesgosPlan.php         — riesgos que mitiga (sólo lectura, se refresca con las tareas)
+    ├── RiesgosPlan.php         — riesgos que mitiga, con alta y baja de a una; cada cambio es del riesgo (D-071)
     ├── InfoPlan.php            — tarjeta Avance del lateral (mitigación, vencimiento)
     └── ValorPlan.php           — card Valor del plan: estimación y evaluación final por cuestionario (D-050)
 ```

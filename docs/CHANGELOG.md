@@ -9,6 +9,12 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-12-04
+
+### Gestión de Riesgos — asociar y quitar riesgos desde el plan
+La ficha del plan permite asociar y quitar riesgos. Cada alta o baja es un cambio del riesgo (como desde el objetivo, D-055):
+en borrador se aplica, si no queda propuesta en el riesgo. D-071, `docs/updates/2026-12-04_riesgos-desde-el-plan.md`.
+
 ## 2026-12-03
 
 ### Gestión de Riesgos — reuniones de comité con orden del día

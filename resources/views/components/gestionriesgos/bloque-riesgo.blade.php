@@ -6,7 +6,7 @@
     según `modo` ('directo' | 'propuesta') y el pie se muestran en un modal; la tarjeta queda
     marcada como «en edición». El modal se cierra con `cancelar` (método del componente,
     por defecto cancelarEdicion) o al guardar; un click afuera no lo cierra.
-    `sujeto` nombra la entidad en los textos ('riesgo' | 'control' | 'objetivo' | 'tarea').
+    `sujeto` nombra la entidad en los textos ('riesgo' | 'control' | 'objetivo' | 'plan' | 'tarea').
     Slots: accion (botón del encabezado), pie (barra de edición), propuestas, ayuda (debajo
     del formulario en el modal: vista previa, referencias).
 --}}

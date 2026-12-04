@@ -4,6 +4,7 @@ namespace App\Livewire\GestionRiesgos\Riesgo\Show;
 
 use App\Enums\GestionRiesgos\RespuestaRiesgo;
 use App\Livewire\GestionRiesgos\Riesgo\Show\Concerns\BuscaEnModal;
+use App\Livewire\GestionRiesgos\Riesgo\Show\Concerns\CambiaPlanesDelRiesgo;
 use App\Livewire\GestionRiesgos\Riesgo\Show\Concerns\PropuestasEnBloque;
 use App\Models\GestionRiesgos\Actualizacion;
 use App\Models\GestionRiesgos\Estado;
@@ -31,6 +32,7 @@ use Livewire\Component;
 class GestionPlanes extends Component
 {
     use BuscaEnModal;
+    use CambiaPlanesDelRiesgo;
     use PropuestasEnBloque;
 
     public int $riesgoId;
@@ -214,60 +216,25 @@ class GestionPlanes extends Component
         }
 
         $diffRel = $this->construirDiff($riesgo);
+        $resultado = $this->registrarCambioPlanes($riesgo, $sync, $diffRel);
 
-        if ($this->esBorrador) {
-            $riesgo->planesAccion()->sync($sync);
-
-            // Dejar rastro del cambio en el historial también en borrador, pero sólo
-            // si la selección realmente cambió (mismo diff que pinta la vista de
-            // actualizaciones vía data['diff']['relaciones']).
+        if ($resultado === 'borrador') {
             if (! empty($diffRel)) {
-                $riesgo->actualizaciones()->create([
-                    'user_id' => Auth::id(),
-                    'mensaje' => 'Planes de acción asociados',
-                    'estado_id' => Estado::borrador()->id,
-                    'data' => ['tipo' => 'edicion', 'diff' => ['relaciones' => ['planesAccion' => $diffRel]]],
-                ]);
                 $this->dispatch('riesgo-actualizado');
             }
 
             $this->editando = false;
             $this->dispatch('residual-actualizado', valor: $this->residualActual());
             session()->flash('ok', 'Planes de acción actualizados.');
-        } else {
-            $modo = $this->modoCambio();
-            $estadoId = $this->estadoParaActualizacion();
 
-            $data = ['tipo' => 'cambio', 'relaciones' => ['planesAccion' => ['sync' => $sync]]];
-            if (! empty($diffRel)) {
-                $data['diff'] = ['relaciones' => ['planesAccion' => $diffRel]];
-            }
-
-            $aplicarAhora = $modo === 'directo';
-
-            if ($aplicarAhora) {
-                // El cambio se aplica en el acto: se marca activated_by para que el
-                // historial lo rotule "Cambios aplicados" y no "Cambios propuestos".
-                $data['activated_by'] = Auth::user()->realname;
-                $riesgo->planesAccion()->sync($sync);
-                $riesgo->actualizaciones()->create([
-                    'user_id' => Auth::id(),
-                    'mensaje' => 'Planes de acción asociados actualizados',
-                    'estado_id' => $estadoId,
-                    'data' => $data,
-                ] + $this->columnasComiteElegido());
-                $this->dispatch('riesgo-actualizado');
-                $this->cancelarEdicion();
-                session()->flash('ok', 'Planes de acción actualizados.');
-            } else {
-                // Fuera del modo directo, cada alta/baja/cambio es su propia propuesta.
-                $this->proponerPorElemento($riesgo, 'planesAccion', $diffRel, $estadoId, 'plan de acción');
-
-                $this->dispatch('riesgo-actualizado');
-                $this->cancelarEdicion();
-                session()->flash('ok', 'Propuesta registrada. Pendiente de validación.');
-            }
+            return;
         }
+
+        $this->dispatch('riesgo-actualizado');
+        $this->cancelarEdicion();
+        session()->flash('ok', $resultado === 'directo'
+            ? 'Planes de acción actualizados.'
+            : 'Propuesta registrada. Pendiente de validación.');
     }
 
     /**

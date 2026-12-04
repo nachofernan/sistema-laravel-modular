@@ -2508,3 +2508,32 @@ Tests: `ReunionComiteTest` (`un_usuario_del_modulo_ve_las_reuniones_pero_no_las_
 `el_pdf_del_orden_del_dia_solo_existe_para_la_proxima_reunion`).
 
 Fuente: sesión 2026-12-03, con el usuario presente.
+
+## D-071 — Los riesgos también se asocian y se quitan desde el plan (2026-12-04)
+
+**Decisión.** El bloque "Riesgos que mitiga" de la ficha del plan (`RiesgosPlan`) deja de ser de sólo
+lectura: tiene "Asociar riesgo" (buscador) y quitar por fila. Es el mismo criterio que D-055 para el
+objetivo:
+- **El cambio es del riesgo, no del plan.** Se autoriza `proponerPlanes` sobre el riesgo (incluye al
+  Oficial de Cumplimiento en riesgos de integridad, D-069) y se sigue el mismo camino que el bloque
+  Planes del riesgo. La lógica compartida vive en el trait `CambiaPlanesDelRiesgo`, extraído de
+  `GestionPlanes::guardar()` sin cambio de comportamiento.
+- **Riesgo en borrador:** se asocia directo, con rastro en su historial. **Validado o aprobado:** se
+  aplica en el acto o queda una propuesta por elemento en el riesgo, con la elección de rol de
+  D-052/D-053.
+- **De a una acción**, sin selección + guardar. El sync lleva todos los planes del riesgo, también
+  los que el usuario no ve, para no detacharlos.
+- **El buscador** muestra sólo riesgos sobre los que el usuario puede proponer planes y sin propuesta
+  pendiente con este plan. Las propuestas pendientes se listan en el bloque.
+- **Quitar se bloquea** si el riesgo es validado/aprobado con respuesta Reducir/Mitigar y se quedaría
+  sin un plan que respalde su estado (misma regla y mensaje que `GestionPlanes::quitar()`).
+
+**Motivo.** Pedido del usuario: al trabajar un plan, asociarle los riesgos que mitiga sin ir a cada
+riesgo.
+
+**Descartado.** Tratar el alta como un cambio del plan (propuesta en su historial, con `proponer` sobre
+el plan): permitiría tocar riesgos de otra gerencia sin que intervenga su dueño (mismo motivo que D-055).
+
+Tests: `RiesgosPlanTest`.
+
+Fuente: sesión 2026-12-04, con el usuario presente.
