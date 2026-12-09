@@ -6,14 +6,15 @@
 @php
     // Nombres del área / responsable de un cambio de área (D-064), memorizados por id.
     $nombresRef = [];
-    $formatear = function (string $campo, $v) use ($tiposRiesgo, &$nombresRef) {
+    // $tipo: actualizable_type de la entrada, para saber de quién es un cuestionario.
+    $formatear = function (string $campo, $v, ?string $tipo = null) use ($tiposRiesgo, &$nombresRef) {
         if ($v === null || $v === '') return '—';
         if (is_bool($v)) return $v ? 'Sí' : 'No';
         if ($campo === 'tipo_riesgo_id') return $tiposRiesgo[$v] ?? '#'.$v;
         if ($campo === 'area_id') return $nombresRef["a{$v}"] ??= (\App\Models\GestionRiesgos\Area::find($v)?->nombre ?? '#'.$v);
         if ($campo === 'user_id') return $nombresRef["u{$v}"] ??= (\App\Models\User::find($v)?->realname ?? '#'.$v);
         if ($campo === 'respuesta' && is_string($v)) return \App\Enums\GestionRiesgos\RespuestaRiesgo::tryFrom($v)?->label() ?? $v;
-        if ($campo === 'evaluacion') return \App\Services\GestionRiesgos\EvaluacionRiesgo::resumen($v);
+        if (in_array($campo, ['evaluacion', 'evaluacion_estimada', 'evaluacion_final'])) return \App\Models\GestionRiesgos\Actualizacion::resumenEvaluacion($tipo, $campo, $v);
         $caracterizacion = ['temporalidad' => \App\Enums\GestionRiesgos\Temporalidad::class, 'condicion' => \App\Enums\GestionRiesgos\Condicion::class, 'responsabilidad' => \App\Enums\GestionRiesgos\Responsabilidad::class];
         if (isset($caracterizacion[$campo]) && is_string($v)) return $caracterizacion[$campo]::tryFrom($v)?->label() ?? $v;
         if (is_array($v)) return json_encode($v, JSON_UNESCAPED_UNICODE);
@@ -56,13 +57,14 @@
     $ultima = $todasClasificadas->max('cuando');
 @endphp
 
+{{-- Teletransportado a <body>: así no queda atrapado en el contexto de apilamiento de la
+     columna lateral y se superpone también al menú de la plataforma. --}}
+@teleport('body')
 <div class="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-6" wire:keydown.escape.window="cerrarActividad">
-    {{-- Bloquea el scroll de fondo mientras el modal existe: la página y el lateral sticky
-         (que es su propio contenedor con scroll). El gutter evita que el layout salte al
-         desaparecer la barra. --}}
+    {{-- Bloquea el scroll de fondo mientras el modal existe. El gutter evita que el layout
+         salte al desaparecer la barra. --}}
     <style>
         html { overflow: hidden; scrollbar-gutter: stable; }
-        aside:has(#actividad) { overflow: hidden !important; }
     </style>
     <button type="button" wire:click="cerrarActividad" class="absolute inset-0 bg-gray-900/40 backdrop-blur-[2px] cursor-default" aria-label="Cerrar"></button>
 
@@ -284,9 +286,19 @@
                                                             @foreach($diff['campos'] as $campo => $cambio)
                                                                 <tr class="align-top">
                                                                     <td class="px-3 py-1.5 font-semibold text-gray-600">{{ $etiqueta($campo) }}</td>
-                                                                    <td @class(['px-3 py-1.5 text-red-700/80 line-through decoration-red-300', 'whitespace-pre-line' => in_array($campo, $camposLargos)])>{{ $formatear($campo, $cambio['antes'] ?? null) }}</td>
-                                                                    <td @class(['px-3 py-1.5 font-semibold text-emerald-800', 'whitespace-pre-line' => in_array($campo, $camposLargos)])>{{ $formatear($campo, $cambio['despues'] ?? null) }}</td>
+                                                                    <td @class(['px-3 py-1.5 text-red-700/80 line-through decoration-red-300', 'whitespace-pre-line' => in_array($campo, $camposLargos)])>{{ $formatear($campo, $cambio['antes'] ?? null, $a->actualizable_type) }}</td>
+                                                                    <td @class(['px-3 py-1.5 font-semibold text-emerald-800', 'whitespace-pre-line' => in_array($campo, $camposLargos)])>{{ $formatear($campo, $cambio['despues'] ?? null, $a->actualizable_type) }}</td>
                                                                 </tr>
+                                                                @php $preguntas = \App\Models\GestionRiesgos\Actualizacion::cambiosEvaluacion($a->actualizable_type, $campo, $cambio['antes'] ?? null, $cambio['despues'] ?? null); @endphp
+                                                                @if($preguntas)
+                                                                    <tr>
+                                                                        <td></td>
+                                                                        <td colspan="2" class="px-3 pb-2">
+                                                                            <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Preguntas que cambiaron</p>
+                                                                            @include('gestionriesgos.partials.detalle-evaluacion', ['lineas' => $preguntas])
+                                                                        </td>
+                                                                    </tr>
+                                                                @endif
                                                             @endforeach
                                                         </tbody>
                                                     </table>
@@ -297,7 +309,7 @@
                                                     @foreach($data['campos'] as $campo => $valor)
                                                         <div class="flex gap-3 px-3 py-1.5">
                                                             <dt class="w-32 shrink-0 font-semibold text-gray-600">{{ $etiqueta($campo) }}</dt>
-                                                            <dd class="text-gray-800 whitespace-pre-line">{{ $formatear($campo, $valor) }}</dd>
+                                                            <dd class="text-gray-800 whitespace-pre-line">{{ $formatear($campo, $valor, $a->actualizable_type) }}</dd>
                                                         </div>
                                                     @endforeach
                                                 </dl>
@@ -424,3 +436,4 @@
         </div>
     </div>
 </div>
+@endteleport

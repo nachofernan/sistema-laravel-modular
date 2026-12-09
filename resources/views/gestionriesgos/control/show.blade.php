@@ -69,7 +69,7 @@
         </div>
 
         {{-- Lateral: cuánto mitiga, quién lo gestiona, qué pasó --}}
-        <aside class="lg:col-span-4 space-y-5 order-1 lg:order-2 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:pb-2 lg:-mr-2 lg:pr-2">
+        <aside class="lg:col-span-4 space-y-5 order-1 lg:order-2">
             @livewire('gestion-riesgos.control.show.valor-control', ['control' => $control])
             @livewire('gestion-riesgos.control.show.info-control', ['control' => $control])
             @livewire('gestion-riesgos.cambio-area', ['modelType' => 'control', 'modelId' => $control->id])

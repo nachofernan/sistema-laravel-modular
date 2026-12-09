@@ -336,4 +336,21 @@ class ValorPlanTest extends TestCase
         $this->assertSame(12, $this->residual($riesgo)); // el real (2/2) reemplaza al estimado (6/0)
         $this->assertTrue(PlanAccion::with('tareas.estado')->find($plan->id)->finalizado);
     }
+
+    #[Test]
+    public function el_diff_de_una_reevaluacion_de_plan_nombra_la_pregunta_que_cambio(): void
+    {
+        $ceros = fn () => array_fill(1, 5, 0);
+        $antes = ['probabilidad' => $ceros(), 'impacto' => $ceros()];
+        $despues = ['probabilidad' => [1 => 1] + $ceros(), 'impacto' => $ceros()];
+
+        $this->assertSame(
+            ['Probabilidad · '.config('plan_preguntas.probabilidad.0.final').': No → Sí'],
+            Actualizacion::cambiosEvaluacion(PlanAccion::class, 'evaluacion_final', $antes, $despues),
+        );
+        $this->assertSame(
+            ['Probabilidad · '.config('plan_preguntas.probabilidad.0.estimada').': No → Sí'],
+            Actualizacion::cambiosEvaluacion(PlanAccion::class, 'evaluacion_estimada', $antes, $despues),
+        );
+    }
 }

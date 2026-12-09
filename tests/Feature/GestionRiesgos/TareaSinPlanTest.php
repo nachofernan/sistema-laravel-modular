@@ -98,6 +98,25 @@ class TareaSinPlanTest extends TestCase
     }
 
     #[Test]
+    public function quitar_la_unica_tarea_de_un_plan_avisa_que_queda_borrada(): void
+    {
+        $plan = $this->plan();
+        $otroPlan = $this->plan();
+        $soloDeEste = $this->tarea($plan);
+        $compartida = $this->tarea($plan, $otroPlan);
+
+        Livewire::actingAs($this->gerente)
+            ->test(GestionTareas::class, ['plan' => $plan])
+            ->call('activarEdicion')
+            ->assertViewHas('quedanBorradas', [])
+            ->call('quitar', $compartida->id)
+            ->assertViewHas('quedanBorradas', [])
+            ->call('quitar', $soloDeEste->id)
+            ->assertViewHas('quedanBorradas', [$soloDeEste->nombre])
+            ->assertSeeHtml('quedan sin plan y se borran');
+    }
+
+    #[Test]
     public function una_propuesta_aplicada_que_quita_la_tarea_de_su_unico_plan_la_borra(): void
     {
         $plan = $this->plan('validado');

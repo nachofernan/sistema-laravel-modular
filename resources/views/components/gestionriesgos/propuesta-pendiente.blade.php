@@ -105,6 +105,7 @@
                         <span class="line-through text-gray-400 decoration-gray-300">{{ \Illuminate\Support\Str::limit($fila['antes'], 80) }}</span>
                         <span class="mx-1 text-amber-500">→</span>
                         <span class="font-semibold text-gray-900">{{ \Illuminate\Support\Str::limit($fila['despues'], 160) }}</span>
+                        @include('gestionriesgos.partials.detalle-evaluacion', ['lineas' => $fila['detalle'] ?? []])
                     </dd>
                 </div>
             @endforeach

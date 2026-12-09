@@ -51,6 +51,7 @@
                                     <span class="line-through opacity-50 ml-1">{{ $fila['antes'] }}</span>
                                     <span class="mx-1 opacity-40">→</span>
                                     <span class="font-semibold">{{ $fila['despues'] }}</span>
+                                    @include('gestionriesgos.partials.detalle-evaluacion', ['lineas' => $fila['detalle'] ?? []])
                                 </div>
                             @endforeach
                         </div>

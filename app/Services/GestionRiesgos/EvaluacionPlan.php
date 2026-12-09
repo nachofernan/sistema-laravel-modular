@@ -71,4 +71,34 @@ class EvaluacionPlan
 
         return "Prob. −{$r['probabilidad']} · Imp. −{$r['impacto']}";
     }
+
+    /**
+     * Las preguntas cuya respuesta cambió entre dos evaluaciones, una línea cada una:
+     * «Eje · pregunta: Sí → No», con la redacción de $variante ('estimada' o 'final'). Sin
+     * evaluación previa no hay nada que comparar.
+     * Test: el_diff_de_una_reevaluacion_de_plan_nombra_la_pregunta_que_cambio.
+     *
+     * @return list<string>
+     */
+    public static function cambios(?array $antes, ?array $despues, string $variante = 'estimada'): array
+    {
+        if (empty($antes) || empty($despues)) {
+            return [];
+        }
+
+        $texto = fn ($v) => $v === null ? '—' : ((int) $v === 1 ? 'Sí' : 'No');
+        $lineas = [];
+        foreach (config('plan_preguntas') as $eje => $preguntas) {
+            foreach ($preguntas as $p) {
+                $va = $antes[$eje][$p['id']] ?? null;
+                $vd = $despues[$eje][$p['id']] ?? null;
+                if (($va === null ? null : (int) $va) === ($vd === null ? null : (int) $vd)) {
+                    continue;
+                }
+                $lineas[] = ucfirst($eje).' · '.($p[$variante] ?? $p['estimada']).': '.$texto($va).' → '.$texto($vd);
+            }
+        }
+
+        return $lineas;
+    }
 }

@@ -417,4 +417,19 @@ class EvaluacionAmbientalTest extends TestCase
 
         $this->assertSame($this->clasico->id, $riesgo->fresh()->tipo_riesgo_id);
     }
+
+    #[Test]
+    public function el_diff_de_un_recalculo_ambiental_nombra_el_criterio_y_la_materialidad(): void
+    {
+        $base = ['control' => 3, 'frecuencia' => 3, 'medio' => 2, 'naturaleza' => 2, 'magnitud' => 2, 'materialidad_impacto' => [1], 'materialidad_financiera' => []];
+        $antes = ['metodo' => 'ambiental', 'respuestas' => $base];
+        $despues = ['metodo' => 'ambiental', 'respuestas' => ['control' => 1, 'materialidad_impacto' => [2]] + $base];
+
+        $this->assertSame([
+            'Control: Aspecto parcialmente controlado (3) → Aspecto controlado (1)',
+            'Materialidad de impacto · se marca «Consumo de agua»',
+            'Materialidad de impacto · se desmarca «Consumo de combustibles fósiles»',
+        ], EvaluacionRiesgo::cambios($antes, $despues));
+        $this->assertSame([], EvaluacionRiesgo::cambios(null, $despues), 'Un alta no tiene con qué comparar.');
+    }
 }

@@ -701,8 +701,7 @@ class Actualizacion extends Model implements HasMedia
             'fecha' => 'Fecha límite', 'porcentaje_avance' => 'Avance', 'interno' => 'Interno',
             'eje' => 'Eje que mitiga', 'area_id' => 'Área', 'user_id' => 'Responsable', 'estado' => 'Estado', 'evaluacion_estimada' => 'Valor estimado', 'evaluacion_final' => 'Valor final',
         ];
-        $esControl = $this->actualizable_type === Control::class;
-        $formatear = function ($campo, $valor) use ($tiposRiesgo, $esControl, $areas, $usuarios) {
+        $formatear = function ($campo, $valor) use ($tiposRiesgo, $areas, $usuarios) {
             if ($valor === null || $valor === '') {
                 return '—';
             }
@@ -711,8 +710,7 @@ class Actualizacion extends Model implements HasMedia
                 'tipo_riesgo_id' => $tiposRiesgo[$valor] ?? '#'.$valor,
                 'area_id' => $areas[$valor] ?? '#'.$valor,
                 'user_id' => $usuarios[$valor] ?? '#'.$valor,
-                'evaluacion' => $esControl ? EvaluacionControl::resumen($valor) : EvaluacionRiesgo::resumen($valor),
-                'evaluacion_estimada', 'evaluacion_final' => EvaluacionPlan::resumen($valor),
+                'evaluacion', 'evaluacion_estimada', 'evaluacion_final' => self::resumenEvaluacion($this->actualizable_type, $campo, $valor),
                 'temporalidad' => Temporalidad::tryFrom($valor)?->label() ?? $valor,
                 'condicion' => Condicion::tryFrom($valor)?->label() ?? $valor,
                 'responsabilidad' => Responsabilidad::tryFrom($valor)?->label() ?? $valor,
@@ -733,6 +731,8 @@ class Actualizacion extends Model implements HasMedia
                 'etiqueta' => $etiquetas[$campo] ?? ucfirst(str_replace('_', ' ', $campo)),
                 'antes' => $formatear($campo, $cambio['antes'] ?? null),
                 'despues' => $formatear($campo, $cambio['despues'] ?? null),
+                // Un recálculo: qué preguntas cambiaron, para que «antes → después» se entienda.
+                'detalle' => self::cambiosEvaluacion($this->actualizable_type, $campo, $cambio['antes'] ?? null, $cambio['despues'] ?? null),
             ];
         }
 
@@ -759,6 +759,40 @@ class Actualizacion extends Model implements HasMedia
         }
 
         return ['campos' => $campos, 'relaciones' => $relaciones];
+    }
+
+    /**
+     * Un cuestionario guardado (riesgo, control o plan) en una línea, según de quién es el campo.
+     * Lo usan diffLegible() y el modal de actividad.
+     */
+    public static function resumenEvaluacion(?string $actualizableType, string $campo, mixed $valor): string
+    {
+        return match (true) {
+            in_array($campo, ['evaluacion_estimada', 'evaluacion_final']) => EvaluacionPlan::resumen(is_array($valor) ? $valor : null),
+            $actualizableType === Control::class => EvaluacionControl::resumen(is_array($valor) ? $valor : null),
+            default => EvaluacionRiesgo::resumen(is_array($valor) ? $valor : null),
+        };
+    }
+
+    /**
+     * Las preguntas que cambiaron entre dos versiones de un cuestionario, una línea cada una;
+     * vacío si el campo no es un cuestionario. Lo usan diffLegible() y el modal de actividad.
+     * Tests: el_diff_de_un_recalculo_nombra_la_pregunta_que_cambio y sus pares de control y plan.
+     *
+     * @return list<string>
+     */
+    public static function cambiosEvaluacion(?string $actualizableType, string $campo, mixed $antes, mixed $despues): array
+    {
+        $antes = is_array($antes) ? $antes : null;
+        $despues = is_array($despues) ? $despues : null;
+
+        return match (true) {
+            $campo === 'evaluacion_estimada' => EvaluacionPlan::cambios($antes, $despues, 'estimada'),
+            $campo === 'evaluacion_final' => EvaluacionPlan::cambios($antes, $despues, 'final'),
+            $campo !== 'evaluacion' => [],
+            $actualizableType === Control::class => EvaluacionControl::cambios($antes, $despues),
+            default => EvaluacionRiesgo::cambios($antes, $despues),
+        };
     }
 
     /**

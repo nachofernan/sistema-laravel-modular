@@ -167,7 +167,7 @@
                                     @foreach($data['diff']['campos'] as $campo => $cambio)
                                         @php
                                             $valorDiff = fn ($v) => match (true) {
-                                                $campo === 'evaluacion' => \App\Services\GestionRiesgos\EvaluacionRiesgo::resumen($v),
+                                                in_array($campo, ['evaluacion', 'evaluacion_estimada', 'evaluacion_final']) => \App\Models\GestionRiesgos\Actualizacion::resumenEvaluacion($actualizacion->actualizable_type, $campo, $v),
                                                 is_bool($v) => $v ? 'sí' : 'no',
                                                 default => $v ?? '—',
                                             };
@@ -177,6 +177,7 @@
                                             <span class="line-through opacity-50 ml-1">{{ $valorDiff($cambio['antes'] ?? null) }}</span>
                                             <span class="mx-1 opacity-40">→</span>
                                             <span class="font-semibold">{{ $valorDiff($cambio['despues'] ?? null) }}</span>
+                                            @include('gestionriesgos.partials.detalle-evaluacion', ['lineas' => \App\Models\GestionRiesgos\Actualizacion::cambiosEvaluacion($actualizacion->actualizable_type, $campo, $cambio['antes'] ?? null, $cambio['despues'] ?? null)])
                                         </div>
                                     @endforeach
                                 @endif

@@ -123,6 +123,10 @@
                                     <span class="line-through text-gray-400 decoration-gray-300" x-text="fila.antes"></span>
                                     <span class="mx-1 text-amber-500">→</span>
                                     <span class="font-semibold text-gray-900" x-text="fila.despues"></span>
+                                    {{-- Preguntas que cambiaron en un recálculo (Actualizacion::cambiosEvaluacion()). --}}
+                                    <ul class="mt-1 space-y-0.5 text-[11px] leading-4 text-gray-600 list-disc pl-4" x-show="(fila.detalle || []).length">
+                                        <template x-for="linea in (fila.detalle || [])"><li x-text="linea"></li></template>
+                                    </ul>
                                 </dd>
                             </div>
                         </template>

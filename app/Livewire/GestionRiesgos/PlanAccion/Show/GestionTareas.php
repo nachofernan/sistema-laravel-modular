@@ -407,6 +407,31 @@ class GestionTareas extends Component
         ], fn ($a) => ! empty($a));
     }
 
+    /**
+     * Nombres de las tareas que se quitan en la edición en curso y quedarían sin ningún otro plan
+     * vigente: al aplicarse el cambio se borran (D-078), y el botón de guardar lo avisa antes.
+     * Test: quitar_la_unica_tarea_de_un_plan_avisa_que_queda_borrada.
+     *
+     * @return array<int, string>
+     */
+    private function quedanBorradas(array $diff): array
+    {
+        $quitadas = collect($diff['quita'] ?? [])->pluck('id');
+        if ($quitadas->isEmpty()) {
+            return [];
+        }
+        $borrado = Estado::borrado()->id;
+
+        return Tarea::whereIn('id', $quitadas)
+            ->where('estado_id', '!=', $borrado)
+            ->whereDoesntHave('planesAccion', fn ($q) => $q
+                ->where('planes_accion.estado_id', '!=', $borrado)
+                ->where('planes_accion.id', '!=', $this->planId))
+            ->orderBy('nombre')
+            ->pluck('nombre')
+            ->all();
+    }
+
     /** Ver PropuestasEnBloque::elementoConPropuesta(). */
     private function entidadDelBloque(): Model
     {
@@ -467,12 +492,15 @@ class GestionTareas extends Component
                 ->get()
             : collect();
 
+        $diffEnCurso = $this->editando ? $this->construirDiff($plan) : [];
+
         return view('livewire.gestionriesgos.plan-accion.show.gestion-tareas', [
             'modo' => $this->modoCambio(),
             'bloqueados' => $bloqueados,
             'propuestas' => $propuestas,
             'marcas' => $this->marcasDe($propuestas, 'tareas'),
-            'diffEnCurso' => $this->editando ? $this->construirDiff($plan) : [],
+            'diffEnCurso' => $diffEnCurso,
+            'quedanBorradas' => $this->quedanBorradas($diffEnCurso),
             'resultados' => $resultados,
             // Modal de tarea nueva: cualquier área (D-030), y los responsables de la elegida.
             'areasNueva' => $this->creandoTarea ? Area::orderBy('nombre')->get(['id', 'nombre']) : collect(),

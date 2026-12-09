@@ -203,7 +203,11 @@ class EvaluacionRiesgo
         return null;
     }
 
-    /** Las respuestas en una línea, para el historial y las propuestas. */
+    /**
+     * Las respuestas en una línea, para el historial y las propuestas. En el clásico, lo que da
+     * cada eje (no la ristra de respuestas, que no se lee); el detalle pregunta por pregunta
+     * lo da cambios().
+     */
     public static function resumen(?array $evaluacion): string
     {
         if (empty($evaluacion['respuestas'])) {
@@ -212,7 +216,7 @@ class EvaluacionRiesgo
         $r = $evaluacion['respuestas'];
 
         return match (MetodoEvaluacion::tryFrom($evaluacion['metodo'] ?? '')) {
-            MetodoEvaluacion::Clasica => 'Prob. '.implode('·', $r['probabilidad']).' · Imp. '.implode('·', $r['impacto']),
+            MetodoEvaluacion::Clasica => 'Prob. '.max(1, array_sum($r['probabilidad'])).' · Imp. '.max(1, array_sum($r['impacto'])),
             MetodoEvaluacion::Ambiental => sprintf(
                 'Control %d + Frec. %d · Medio %d + Nat. %d + Mag. %d · %d materialidades (+%d)',
                 $r['control'], $r['frecuencia'], $r['medio'], $r['naturaleza'], $r['magnitud'],
@@ -221,5 +225,78 @@ class EvaluacionRiesgo
             ),
             default => '—',
         };
+    }
+
+    /**
+     * Las preguntas cuya respuesta cambió entre dos evaluaciones, una línea cada una:
+     * «Eje · pregunta: respuesta antes → respuesta después». Si cambió el método, una sola
+     * línea que lo dice. Sin evaluación previa (un alta) no hay nada que comparar.
+     * Tests: el_diff_de_un_recalculo_nombra_la_pregunta_que_cambio,
+     * el_diff_de_un_recalculo_ambiental_nombra_el_criterio_y_la_materialidad.
+     *
+     * @return list<string>
+     */
+    public static function cambios(?array $antes, ?array $despues): array
+    {
+        if (empty($antes['respuestas']) || empty($despues['respuestas'])) {
+            return [];
+        }
+        $metodo = MetodoEvaluacion::tryFrom($despues['metodo'] ?? '');
+        if (($antes['metodo'] ?? null) !== ($despues['metodo'] ?? null)) {
+            return ['Cambió el método de evaluación a '.($metodo?->label() ?? '—')];
+        }
+        $ra = $antes['respuestas'];
+        $rd = $despues['respuestas'];
+        $lineas = [];
+
+        if ($metodo === MetodoEvaluacion::Clasica) {
+            foreach (config('riesgo_preguntas') as $eje => $preguntas) {
+                foreach ($preguntas as $i => $p) {
+                    $va = self::respuestaClasica($ra[$eje] ?? [], $p['id'], $i);
+                    $vd = self::respuestaClasica($rd[$eje] ?? [], $p['id'], $i);
+                    if ($va !== $vd) {
+                        $texto = fn (?int $v) => $v === null ? '—' : (collect($p['opciones'])->firstWhere('v', $v)['t'] ?? (string) $v);
+                        $lineas[] = ucfirst($eje).' · '.$p['pregunta'].': '.$texto($va).' → '.$texto($vd);
+                    }
+                }
+            }
+
+            return $lineas;
+        }
+
+        $config = config('riesgo_ambiental');
+        foreach (self::EJES_AMBIENTALES as $eje => $ruta) {
+            $va = $ra[$eje] ?? null;
+            $vd = $rd[$eje] ?? null;
+            if ($va !== $vd) {
+                $criterio = data_get($config, $ruta);
+                $texto = fn ($v) => $v === null ? '—' : (collect($criterio['opciones'])->firstWhere('v', $v)['t'] ?? '').' ('.$v.')';
+                $lineas[] = $criterio['titulo'].': '.$texto($va).' → '.$texto($vd);
+            }
+        }
+        foreach (['impacto', 'financiera'] as $lista) {
+            $materialidad = $config['materialidad'][$lista];
+            $a = $ra["materialidad_$lista"] ?? [];
+            $d = $rd["materialidad_$lista"] ?? [];
+            foreach (array_diff($d, $a) as $id) {
+                $lineas[] = $materialidad['titulo'].' · se marca «'.($materialidad['items'][$id] ?? '#'.$id).'»';
+            }
+            foreach (array_diff($a, $d) as $id) {
+                $lineas[] = $materialidad['titulo'].' · se desmarca «'.($materialidad['items'][$id] ?? '#'.$id).'»';
+            }
+        }
+
+        return $lineas;
+    }
+
+    /**
+     * La respuesta a una pregunta clásica. Se guarda por id de pregunta; algún registro viejo del
+     * historial la tiene como lista, por posición.
+     */
+    private static function respuestaClasica(array $respuestas, int $id, int $posicion): ?int
+    {
+        $valor = array_is_list($respuestas) ? ($respuestas[$posicion] ?? null) : ($respuestas[$id] ?? null);
+
+        return $valor === null ? null : (int) $valor;
     }
 }

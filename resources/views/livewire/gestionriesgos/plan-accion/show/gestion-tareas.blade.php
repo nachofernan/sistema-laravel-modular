@@ -84,6 +84,10 @@
             @if($editando)
                 @include('livewire.gestionriesgos.riesgo.show.partials.barra-edicion', [
                     'modo' => $modo, 'diff' => $diffEnCurso, 'agregarLabel' => 'Agregar tarea',
+                    // Sin plan, una tarea queda borrada (D-078): se avisa antes de guardar.
+                    'confirmar' => $quedanBorradas
+                        ? ($modo === 'directo' ? 'Al guardar' : 'Si se aprueba el cambio').', estas tareas quedan sin plan y se borran: '.implode(', ', $quedanBorradas).'. ¿Seguir?'
+                        : null,
                 ])
             @endif
         </x-slot:pie>

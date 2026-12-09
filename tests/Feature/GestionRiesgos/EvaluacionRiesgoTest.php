@@ -160,7 +160,25 @@ class EvaluacionRiesgoTest extends TestCase
         $this->assertEquals('borrador', $propuesta->estado->nombre);
         $this->assertEquals(['evaluacion'], array_keys($propuesta->data['diff']['campos']));
         $this->assertSame('Respuestas del cuestionario', $propuesta->diffLegible()['campos'][0]['etiqueta']);
-        $this->assertSame('Prob. 1·2·0·1·2 · Imp. 1·1·0·0·1·0·0·0·0·0', $propuesta->diffLegible()['campos'][0]['despues']);
+        $this->assertSame('Prob. 6 · Imp. 3', $propuesta->diffLegible()['campos'][0]['despues']);
+    }
+
+    #[Test]
+    public function el_diff_de_un_recalculo_nombra_la_pregunta_que_cambio(): void
+    {
+        $empleado = User::factory()->colaborador()->create(['area_id' => $this->gerencia->id]);
+        $riesgo = Riesgo::factory()->validado()->create([
+            'area_id' => $this->gerencia->id, 'probabilidad' => 6, 'impacto' => 3, 'evaluacion' => $this->evaluacion(),
+        ]);
+        // Pregunta 1 de 2 a 1, pregunta 2 de 1 a 2; el impacto no se toca.
+        $this->recalcular($empleado, $riesgo, [1 => 1, 2 => 2, 3 => 0, 4 => 1, 5 => 2], self::IMPACTO);
+
+        $detalle = $riesgo->actualizaciones()->latest('id')->firstOrFail()->diffLegible()['campos'][0]['detalle'];
+
+        $this->assertSame([
+            'Probabilidad · ¿Este riesgo ya ocurrió en el pasado en esta área o similares?: Ha ocurrido varias veces → Ocurrió hace poco',
+            'Probabilidad · ¿Existen condiciones actuales que favorezcan que ocurra?: Algunas condiciones → Muchas condiciones',
+        ], $detalle);
     }
 
     #[Test]

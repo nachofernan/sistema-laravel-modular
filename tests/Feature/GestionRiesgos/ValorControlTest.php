@@ -5,6 +5,7 @@ namespace Tests\Feature\GestionRiesgos;
 use App\Enums\GestionRiesgos\RespuestaRiesgo;
 use App\Livewire\GestionRiesgos\Control\Show\FichaControl;
 use App\Livewire\GestionRiesgos\Control\Show\ValorControl;
+use App\Models\GestionRiesgos\Actualizacion;
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Control;
 use App\Models\GestionRiesgos\Estado;
@@ -550,5 +551,21 @@ class ValorControlTest extends TestCase
 
         $this->assertSame(4, $control->fresh()->mitigacion_default);
         $this->assertCount(0, $control->actualizaciones);
+    }
+
+    #[Test]
+    public function el_diff_de_una_reevaluacion_de_control_nombra_la_pregunta_que_cambio(): void
+    {
+        $antes = EvaluacionControl::desdeRespuestas($this->cuestionarioCompleto());
+        $despues = $antes;
+        $despues['respuestas']['responsable'] = 1 - $antes['respuestas']['responsable'];
+        $texto = fn (int $v) => $v === 1 ? 'Sí' : 'No';
+
+        $lineas = Actualizacion::cambiosEvaluacion(Control::class, 'evaluacion', $antes, $despues);
+
+        $this->assertSame([
+            '¿Tiene identificado un responsable?: '.$texto($antes['respuestas']['responsable']).' → '.$texto($despues['respuestas']['responsable']),
+        ], $lineas);
+        $this->assertStringStartsWith('Puntaje', Actualizacion::resumenEvaluacion(Control::class, 'evaluacion', $despues));
     }
 }

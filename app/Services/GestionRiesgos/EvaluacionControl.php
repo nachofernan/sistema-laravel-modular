@@ -135,4 +135,35 @@ class EvaluacionControl
 
         return $operativo ? $texto : $texto.' (expresión de deseo, mitiga 0)';
     }
+
+    /**
+     * Las preguntas cuya respuesta cambió entre dos evaluaciones, una línea cada una:
+     * «pregunta: Sí → No». Sin evaluación previa no hay nada que comparar.
+     * Test: el_diff_de_una_reevaluacion_de_control_nombra_la_pregunta_que_cambio.
+     *
+     * @return list<string>
+     */
+    public static function cambios(?array $antes, ?array $despues): array
+    {
+        if (empty($antes['respuestas']) || empty($despues['respuestas'])) {
+            return [];
+        }
+
+        $lineas = [];
+        foreach (config('control_preguntas.preguntas') as $p) {
+            $va = $antes['respuestas'][$p['id']] ?? null;
+            $vd = $despues['respuestas'][$p['id']] ?? null;
+            if (($va === null ? null : (int) $va) === ($vd === null ? null : (int) $vd)) {
+                continue;
+            }
+            $texto = fn ($v) => match ($v === null ? null : (int) $v) {
+                1 => $p['si_texto'] ?? 'Sí',
+                0 => $p['no_texto'] ?? 'No',
+                default => '—',
+            };
+            $lineas[] = $p['texto'].': '.$texto($va).' → '.$texto($vd);
+        }
+
+        return $lineas;
+    }
 }
