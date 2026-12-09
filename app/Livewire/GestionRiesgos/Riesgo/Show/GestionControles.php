@@ -3,6 +3,7 @@
 namespace App\Livewire\GestionRiesgos\Riesgo\Show;
 
 use App\Livewire\GestionRiesgos\Riesgo\Show\Concerns\BuscaEnModal;
+use App\Livewire\GestionRiesgos\Riesgo\Show\Concerns\CambiaControlesDelRiesgo;
 use App\Livewire\GestionRiesgos\Riesgo\Show\Concerns\PropuestasEnBloque;
 use App\Models\GestionRiesgos\Actualizacion;
 use App\Models\GestionRiesgos\Control;
@@ -29,6 +30,7 @@ use Livewire\Component;
 class GestionControles extends Component
 {
     use BuscaEnModal;
+    use CambiaControlesDelRiesgo;
     use PropuestasEnBloque;
 
     public int $riesgoId;
@@ -165,10 +167,9 @@ class GestionControles extends Component
     }
 
     /**
-     * Si el riesgo está en borrador, sincroniza los controles de inmediato. Si
-     * no, arma el diff (agrega/quita) y lo guarda
-     * como Actualizacion; según el estado que le toque (estadoParaActualizacion())
-     * la aplica en el momento o la deja pendiente de validación.
+     * Arma el sync (con los ocultos) y el diff (agrega/quita) y los registra como
+     * cambio del riesgo (CambiaControlesDelRiesgo): en borrador sincroniza, en modo
+     * directo aplica, y si no deja una propuesta por elemento.
      */
     public function guardar(): void
     {
@@ -185,59 +186,22 @@ class GestionControles extends Component
 
         $diffRel = $this->construirDiff($riesgo);
 
-        if ($this->esBorrador) {
-            $riesgo->controles()->sync($sync);
+        $resultado = $this->registrarCambioControles($riesgo, $sync, $diffRel);
 
-            // Dejar rastro del cambio en el historial también en borrador, pero sólo
-            // si la selección realmente cambió (mismo diff que pinta la vista de
-            // actualizaciones vía data['diff']['relaciones']).
+        if ($resultado === 'borrador') {
             if (! empty($diffRel)) {
-                $riesgo->actualizaciones()->create([
-                    'user_id' => Auth::id(),
-                    'mensaje' => 'Controles de mitigación asociados',
-                    'estado_id' => Estado::borrador()->id,
-                    'data' => ['tipo' => 'edicion', 'diff' => ['relaciones' => ['controles' => $diffRel]]],
-                ]);
                 $this->dispatch('riesgo-actualizado');
             }
-
             $this->editando = false;
             $this->dispatch('residual-actualizado', valor: $this->residualActual());
             session()->flash('ok', 'Controles actualizados.');
-        } else {
-            $modo = $this->modoCambio();
-            $estadoId = $this->estadoParaActualizacion();
 
-            $data = ['tipo' => 'cambio', 'relaciones' => ['controles' => ['sync' => $sync]]];
-            if (! empty($diffRel)) {
-                $data['diff'] = ['relaciones' => ['controles' => $diffRel]];
-            }
-
-            $aplicarAhora = $modo === 'directo';
-
-            if ($aplicarAhora) {
-                // El cambio se aplica en el acto: se marca activated_by para que el
-                // historial lo rotule "Cambios aplicados" y no "Cambios propuestos".
-                $data['activated_by'] = Auth::user()->realname;
-                $riesgo->controles()->sync($sync);
-                $riesgo->actualizaciones()->create([
-                    'user_id' => Auth::id(),
-                    'mensaje' => 'Controles de mitigación actualizados',
-                    'estado_id' => $estadoId,
-                    'data' => $data,
-                ] + $this->columnasComiteElegido());
-                $this->dispatch('riesgo-actualizado');
-                $this->cancelarEdicion();
-                session()->flash('ok', 'Controles actualizados.');
-            } else {
-                // Fuera del modo directo, cada alta/baja/cambio es su propia propuesta.
-                $this->proponerPorElemento($riesgo, 'controles', $diffRel, $estadoId, 'control');
-
-                $this->dispatch('riesgo-actualizado');
-                $this->cancelarEdicion();
-                session()->flash('ok', 'Propuesta registrada. Pendiente de envío a comité.');
-            }
+            return;
         }
+
+        $this->dispatch('riesgo-actualizado');
+        $this->cancelarEdicion();
+        session()->flash('ok', $resultado === 'directo' ? 'Controles actualizados.' : 'Propuesta registrada. Pendiente de envío a comité.');
     }
 
     /**

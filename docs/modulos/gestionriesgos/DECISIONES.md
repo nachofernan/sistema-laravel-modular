@@ -2839,3 +2839,33 @@ Tests: `la_advertencia_de_cobertura_sigue_el_nivel_y_el_plazo_del_plan`,
 `la_advertencia_nombra_el_plan_y_su_fecha_de_finalizacion`.
 
 Fuente: sesión 2026-12-09, con el usuario presente.
+
+## D-082 — Los riesgos de un control también se asocian y se quitan desde el control (2026-12-09)
+
+**Decisión.** El bloque "Riesgos que mitiga" de la ficha del control (`Control\Show\RiesgosControl`)
+suma **Asociar riesgo** (un modal de búsqueda) y una **X para quitar** en cada fila. Copia el patrón de
+D-071 (riesgos desde el plan):
+- Cada alta o baja es un **cambio del riesgo**: pide `proponer` sobre ese riesgo y queda en su
+  historial.
+- En borrador se sincroniza. Fuera de borrador se aplica en el acto o queda una propuesta por
+  elemento, según el modo.
+- El modal solo ofrece los riesgos sobre los que el usuario puede proponer.
+- No se asocia nada rechazado.
+- Un riesgo con una propuesta pendiente de este control no se vuelve a tocar hasta resolverla.
+
+La lógica de guardar salió de `GestionControles::guardar()` a un trait,
+`Riesgo\Show\Concerns\CambiaControlesDelRiesgo` (hermano de `CambiaPlanesDelRiesgo`), y la usan los
+dos bloques. El sync va sin atributos de pivot, así se conserva la evidencia de cada relación, y lleva
+también los controles que el usuario no ve.
+
+**Motivo.** Pedido del usuario: crear un control, definirlo y mandarlo directamente a los riesgos que
+quiera, sin entrar riesgo por riesgo.
+
+**Descartado.** Que el control tenga su propio permiso para asociar: la relación modifica el residual
+del riesgo, y por eso la decide quien gestiona el riesgo.
+
+Tests: `RiesgosControlTest` (`un_control_agrega_un_riesgo_en_borrador`,
+`un_control_propone_agregar_un_riesgo_validado`, `no_se_asocia_un_riesgo_de_otra_gerencia_desde_el_control`,
+`un_control_quita_un_riesgo_y_conserva_los_otros_controles`, `no_se_asocia_desde_un_control_rechazado`).
+
+Fuente: sesión 2026-12-09, con el usuario presente.
