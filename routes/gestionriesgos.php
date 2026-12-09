@@ -51,6 +51,8 @@ Route::prefix('gestionriesgos')->name('gestionriesgos.')->middleware(['role:Gest
         ->name('riesgos.aprobar');
     Route::post('riesgos/{riesgo}/rechazar', [RiesgoController::class, 'rechazar'])
         ->name('riesgos.rechazar');
+    Route::post('riesgos/{riesgo}/cancelar-envio', [RiesgoController::class, 'cancelarEnvio'])
+        ->name('riesgos.cancelar-envio');
     Route::post('riesgos/{riesgo}/actualizaciones', [ActualizacionController::class, 'storeRiesgo'])
         ->name('riesgos.actualizaciones.store');
 
@@ -67,6 +69,8 @@ Route::prefix('gestionriesgos')->name('gestionriesgos.')->middleware(['role:Gest
         ->name('controles.aprobar');
     Route::post('controles/{control}/rechazar', [ControlController::class, 'rechazar'])
         ->name('controles.rechazar');
+    Route::post('controles/{control}/cancelar-envio', [ControlController::class, 'cancelarEnvio'])
+        ->name('controles.cancelar-envio');
     Route::get('testeos/{testeo}/adjuntos/{media}', [ControlController::class, 'descargarAdjuntoTesteo'])
         ->name('testeos.adjuntos.download');
     Route::post('controles/{control}/actualizaciones', [ActualizacionController::class, 'storeControl'])
@@ -85,6 +89,8 @@ Route::prefix('gestionriesgos')->name('gestionriesgos.')->middleware(['role:Gest
         ->name('objetivos.aprobar');
     Route::post('objetivos/{objetivo}/rechazar', [ObjetivoController::class, 'rechazar'])
         ->name('objetivos.rechazar');
+    Route::post('objetivos/{objetivo}/cancelar-envio', [ObjetivoController::class, 'cancelarEnvio'])
+        ->name('objetivos.cancelar-envio');
     Route::post('objetivos/{objetivo}/actualizaciones', [ActualizacionController::class, 'storeObjetivo'])
         ->name('objetivos.actualizaciones.store');
 
@@ -101,6 +107,8 @@ Route::prefix('gestionriesgos')->name('gestionriesgos.')->middleware(['role:Gest
         ->name('planes.aprobar');
     Route::post('planes/{planAccion}/rechazar', [PlanAccionController::class, 'rechazar'])
         ->name('planes.rechazar');
+    Route::post('planes/{planAccion}/cancelar-envio', [PlanAccionController::class, 'cancelarEnvio'])
+        ->name('planes.cancelar-envio');
     Route::post('planes/{planAccion}/actualizaciones', [ActualizacionController::class, 'storePlan'])
         ->name('planes.actualizaciones.store');
 
@@ -118,6 +126,8 @@ Route::prefix('gestionriesgos')->name('gestionriesgos.')->middleware(['role:Gest
         ->name('tareas.aprobar');
     Route::post('tareas/{tarea}/rechazar', [TareaController::class, 'rechazar'])
         ->name('tareas.rechazar');
+    Route::post('tareas/{tarea}/cancelar-envio', [TareaController::class, 'cancelarEnvio'])
+        ->name('tareas.cancelar-envio');
     Route::post('tareas/{tarea}/actualizaciones', [ActualizacionController::class, 'storeTarea'])
         ->name('tareas.actualizaciones.store');
 
@@ -139,6 +149,12 @@ Route::prefix('gestionriesgos')->name('gestionriesgos.')->middleware(['role:Gest
     // -------------------------------------------------------------------
     Route::get('reuniones-comite/{reunion}/orden-del-dia', [ReunionComiteController::class, 'ordenDelDia'])
         ->name('reuniones-comite.orden-del-dia');
+    Route::get('reuniones-comite/{reunion}/orden-del-dia.docx', [ReunionComiteController::class, 'ordenDelDiaWord'])
+        ->name('reuniones-comite.orden-del-dia-word');
+    Route::post('reuniones-comite/{reunion}/realizada', [ReunionComiteController::class, 'marcarRealizada'])
+        ->name('reuniones-comite.marcar-realizada');
+    Route::delete('reuniones-comite/{reunion}/realizada', [ReunionComiteController::class, 'desmarcarRealizada'])
+        ->name('reuniones-comite.desmarcar-realizada');
     Route::resource('reuniones-comite', ReunionComiteController::class)
         ->parameters(['reuniones-comite' => 'reunion']);
 

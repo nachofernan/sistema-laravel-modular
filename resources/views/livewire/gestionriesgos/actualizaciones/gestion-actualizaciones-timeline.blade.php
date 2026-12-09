@@ -46,8 +46,14 @@
             $tipo === 'estado_tarea' => match ($data['evento'] ?? null) {
                 'rechazada' => ['rechazada', 'bg-red-400', 'Tarea rechazada', 'text-red-700 bg-red-100'],
                 'aprobada' => ['aplicada', 'bg-emerald-500', 'Tarea aprobada', 'text-emerald-700 bg-emerald-100'],
+                // D-083: el comité la devolvió a borrador, o quien la envió la retiró del comité.
+                'devuelta' => ['rechazada', 'bg-orange-400', 'Tarea devuelta a borrador', 'text-orange-700 bg-orange-100'],
+                'envio_cancelado' => ['estado', 'bg-gray-400', 'Tarea retirada del comité', 'text-gray-700 bg-gray-100'],
                 default => ['estado', 'bg-blue-500', 'Tarea enviada a comité', 'text-blue-700 bg-blue-100'],
             },
+            // D-083: el comité lo devolvió a borrador (el elemento o una propuesta suya), o se canceló el envío.
+            $tipo === 'rechazo' && ($data['destino'] ?? null) === 'borrador' => ['rechazada', 'bg-orange-400', 'Devuelta a borrador', 'text-orange-700 bg-orange-100'],
+            $tipo === 'envio_cancelado' => ['estado', 'bg-gray-400', 'Envío cancelado', 'text-gray-700 bg-gray-100'],
             $estado === 'borrado' => ['rechazada', 'bg-red-400', $a->rechazado_por_id ? 'Rechazada' : 'Retirada', 'text-red-700 bg-red-100'],
             $tipo === 'creacion' => ['alta', 'bg-gray-500', 'Alta', 'text-gray-700 bg-gray-100'],
             // Carga o corrección del comité de una aprobación (D-039).

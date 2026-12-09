@@ -50,8 +50,20 @@
     @endif
 @endcan
 
-{{-- Gerente sobre un borrador, o comité sobre lo validado (D-031). Pide motivo. --}}
+{{-- Gerente sobre un borrador, o comité sobre lo validado (D-031); el comité elige reunión y destino (D-083). --}}
 @can('rechazar', $item)
     <x-gestionriesgos.boton-rechazar :url="route('gestionriesgos.' . $routePrefix . '.rechazar', $item)"
+        :comite="$item->estado?->nombre === 'validado'"
         :clase="$btn . ' bg-red-500 hover:bg-red-600 text-white'" />
+@endcan
+
+{{-- Quien lo envió lo puede retirar del comité antes de la reunión: vuelve a borrador (D-083). --}}
+@can('cancelarEnvio', $item)
+    <form action="{{ route('gestionriesgos.' . $routePrefix . '.cancelar-envio', $item) }}" method="POST" class="inline"
+          onsubmit="return confirm('¿Cancelar el envío a comité? Vuelve a borrador.')">
+        @csrf
+        <button type="submit" class="{{ $btn }} bg-gray-100 hover:bg-gray-200 text-gray-700">
+            Cancelar envío
+        </button>
+    </form>
 @endcan

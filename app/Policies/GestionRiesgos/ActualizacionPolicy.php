@@ -63,6 +63,19 @@ class ActualizacionPolicy
     }
 
     /**
+     * Cancelar el envío a comité de una propuesta (D-083): quien la envía (Validar sobre la
+     * entidad, en el área que valida), mientras espera al comité sin haberse aplicado.
+     * Test: cancelar_el_envio_de_una_propuesta_la_devuelve_a_borrador.
+     */
+    public function cancelarEnvio(User $user, Actualizacion $actualizacion): bool
+    {
+        return $this->puede($user, $actualizacion->actualizable, 'Validar')
+            && $user->puedeGestionarArea($actualizacion->areaQueValida())
+            && $actualizacion->estado?->nombre === 'validado'
+            && empty($actualizacion->data['activated_by']);
+    }
+
+    /**
      * Cargar o corregir el comité de una aprobación (D-039): quien aprueba la entidad y sobre
      * un elemento aprobado. Con $aprobacion, tiene que ser una aprobación de ese mismo elemento;
      * sin ella, es la aprobación vigente desde la ficha. Se invoca como

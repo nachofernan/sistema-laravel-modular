@@ -58,20 +58,24 @@ class PendientesService
     }
 
     /**
-     * Orden del día de la próxima reunión de comité (D-070): la cola de aprobar,
-     * la misma para cualquiera que la mire, en solo lectura (sin botones: las
-     * acciones se hacen desde Pendientes). Sólo `puede_ver` depende del usuario.
-     * Test: la_proxima_reunion_muestra_el_orden_del_dia_de_pendientes.
+     * Orden del día de una reunión de comité (D-070): la cola de aprobar, la misma
+     * para cualquiera que la mire. En la próxima va en solo lectura (sin botones:
+     * sólo `puede_ver` depende del usuario); en la reunión en curso ($conAcciones,
+     * D-084) lleva los permisos de quien mira, como en Pendientes.
+     * Tests: la_proxima_reunion_muestra_el_orden_del_dia_de_pendientes,
+     * la_reunion_en_curso_muestra_el_orden_del_dia_con_acciones.
      *
      * @return array{tipos: array, detalles: array<string, array>, colas: array<'alta'|'cambio'|'baja', list<string>>}
      */
-    public function ordenDelDia(User $user): array
+    public function ordenDelDia(User $user, bool $conAcciones = false): array
     {
         $datos = $this->datosPendientes($user, false, true);
-        $detalles = array_map(
-            fn (array $d) => ['puede_accion' => false, 'puede_rechazar' => false] + $d,
-            $this->detalles($user, $datos, conAcciones: false),
-        );
+        $detalles = $conAcciones
+            ? $this->detalles($user, $datos)
+            : array_map(
+                fn (array $d) => ['puede_accion' => false, 'puede_rechazar' => false] + $d,
+                $this->detalles($user, $datos, conAcciones: false),
+            );
 
         return [
             'tipos' => self::TIPOS,

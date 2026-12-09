@@ -250,12 +250,19 @@ class ControlController extends Controller
     public function rechazar(Request $request, Control $control)
     {
         $this->authorize('rechazar', $control);
-        $motivo = $this->motivoRechazo($request);
+        $rechazo = $this->datosRechazo($request, $control);
+        $this->aplicarRechazo($control, $rechazo);
 
-        $control->update(['estado_id' => Estado::borrado()->id]);
-        Actualizacion::registrarRechazo($control, Auth::user(), $motivo);
+        return back()->with('ok', $this->mensajeRechazo($rechazo, 'Control rechazado.', 'Control devuelto a borrador.'));
+    }
 
-        return back()->with('ok', 'Control rechazado.');
+    /** Cancela el envío a comité: vuelve a borrador (D-083). */
+    public function cancelarEnvio(Request $request, Control $control)
+    {
+        $this->authorize('cancelarEnvio', $control);
+        $this->cancelarEnvioDe($request, $control);
+
+        return back()->with('ok', 'Envío a comité cancelado: el control vuelve a borrador.');
     }
 
     /**

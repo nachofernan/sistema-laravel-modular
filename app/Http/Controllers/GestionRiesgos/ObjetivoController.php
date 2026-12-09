@@ -268,16 +268,29 @@ class ObjetivoController extends Controller
     public function rechazar(Request $request, Objetivo $objetivo)
     {
         $this->authorize('rechazar', $objetivo);
-        $motivo = $this->motivoRechazo($request);
+        $rechazo = $this->datosRechazo($request, $objetivo);
 
         if ($bloqueo = $objetivo->motivoBloqueoRechazo()) {
             return back()->with('error', $bloqueo);
         }
 
-        $objetivo->update(['estado_id' => Estado::borrado()->id]);
-        Actualizacion::registrarRechazo($objetivo, Auth::user(), $motivo);
+        $this->aplicarRechazo($objetivo, $rechazo);
 
-        return back()->with('ok', 'Objetivo rechazado.');
+        return back()->with('ok', $this->mensajeRechazo($rechazo, 'Objetivo rechazado.', 'Objetivo devuelto a borrador.'));
+    }
+
+    /** Cancela el envío a comité: vuelve a borrador (D-083), salvo que deje un riesgo sin objetivo vigente. */
+    public function cancelarEnvio(Request $request, Objetivo $objetivo)
+    {
+        $this->authorize('cancelarEnvio', $objetivo);
+
+        if ($bloqueo = $objetivo->motivoBloqueoRechazo('cancelar el envío')) {
+            return back()->with('error', $bloqueo);
+        }
+
+        $this->cancelarEnvioDe($request, $objetivo);
+
+        return back()->with('ok', 'Envío a comité cancelado: el objetivo vuelve a borrador.');
     }
 
     /**

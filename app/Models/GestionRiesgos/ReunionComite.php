@@ -12,6 +12,7 @@ use Illuminate\Support\Collection;
  * comité posteriores (Actualizacion) se asocian a una, y su ficha muestra lo resuelto en ella.
  * Se puede programar a futuro (D-070): la próxima muestra como orden del día lo que espera al
  * comité en Pendientes, y no se puede elegir al aprobar hasta que llega su fecha.
+ * Se puede marcar realizada a mano (D-084, `realizada_en`), y la marca manda sobre la fecha.
  */
 class ReunionComite extends Model
 {
@@ -19,10 +20,11 @@ class ReunionComite extends Model
 
     protected $table = 'reuniones_comite';
 
-    protected $fillable = ['numero', 'fecha'];
+    protected $fillable = ['numero', 'fecha', 'realizada_en'];
 
     protected $casts = [
         'fecha' => 'date',
+        'realizada_en' => 'datetime',
     ];
 
     public function actualizaciones(): HasMany
@@ -30,24 +32,58 @@ class ReunionComite extends Model
         return $this->hasMany(Actualizacion::class);
     }
 
-    /** Las de hoy o antes: las únicas en las que se puede registrar una aprobación (D-070). */
+    /**
+     * Las de hoy o antes, o las marcadas realizadas (D-084): las únicas en las que se puede
+     * registrar un dictamen (D-070).
+     * Test: una_reunion_marcada_realizada_se_puede_elegir_aunque_sea_futura.
+     */
     public function scopeRealizadas(Builder $query): Builder
     {
-        return $query->whereDate('fecha', '<=', today());
+        return $query->where(fn ($q) => $q->whereDate('fecha', '<=', today())->orWhereNotNull('realizada_en'));
+    }
+
+    public function estaRealizada(): bool
+    {
+        return $this->realizada_en !== null || ! $this->fecha->isFuture();
     }
 
     /**
-     * La próxima reunión: la de fecha más cercana desde hoy (incluido). Es la única que arma
-     * orden del día; las programadas más adelante esperan su turno.
+     * La próxima reunión: la de fecha más cercana desde hoy (incluido) que no se marcó realizada.
+     * Arma el orden del día en solo lectura; las programadas más adelante esperan su turno.
      */
     public static function proxima(): ?self
     {
-        return once(fn () => static::whereDate('fecha', '>=', today())->orderBy('fecha')->orderBy('id')->first());
+        return once(fn () => static::whereDate('fecha', '>=', today())->whereNull('realizada_en')
+            ->orderBy('fecha')->orderBy('id')->first());
     }
 
     public function esProxima(): bool
     {
         return static::proxima()?->is($this) ?? false;
+    }
+
+    /**
+     * La reunión en curso (D-084): la de hoy, o una de fecha futura que se marcó realizada (la más
+     * cercana). Su orden del día lleva los botones de Pendientes, con ella preseleccionada para
+     * dictaminar. Pasada su fecha deja de estar en curso: lo resuelto queda en su ficha.
+     * Test: la_reunion_en_curso_muestra_el_orden_del_dia_con_acciones.
+     */
+    public static function enCurso(): ?self
+    {
+        return once(fn () => static::whereDate('fecha', '>=', today())
+            ->where(fn ($q) => $q->whereDate('fecha', today())->orWhereNotNull('realizada_en'))
+            ->orderBy('fecha')->orderBy('id')->first());
+    }
+
+    public function estaEnCurso(): bool
+    {
+        return static::enCurso()?->is($this) ?? false;
+    }
+
+    /** La próxima y la en curso arman orden del día (pantalla, PDF y Word). */
+    public function tieneOrdenDelDia(): bool
+    {
+        return $this->esProxima() || $this->estaEnCurso();
     }
 
     /**
@@ -72,6 +108,7 @@ class ReunionComite extends Model
     public function getSituacionAttribute(): string
     {
         return match (true) {
+            $this->realizada_en !== null && $this->fecha->isFuture() => 'realizada',
             $this->fecha->isToday() => 'hoy',
             $this->fecha->isPast() => 'realizada',
             $this->esProxima() => 'proxima',
@@ -81,24 +118,33 @@ class ReunionComite extends Model
 
     /**
      * Lo resuelto en la reunión, separado como en Pendientes (D-059, D-070): altas (elementos
-     * aprobados), cambios (propuestas aprobadas o establecidas) y bajas (eliminaciones). Una
+     * aprobados), cambios (propuestas aprobadas o establecidas), bajas (eliminaciones) y rechazos
+     * del comité (D-083/D-084: lo que volvió a borrador o se borró en la reunión). Una
      * carga de comité posterior cuenta como la aprobación que completa; y cada aprobación se
      * cuenta una sola vez, en la reunión que tiene vigente: si un registro de comité la corrigió,
      * deja de contar en la reunión original.
      * Requiere `actualizaciones` cargadas con `registrosComite` y `aprobacionOriginal.registrosComite`.
      * Tests: la_ficha_separa_lo_resuelto_en_altas_cambios_y_bajas,
-     * una_aprobacion_cuyo_comite_se_corrigio_aparece_solo_en_la_reunion_vigente.
+     * una_aprobacion_cuyo_comite_se_corrigio_aparece_solo_en_la_reunion_vigente,
+     * lo_rechazado_en_la_reunion_aparece_como_rechazo.
      *
      * Cada item es el registro asociado a esta reunión; su naturaleza sale de la aprobación
      * que representa.
      *
-     * @return array<'alta'|'cambio'|'baja', Collection<int, Actualizacion>>
+     * @return array<'alta'|'cambio'|'baja'|'rechazo', Collection<int, Actualizacion>>
      */
     public function resueltoPorNaturaleza(): array
     {
-        $resuelto = ['alta' => collect(), 'cambio' => collect(), 'baja' => collect()];
+        $resuelto = ['alta' => collect(), 'cambio' => collect(), 'baja' => collect(), 'rechazo' => collect()];
 
         foreach ($this->actualizaciones as $actualizacion) {
+            // El registro del rechazo del elemento, o la propuesta rechazada misma.
+            if ($actualizacion->rechazado_por_id !== null) {
+                $resuelto['rechazo']->push($actualizacion);
+
+                continue;
+            }
+
             if (($actualizacion->data['tipo'] ?? null) === 'comite') {
                 $original = $actualizacion->aprobacionOriginal;
                 // Sólo el último registro de comité de una aprobación es el vigente.

@@ -405,7 +405,7 @@
                                                                 class="mt-2 px-3 py-1 bg-blue-50 text-blue-700 text-[11px] font-bold rounded-lg hover:bg-blue-100">Enviar a comité</button>
                                                         @endcan
                                                         @can('rechazar', $a)
-                                                            <x-gestionriesgos.boton-rechazar :actualizacionId="$a->id"
+                                                            <x-gestionriesgos.boton-rechazar :actualizacionId="$a->id" :comite="$a->estado?->nombre === 'validado'"
                                                                 clase="mt-2 px-3 py-1 bg-red-50 text-red-700 text-[11px] font-bold rounded-lg hover:bg-red-100" />
                                                         @endcan
                                                     @endif

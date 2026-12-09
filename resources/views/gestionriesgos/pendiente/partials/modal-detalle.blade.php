@@ -6,8 +6,11 @@
     Los botones del pie no mutan nada por su cuenta: disparan los mismos flujos que
     la fila (modal de cascada, modal de acción de la actualización, form de
     rechazar), que autorizan al mutar. Los flags puede_* vienen del controlador.
+    Opcional $reunionId: la reunión en curso (D-084), que llega preseleccionada a las acciones.
+    El rechazo de algo que espera al comité pide reunión y destino (D-083).
 --}}
-<div x-data="{ abierto: false, item: {}, procesados: [] }"
+@php $reunionId = $reunionId ?? null; @endphp
+<div x-data="{ abierto: false, item: {}, procesados: [], reunionId: @js($reunionId) }"
      x-on:abrir-detalle-pendiente.window="item = $event.detail; abierto = true"
      x-on:cascada-procesada.window="procesados.push($event.detail.tipo + '-' + $event.detail.id)"
      x-on:actualizacion-procesada.window="procesados.push('actualizacion-' + $event.detail.id)"
@@ -181,8 +184,8 @@
                             <template x-if="item.puede_accion">
                                 <button type="button"
                                         x-on:click="abierto = false; item.modo === 'propuesta'
-                                            ? Livewire.dispatch('abrir-accion-actualizacion', { actualizacionId: item.id, accion: item.accion })
-                                            : Livewire.dispatch('abrir-validacion-cascada', { tipo: item.tipo, id: item.id, accion: item.accion, sinRedireccion: true })"
+                                            ? Livewire.dispatch('abrir-accion-actualizacion', { actualizacionId: item.id, accion: item.accion, reunionId })
+                                            : Livewire.dispatch('abrir-validacion-cascada', { tipo: item.tipo, id: item.id, accion: item.accion, sinRedireccion: true, reunionId })"
                                         class="px-3 py-1.5 text-xs font-bold rounded-lg transition-colors"
                                         :class="item.naturaleza === 'baja' ? 'bg-rose-600 text-white hover:bg-rose-700'
                                             : (item.accion === 'validar' ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' : 'bg-green-50 text-green-700 hover:bg-green-100')"
@@ -191,29 +194,47 @@
 
                             <template x-if="item.puede_rechazar && item.modo === 'propuesta'">
                                 <button type="button"
-                                        x-on:click="abierto = false; Livewire.dispatch('abrir-accion-actualizacion', { actualizacionId: item.id, accion: 'rechazar' })"
+                                        x-on:click="abierto = false; Livewire.dispatch('abrir-accion-actualizacion', { actualizacionId: item.id, accion: 'rechazar', reunionId })"
                                         class="px-3 py-1.5 text-xs font-bold rounded-lg transition-colors"
                                         :class="item.naturaleza === 'baja' ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-red-50 text-red-700 hover:bg-red-100'">
                                     Rechazar
                                 </button>
                             </template>
 
-                            {{-- Rechazo de un elemento con motivo obligatorio (D-031). --}}
+                            {{-- Rechazo de un elemento con motivo obligatorio (D-031); si espera al
+                                 comité, también reunión y destino (D-083). --}}
                             <template x-if="item.puede_rechazar && item.modo === 'entidad'">
-                                <form :action="item.url_rechazar" method="POST" class="flex items-center gap-2"
-                                      x-data="{ pidiendo: false, motivo: '' }"
-                                      x-on:submit="if (motivo.trim().length < 3) $event.preventDefault()">
+                                <form :action="item.url_rechazar" method="POST" class="flex flex-col items-end gap-2"
+                                      x-data="{ pidiendo: false, motivo: '', reunion: reunionId ? String(reunionId) : '', destino: '',
+                                                get comite() { return item.accion === 'aprobar' },
+                                                get listo() { return this.motivo.trim().length >= 3 && (!this.comite || (this.reunion !== '' && this.destino !== '')) } }"
+                                      x-on:submit="if (!listo) $event.preventDefault()">
                                     @csrf
                                     <button type="button" x-show="!pidiendo" x-on:click="pidiendo = true"
                                         class="px-3 py-1.5 bg-red-50 text-red-700 text-xs font-bold rounded-lg hover:bg-red-100 transition-colors">
                                         Rechazar
                                     </button>
-                                    <input type="text" name="motivo" x-show="pidiendo" x-cloak x-model="motivo" placeholder="Motivo del rechazo *"
-                                        class="w-56 border-gray-200 rounded-lg text-xs focus:border-red-400 focus:ring-red-400">
-                                    <button type="submit" x-show="pidiendo" x-cloak :disabled="motivo.trim().length < 3"
-                                        class="px-3 py-1.5 bg-red-600 text-white text-xs font-bold rounded-lg hover:bg-red-700 disabled:opacity-40">
-                                        Rechazar
-                                    </button>
+                                    <div x-show="pidiendo" x-cloak class="w-72 space-y-2 text-left">
+                                        <input type="text" name="motivo" x-model="motivo" placeholder="Motivo del rechazo *"
+                                            class="w-full border-gray-200 rounded-lg text-xs focus:border-red-400 focus:ring-red-400">
+                                        <template x-if="comite">
+                                            <div class="space-y-2">
+                                                <select name="comite[reunion_id]" x-model="reunion" class="w-full border-gray-200 rounded-lg text-xs focus:border-red-400 focus:ring-red-400">
+                                                    <option value="">Reunión de comité *</option>
+                                                    @foreach(\App\Models\GestionRiesgos\ReunionComite::opciones() as $id => $etiquetaReunion)
+                                                        <option value="{{ $id }}">{{ $etiquetaReunion }}</option>
+                                                    @endforeach
+                                                </select>
+                                                @include('gestionriesgos.partials.destino-rechazo')
+                                            </div>
+                                        </template>
+                                        <div class="text-right">
+                                            <button type="submit" :disabled="!listo"
+                                                class="px-3 py-1.5 bg-red-600 text-white text-xs font-bold rounded-lg hover:bg-red-700 disabled:opacity-40">
+                                                Rechazar
+                                            </button>
+                                        </div>
+                                    </div>
                                 </form>
                             </template>
                         </div>

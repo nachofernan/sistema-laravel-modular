@@ -185,15 +185,22 @@ class TareaController extends Controller
     public function rechazar(Request $request, Tarea $tarea)
     {
         $this->authorize('rechazar', $tarea);
-        $motivo = $this->motivoRechazo($request);
+        $rechazo = $this->datosRechazo($request, $tarea);
 
-        DB::connection('gestionriesgos')->transaction(function () use ($tarea, $motivo) {
-            $tarea->update(['estado_id' => Estado::borrado()->id]);
-            Actualizacion::registrarRechazo($tarea, Auth::user(), $motivo);
-            $tarea->registrarEnSusPlanes('rechazada', Auth::user(), $motivo);
-        });
+        $this->aplicarRechazo($tarea, $rechazo, fn ($usuario, $rechazo) => $tarea->registrarEnSusPlanes(
+            $rechazo['destino'] === 'borrador' ? 'devuelta' : 'rechazada', $usuario, $rechazo['motivo']
+        ));
 
-        return back()->with('ok', 'Tarea rechazada.');
+        return back()->with('ok', $this->mensajeRechazo($rechazo, 'Tarea rechazada.', 'Tarea devuelta a borrador.'));
+    }
+
+    /** Cancela el envío a comité: vuelve a borrador (D-083) y lo deja en sus planes. */
+    public function cancelarEnvio(Request $request, Tarea $tarea)
+    {
+        $this->authorize('cancelarEnvio', $tarea);
+        $this->cancelarEnvioDe($request, $tarea, fn ($usuario, $motivo) => $tarea->registrarEnSusPlanes('envio_cancelado', $usuario, $motivo));
+
+        return back()->with('ok', 'Envío a comité cancelado: la tarea vuelve a borrador.');
     }
 
     /**

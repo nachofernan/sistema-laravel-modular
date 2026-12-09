@@ -123,7 +123,7 @@ class Objetivo extends Model implements HasMedia
      * consulta ObjetivoController::rechazar().
      * Test: no_se_rechaza_el_unico_objetivo_valido_de_un_riesgo_validado.
      */
-    public function motivoBloqueoRechazo(): ?string
+    public function motivoBloqueoRechazo(string $accion = 'rechazar'): ?string
     {
         $vigentes = ['validado', 'aprobado'];
 
@@ -134,7 +134,7 @@ class Objetivo extends Model implements HasMedia
             ));
 
         return $riesgo
-            ? "No se puede rechazar: es el único objetivo vigente del riesgo «{$riesgo->nombre}». Primero hay que resolver ese riesgo."
+            ? "No se puede {$accion}: es el único objetivo vigente del riesgo «{$riesgo->nombre}». Primero hay que resolver ese riesgo."
             : null;
     }
 }

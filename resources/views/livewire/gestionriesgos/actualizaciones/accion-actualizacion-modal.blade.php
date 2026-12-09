@@ -72,6 +72,13 @@
                             class="w-full border-gray-200 rounded-lg text-sm focus:border-red-400 focus:ring-red-400 @error('motivo') border-red-300 @enderror"></textarea>
                         @error('motivo') <p class="text-xs text-red-500 mt-1 font-medium">{{ $message }}</p> @enderror
                     </div>
+                    {{-- Lo que espera al comité lo rechaza el comité: reunión y destino (D-083). --}}
+                    @if($rechazoDeComite)
+                        <div class="px-6 py-4 border-b border-gray-100 space-y-3">
+                            @include('gestionriesgos.partials.campos-comite')
+                            @include('gestionriesgos.partials.destino-rechazo', ['livewire' => true])
+                        </div>
+                    @endif
                 @endif
 
                 {{-- Comité que dictamina la aprobación (D-039), opcional --}}

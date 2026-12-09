@@ -547,20 +547,23 @@ class RiesgoController extends Controller
         return back()->with('ok', 'Riesgo aprobado correctamente.');
     }
 
-    /** Rechazo con motivo (D-031). */
+    /** Rechazo con motivo (D-031); el del comité, con reunión y destino (D-083). */
     public function rechazar(Request $request, Riesgo $riesgo)
     {
         $this->authorize('rechazar', $riesgo);
-        $motivo = $this->motivoRechazo($request);
+        $rechazo = $this->datosRechazo($request, $riesgo);
+        $this->aplicarRechazo($riesgo, $rechazo);
 
-        $riesgo->update([
-            'estado_id' => Estado::borrado()->id,
-            'rechazado_por_id' => Auth::id(),
-            'rechazado_en' => now(),
-        ]);
-        Actualizacion::registrarRechazo($riesgo, Auth::user(), $motivo);
+        return back()->with('ok', $this->mensajeRechazo($rechazo, 'Riesgo rechazado.', 'Riesgo devuelto a borrador.'));
+    }
 
-        return back()->with('ok', 'Riesgo rechazado.');
+    /** Cancela el envío a comité: vuelve a borrador (D-083). */
+    public function cancelarEnvio(Request $request, Riesgo $riesgo)
+    {
+        $this->authorize('cancelarEnvio', $riesgo);
+        $this->cancelarEnvioDe($request, $riesgo);
+
+        return back()->with('ok', 'Envío a comité cancelado: el riesgo vuelve a borrador.');
     }
 
     /**

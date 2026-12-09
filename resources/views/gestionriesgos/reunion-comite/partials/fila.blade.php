@@ -4,9 +4,14 @@
       la vista rápida de Pendientes (sin botones: puede_accion/puede_rechazar en false).
     - $origen 'resuelto': $fila sale de ReunionComiteController::filaResuelta(); el nombre
       enlaza a la ficha del elemento si quien mira puede verla.
-    Vive dentro del x-data de la ficha: usa `tipo` para el filtro por tipo de elemento.
+    Con $conAcciones (orden del día de la reunión en curso, D-084) suma los botones de
+    Pendientes, con $reunionId preseleccionada. En lo resuelto, un rechazo (D-083) muestra quién,
+    el motivo y si volvió a borrador o se borró.
+    Vive dentro del x-data de la ficha: usa `tipo` y `procesados`.
 --}}
 @php
+    $conAcciones = $conAcciones ?? false;
+    $rechazo = $origen === 'resuelto' ? ($fila['rechazo'] ?? null) : null;
     $esBaja = $naturaleza === 'baja';
     $lineas = collect($fila['lineas'] ?? []);
     $datos = $origen === 'orden' && $fila['modo'] === 'entidad'
@@ -18,9 +23,9 @@
 <li x-show="tipo === '' || tipo === '{{ $fila['tipo'] }}'"
     class="group px-5 py-3.5 flex items-start gap-3 hover:bg-gray-50/70 transition-colors {{ $fila['junto_con'] ? 'pl-12 bg-rose-50/30' : '' }}">
 
-    <span class="mt-1.5 w-2 h-2 rounded-full shrink-0 {{ match ($naturaleza) { 'alta' => 'bg-emerald-400', 'cambio' => 'bg-indigo-400', default => 'bg-rose-500' } }}"></span>
+    <span class="mt-1.5 w-2 h-2 rounded-full shrink-0 {{ match ($naturaleza) { 'alta' => 'bg-emerald-400', 'cambio' => 'bg-indigo-400', 'rechazo' => 'bg-orange-400', default => 'bg-rose-500' } }}"></span>
 
-    <div class="min-w-0 flex-1">
+    <div class="min-w-0 flex-1" @if($conAcciones) :class="procesados.includes('{{ $fila['clave'] }}') ? 'opacity-40' : ''" @endif>
         <div class="flex flex-wrap items-center gap-1.5">
             @if($esBaja)
                 <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 tracking-wide">BAJA</span>
@@ -55,12 +60,26 @@
             @if($origen === 'orden')
                 @if($fila['propietario']) &middot; {{ $fila['propietario'] }} @endif
                 @if($fila['fecha'] ?? null) &middot; <span title="{{ $fila['fecha_completa'] }}">{{ $fila['fecha'] }}</span> @endif
+            @elseif($rechazo)
+                @if($rechazo['por']) &middot; rechazó {{ $rechazo['por'] }} @endif
+                @if($fila['fecha']) &middot; {{ $fila['fecha'] }} @endif
             @else
                 @if($fila['propuso']) &middot; propuso {{ $fila['propuso'] }} @endif
                 @if($fila['aprobo']) &middot; {{ $fila['propuso'] ? 'aprobó' : 'por' }} {{ $fila['aprobo'] }} @endif
                 @if($fila['fecha']) &middot; {{ $fila['fecha'] }} @endif
             @endif
         </p>
+
+        @if($rechazo)
+            <p class="mt-1.5 text-xs">
+                <span class="font-bold px-1.5 py-0.5 rounded {{ str_starts_with($rechazo['destino'], 'Vuelve') ? 'bg-orange-50 text-orange-700' : 'bg-red-50 text-red-700' }}">
+                    {{ $rechazo['de_propuesta'] ? 'Propuesta: ' : '' }}{{ $rechazo['destino'] }}
+                </span>
+            </p>
+            @if($rechazo['motivo'])
+                <p class="mt-1 text-sm text-gray-700 whitespace-pre-line border-l-2 border-orange-200 pl-2">{{ $rechazo['motivo'] }}</p>
+            @endif
+        @endif
 
         @if($fila['junto_con'])
             <p class="text-xs text-rose-700 mt-1">↳ Junto con la baja de un riesgo{{ is_string($fila['junto_con']) ? ' «'.$fila['junto_con'].'»' : '' }}</p>
@@ -77,7 +96,7 @@
             </div>
         @endif
 
-        @if($naturaleza === 'cambio')
+        @if($naturaleza === 'cambio' || ($rechazo && $lineas->isNotEmpty()))
             @if($lineas->isNotEmpty())
                 <ul class="mt-1.5 space-y-0.5 text-xs text-gray-700">
                     @foreach($lineas->take(3) as $linea)
@@ -104,4 +123,8 @@
             @endif
         @endif
     </div>
+
+    @if($conAcciones)
+        @include('gestionriesgos.pendiente.partials.acciones-fila', ['detalle' => $fila, 'reunionId' => $reunionId])
+    @endif
 </li>

@@ -36,7 +36,8 @@
     $puedeRechazar = $estadoEntidad !== 'borrador' && auth()->user()->can('rechazar', $propuesta);
     $puedeAprobar = $estadoEntidad === 'aprobado' && auth()->user()->can('aprobar', $propuesta);
     $puedeRetirar = auth()->user()->can('cancelar', $propuesta);
-    $hayAcciones = $puedeValidar || $puedeRechazar || $puedeAprobar || $puedeRetirar;
+    $puedeCancelarEnvio = auth()->user()->can('cancelarEnvio', $propuesta);
+    $hayAcciones = $puedeValidar || $puedeRechazar || $puedeAprobar || $puedeRetirar || $puedeCancelarEnvio;
     $btn = 'px-2 py-1 text-[11px] font-bold rounded-md transition-colors';
 @endphp
 

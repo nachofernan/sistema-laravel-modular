@@ -11,6 +11,9 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use PhpOffice\PhpWord\IOFactory;
+use PhpOffice\PhpWord\PhpWord;
+use PhpOffice\PhpWord\Settings;
 
 /**
  * Reuniones del comité: ABM (D-061) y ficha hermana de Pendientes (D-070), con lo resuelto en
@@ -61,10 +64,12 @@ class ReunionComiteController extends Controller
 
     /**
      * Ficha de la reunión: lo resuelto en ella (aprobaciones, cambios y bajas establecidos por el
-     * comité, cargas de comité posteriores) en altas / cambios / bajas, y si es la próxima, el
-     * orden del día armado desde Pendientes.
+     * comité, cargas de comité posteriores, rechazos) en altas / cambios / bajas / rechazos, y si
+     * es la próxima o la en curso, el orden del día armado desde Pendientes. En la en curso
+     * (D-084) el orden del día lleva los botones de Pendientes, con la reunión preseleccionada.
      * Tests: la_ficha_separa_lo_resuelto_en_altas_cambios_y_bajas,
-     * la_proxima_reunion_muestra_el_orden_del_dia_de_pendientes.
+     * la_proxima_reunion_muestra_el_orden_del_dia_de_pendientes,
+     * la_reunion_en_curso_muestra_el_orden_del_dia_con_acciones.
      */
     public function show(Request $request, ReunionComite $reunion, PendientesService $pendientes)
     {
@@ -79,25 +84,27 @@ class ReunionComiteController extends Controller
             $reunion->resueltoPorNaturaleza(),
         );
 
-        $ordenDelDia = $reunion->esProxima() ? $pendientes->ordenDelDia($user) : null;
+        $enCurso = $reunion->estaEnCurso();
+        $ordenDelDia = $reunion->tieneOrdenDelDia() ? $pendientes->ordenDelDia($user, conAcciones: $enCurso) : null;
 
         return view('gestionriesgos.reunion-comite.show', [
             'reunion' => $reunion,
             'resuelto' => $resuelto,
             'ordenDelDia' => $ordenDelDia,
+            'enCurso' => $enCurso,
             'tipos' => PendientesService::TIPOS,
         ]);
     }
 
     /**
-     * Orden del día de la próxima reunión en PDF, para llevarlo impreso. Sólo existe para la
-     * próxima: las pasadas ya tienen lo resuelto y las posteriores todavía no tienen temario.
+     * Orden del día de la próxima reunión (o la en curso, D-084) en PDF, para llevarlo impreso.
+     * Las pasadas ya tienen lo resuelto y las posteriores todavía no tienen temario.
      * Test: el_pdf_del_orden_del_dia_solo_existe_para_la_proxima_reunion.
      */
     public function ordenDelDia(Request $request, ReunionComite $reunion, PendientesService $pendientes)
     {
         $this->authorize('view', $reunion);
-        abort_unless($reunion->esProxima(), 404);
+        abort_unless($reunion->tieneOrdenDelDia(), 404);
 
         $pdf = Pdf::loadView('gestionriesgos.reunion-comite.orden-del-dia-pdf', [
             'reunion' => $reunion,
@@ -105,6 +112,124 @@ class ReunionComiteController extends Controller
         ] + $pendientes->ordenDelDia($request->user()));
 
         return $pdf->download('orden-del-dia-comite-'.$reunion->fecha->format('Y-m-d').'.pdf');
+    }
+
+    /**
+     * El mismo orden del día en Word, para editarlo antes de circularlo. Mismo contenido y mismo
+     * acceso que el PDF: encabezado de la reunión y una tabla por naturaleza (altas, cambios, bajas).
+     * Test: el_orden_del_dia_se_descarga_en_word.
+     */
+    public function ordenDelDiaWord(Request $request, ReunionComite $reunion, PendientesService $pendientes)
+    {
+        $this->authorize('view', $reunion);
+        abort_unless($reunion->tieneOrdenDelDia(), 404);
+
+        ['detalles' => $detalles, 'colas' => $colas] = $pendientes->ordenDelDia($request->user());
+
+        // Sin esto, un "&" o un "<" en un nombre rompe el .docx.
+        Settings::setOutputEscapingEnabled(true);
+        $word = new PhpWord;
+        $word->setDefaultFontName('Calibri');
+        $word->setDefaultFontSize(10);
+        $seccion = $word->addSection(['marginLeft' => 900, 'marginRight' => 900, 'marginTop' => 900, 'marginBottom' => 900]);
+
+        $seccion->addText("ORDEN DEL DÍA — REUNIÓN DE COMITÉ N° {$reunion->numero}", ['bold' => true, 'size' => 14, 'color' => '5B21B6'], ['alignment' => 'center']);
+        $seccion->addText(ucfirst($reunion->fecha->locale('es')->translatedFormat('l j \d\e F \d\e Y')), ['size' => 11], ['alignment' => 'center']);
+        $seccion->addText(
+            'Lo que espera al comité en Pendientes · generado por '.$request->user()->realname.' el '.now()->format('d/m/Y H:i').' hs',
+            ['size' => 8, 'color' => '777777'], ['alignment' => 'center', 'spaceAfter' => 240],
+        );
+
+        if (collect($colas)->flatten()->isEmpty()) {
+            $seccion->addText('No hay nada esperando al comité por ahora.', ['italic' => true, 'color' => '777777']);
+        }
+
+        $titulos = ['alta' => 'Altas', 'cambio' => 'Cambios', 'baja' => 'Bajas'];
+        $colores = ['alta' => '059669', 'cambio' => '4F46E5', 'baja' => 'BE123C'];
+        $encabezado = ['bold' => true];
+        $celda = ['valign' => 'top'];
+
+        foreach ($colas as $naturaleza => $claves) {
+            if ($claves === []) {
+                continue;
+            }
+
+            $seccion->addText("{$titulos[$naturaleza]} (".count($claves).')', ['bold' => true, 'size' => 11, 'color' => $colores[$naturaleza]], ['spaceBefore' => 240, 'spaceAfter' => 80]);
+
+            $tabla = $seccion->addTable(['borderSize' => 4, 'borderColor' => 'DDDDDD', 'cellMargin' => 70]);
+            $tabla->addRow(null, ['tblHeader' => true]);
+            foreach ([['#', 500], ['Tipo', 1300], ['Elemento', 3000], ['Área', 1800], [match ($naturaleza) {
+                'alta' => 'Registrado por', 'baja' => 'Motivo', default => 'Cambios'
+            }, 3600]] as [$titulo, $ancho]) {
+                $tabla->addCell($ancho, ['bgColor' => 'F4F4F4'])->addText($titulo, $encabezado);
+            }
+
+            foreach ($claves as $i => $clave) {
+                $d = $detalles[$clave];
+                $tabla->addRow();
+                $tabla->addCell(500, $celda)->addText((string) ($i + 1));
+                $tabla->addCell(1300, $celda)->addText($d['tipo_label']);
+
+                $elemento = $tabla->addCell(3000, $celda);
+                $elemento->addText($d['nombre']);
+                if ($d['junto_con']) {
+                    $elemento->addText("Junto con la baja de «{$d['junto_con']}»", ['size' => 8, 'color' => '777777']);
+                }
+                if ($d['revision_inicial']) {
+                    $elemento->addText('Revisión inicial', ['size' => 8, 'color' => '777777']);
+                }
+
+                $tabla->addCell(1800, $celda)->addText($d['area']);
+
+                $detalle = $tabla->addCell(3600, $celda);
+                match ($naturaleza) {
+                    'alta' => $detalle->addText($d['propietario'] ?? '—'),
+                    'baja' => $detalle->addText((string) $d['mensaje']),
+                    default => collect($d['lineas'])->each(fn ($linea) => $detalle->addText($linea)),
+                };
+                if ($naturaleza === 'cambio' && $d['mensaje']) {
+                    $detalle->addText("“{$d['mensaje']}”", ['size' => 8, 'italic' => true, 'color' => '777777']);
+                }
+            }
+        }
+
+        return response()->streamDownload(
+            fn () => IOFactory::createWriter($word, 'Word2007')->save('php://output'),
+            'orden-del-dia-comite-'.$reunion->fecha->format('Y-m-d').'.docx',
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+        );
+    }
+
+    /**
+     * Marca la reunión como realizada aunque su fecha no haya llegado (D-084): desde ahí se pueden
+     * registrar dictámenes en ella, y su orden del día lleva los botones de Pendientes.
+     * Test: el_comite_marca_una_reunion_realizada_y_puede_deshacerlo.
+     */
+    public function marcarRealizada(ReunionComite $reunion)
+    {
+        $this->authorize('update', $reunion);
+
+        $reunion->update(['realizada_en' => now()]);
+
+        return redirect()->route('gestionriesgos.reuniones-comite.show', $reunion)->with('ok', 'Reunión marcada como realizada.');
+    }
+
+    /**
+     * Deshace la marca (D-084). No se puede si ya tiene dictámenes y su fecha no llegó: quedarían
+     * asociados a una reunión que todavía no se hizo.
+     * Test: el_comite_marca_una_reunion_realizada_y_puede_deshacerlo.
+     */
+    public function desmarcarRealizada(ReunionComite $reunion)
+    {
+        $this->authorize('update', $reunion);
+
+        if ($reunion->fecha->isFuture() && $reunion->actualizaciones()->exists()) {
+            return back()->with('error', 'La reunión ya tiene dictámenes registrados: no se puede volver a programada.');
+        }
+
+        $reunion->update(['realizada_en' => null]);
+
+        return redirect()->route('gestionriesgos.reuniones-comite.show', $reunion)->with('ok', 'Se quitó la marca de realizada.');
     }
 
     public function edit(ReunionComite $reunion)
@@ -160,7 +285,7 @@ class ReunionComiteController extends Controller
 
         $reunion->load(['actualizaciones' => fn ($q) => $q->with([
             'actualizable' => fn (MorphTo $morph) => $morph->constrain($conBorrados),
-            'user', 'aprobadoPor', 'registrosComite',
+            'user', 'aprobadoPor', 'rechazadoPor', 'registrosComite',
             'aprobacionOriginal' => fn ($q) => $q->with(['user', 'aprobadoPor', 'registrosComite']),
         ])->orderBy('created_at')->orderBy('id')]);
     }
@@ -174,6 +299,7 @@ class ReunionComiteController extends Controller
     private function filaResuelta(User $user, Actualizacion $registro): array
     {
         $esCargaPosterior = ($registro->data['tipo'] ?? null) === 'comite';
+        $esRechazo = $registro->rechazado_por_id !== null;
         $aprobacion = $esCargaPosterior ? ($registro->aprobacionOriginal ?? $registro) : $registro;
         $esPropuesta = ($aprobacion->data['tipo'] ?? null) === 'cambio';
         $entidad = $registro->actualizable;
@@ -182,7 +308,7 @@ class ReunionComiteController extends Controller
         $cfg = $tipo !== false ? PendientesService::TIPOS[$tipo] : null;
         $vivo = $entidad !== null && ! $entidad->trashed();
         $juntoConId = $aprobacion->data['junto_con_riesgo_id'] ?? null;
-        $fecha = $aprobacion->aprobado_en ?? $aprobacion->created_at;
+        $fecha = $esRechazo ? $registro->rechazado_en : ($aprobacion->aprobado_en ?? $aprobacion->created_at);
 
         return [
             'clave' => "resuelto-{$registro->id}",
@@ -200,6 +326,12 @@ class ReunionComiteController extends Controller
             'mensaje' => $esPropuesta ? $aprobacion->mensaje : null,
             'junto_con' => $juntoConId ? true : false,
             'carga_posterior' => $esCargaPosterior ? $registro->user?->realname : null,
+            'rechazo' => $esRechazo ? [
+                'por' => $registro->rechazadoPor?->realname,
+                'motivo' => $registro->motivo_rechazo,
+                'destino' => Actualizacion::DESTINOS_RECHAZO[$registro->data['destino'] ?? 'borrado'],
+                'de_propuesta' => $esPropuesta || isset($registro->data['propuesta_id']),
+            ] : null,
         ];
     }
 }

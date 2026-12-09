@@ -9,6 +9,23 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-12-09
+
+### Gestión de Riesgos — tanda de 11 ajustes (A–D)
+- **Fichas:**
+  - el lateral ya no tiene scroll propio;
+  - el modal de Actividad se superpone al menú;
+  - aviso antes de que una tarea quede borrada;
+  - el recálculo muestra las preguntas que cambiaron.
+- **Residual:** no baja de 1 (D-080), y la ficha avisa si un riesgo crítico o moderado no tiene cobertura en plazo (D-081).
+- **Controles:** asociar y quitar riesgos desde la ficha del control (D-082).
+- **Comité:**
+  - el rechazo pide reunión y destino (borrador o borrado), y se puede cancelar un envío (D-083);
+  - una reunión se marca realizada a mano y la en curso dictamina desde su orden del día, con la reunión preseleccionada (D-084);
+  - el orden del día también sale en Word (D-085, `phpoffice/phpword`).
+
+Detalle en `docs/updates/2026-12-09_tanda-ajustes-diciembre.md`.
+
 ## 2026-12-04
 
 ### Gestión de Riesgos — tanda de ajustes de cierre

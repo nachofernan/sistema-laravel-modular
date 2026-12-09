@@ -137,13 +137,14 @@ class GestionActualizaciones extends Component
      * Test: resolver_desde_la_tarjeta_pasa_por_la_autorizacion_de_cada_accion.
      */
     #[On('resolver-actualizacion')]
-    public function resolver(int $id, string $accion, string $motivo = '', array $comite = []): void
+    public function resolver(int $id, string $accion, string $motivo = '', array $comite = [], string $destino = ''): void
     {
         match ($accion) {
             'validar' => $this->validarActualizacion($id),
             'aprobar' => $this->aprobarActualizacion($id, $comite),
-            'rechazar' => $this->rechazarActualizacion($id, $motivo),
+            'rechazar' => $this->rechazarActualizacion($id, $motivo, $comite, $destino),
             'cancelar' => $this->cancelarActualizacion($id),
+            'cancelar_envio' => $this->cancelarEnvioActualizacion($id, $motivo),
         };
     }
 
@@ -347,9 +348,9 @@ class GestionActualizaciones extends Component
     ];
 
     /** Rechaza con motivo obligatorio (D-031). Test: rechazar_una_propuesta_exige_motivo_y_lo_guarda. */
-    public function rechazarActualizacion(int $actualizacionId, string $motivo = ''): void
+    public function rechazarActualizacion(int $actualizacionId, string $motivo = '', array $comite = [], string $destino = ''): void
     {
-        $actualizacion = Actualizacion::findOrFail($actualizacionId);
+        $actualizacion = Actualizacion::with('estado')->findOrFail($actualizacionId);
         $this->authorize('rechazar', $actualizacion);
 
         if (mb_strlen(trim($motivo)) < 3) {
@@ -359,7 +360,30 @@ class GestionActualizaciones extends Component
             return;
         }
 
-        $actualizacion->marcarRechazada(Auth::user(), trim($motivo));
+        // Lo que espera al comité lo rechaza el comité: con reunión y destino (D-083).
+        $comiteRechazo = null;
+        if ($actualizacion->estado?->nombre === 'validado') {
+            $validador = Validator::make(['comite' => $comite, 'destino' => $destino], Actualizacion::reglasRechazoComite(), Actualizacion::mensajesRechazoComite());
+            if ($validador->fails()) {
+                $this->addError('comite', $validador->errors()->first());
+                session()->flash('error', $validador->errors()->first());
+
+                return;
+            }
+            $comiteRechazo = $validador->validated()['comite'];
+        }
+
+        $actualizacion->marcarRechazada(Auth::user(), trim($motivo), $comiteRechazo, $comiteRechazo ? $destino : 'borrado');
+        $this->dispatch("{$this->modelType}-actualizado");
+    }
+
+    /** Devuelve a borrador una propuesta que espera al comité, sin dictamen (D-083). */
+    public function cancelarEnvioActualizacion(int $actualizacionId, string $motivo = ''): void
+    {
+        $actualizacion = Actualizacion::findOrFail($actualizacionId);
+        $this->authorize('cancelarEnvio', $actualizacion);
+
+        $actualizacion->cancelarEnvio(Auth::user(), filled(trim($motivo)) ? trim($motivo) : null);
         $this->dispatch("{$this->modelType}-actualizado");
     }
 

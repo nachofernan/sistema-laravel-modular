@@ -3,13 +3,14 @@
 
 {{--
     Listado de reuniones (D-070): arriba la próxima con su orden del día (lo que espera al comité
-    en Pendientes); abajo las demás, con lo resuelto en cada una en altas / cambios / bajas.
+    en Pendientes); abajo las demás, con lo resuelto en cada una en altas / cambios / bajas / rechazos.
 --}}
 @php
     $chips = [
         'alta' => ['Altas', 'bg-emerald-50 text-emerald-700'],
         'cambio' => ['Cambios', 'bg-indigo-50 text-indigo-700'],
         'baja' => ['Bajas', 'bg-rose-50 text-rose-700'],
+        'rechazo' => ['Rechazos', 'bg-orange-50 text-orange-700'],
     ];
     $badges = [
         'realizada' => ['Realizada', 'bg-gray-100 text-gray-500'],
@@ -75,7 +76,7 @@
                     @if($totalOrden > 0)
                         <div class="mt-3 flex flex-wrap gap-2">
                             @foreach($chips as $naturaleza => [$label, $clase])
-                                @if($ordenDelDia[$naturaleza] > 0)
+                                @if(($ordenDelDia[$naturaleza] ?? 0) > 0)
                                     <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $clase }}">{{ $ordenDelDia[$naturaleza] }} {{ mb_strtolower($label) }}</span>
                                 @endif
                             @endforeach

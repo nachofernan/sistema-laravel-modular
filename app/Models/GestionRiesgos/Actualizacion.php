@@ -158,8 +158,8 @@ class Actualizacion extends Model implements HasMedia
     /**
      * Reglas del comité que acompaña una aprobación (D-039, D-061): la reunión, elegida
      * de las ya cargadas, es opcional salvo al cargar el comité de una aprobación hecha
-     * ($obligatoria). Sólo vale una reunión de hoy o pasada: una programada a futuro es
-     * el orden del día, todavía no resolvió nada (D-070). Las usan los controladores y
+     * ($obligatoria). Sólo vale una reunión de hoy o pasada, o marcada realizada (D-084): una
+     * programada a futuro es el orden del día, todavía no resolvió nada (D-070). Las usan los controladores y
      * componentes que aprueban.
      * Tests: una_reunion_inexistente_se_rechaza_al_aprobar,
      * una_reunion_futura_no_aparece_en_el_select_ni_se_acepta_al_aprobar.
@@ -171,7 +171,7 @@ class Actualizacion extends Model implements HasMedia
                 $obligatoria ? 'required' : 'nullable',
                 'integer',
                 Rule::exists('gestionriesgos.reuniones_comite', 'id')
-                    ->where(fn ($q) => $q->whereDate('fecha', '<=', today())),
+                    ->where(fn ($q) => $q->where(fn ($q) => $q->whereDate('fecha', '<=', today())->orWhereNotNull('realizada_en'))),
             ],
         ];
     }
@@ -869,39 +869,118 @@ class Actualizacion extends Model implements HasMedia
      * Rechaza la propuesta con su motivo, que es obligatorio (D-031): quien llama ya
      * lo validó y autorizó con ActualizacionPolicy::rechazar(). Si una firma de la
      * revisión inicial se apoyaba en ella, se anula (D-058).
+     * Si la rechaza el comité (estaba validada, D-083), trae la reunión ($comite, ya
+     * validada con reglasRechazoComite()) y el destino: 'borrado' la descarta; 'borrador'
+     * la devuelve a borrador, sin marcas de envío, y deja el rechazo registrado aparte en
+     * el historial de la entidad (registrarRechazo()), así la reunión queda asentada sin
+     * pisar la de una aprobación futura.
      * Tests: rechazar_una_propuesta_exige_motivo_y_lo_guarda,
-     * si_el_comite_rechaza_la_eliminacion_la_firma_se_anula.
+     * si_el_comite_rechaza_la_eliminacion_la_firma_se_anula,
+     * el_comite_devuelve_una_propuesta_a_borrador_y_queda_registrada_la_reunion.
      */
-    public function marcarRechazada(User $usuario, string $motivo): void
+    public function marcarRechazada(User $usuario, string $motivo, ?array $comite = null, string $destino = 'borrado'): void
     {
-        DB::connection('gestionriesgos')->transaction(function () use ($usuario, $motivo) {
-            $this->update([
-                'estado_id' => Estado::borrado()->id,
-                'rechazado_por_id' => $usuario->id,
-                'rechazado_en' => now(),
-                'motivo_rechazo' => $motivo,
-            ]);
+        DB::connection('gestionriesgos')->transaction(function () use ($usuario, $motivo, $comite, $destino) {
+            if ($destino === 'borrador') {
+                $this->update(['estado_id' => Estado::borrador()->id, 'validado_por_id' => null, 'validado_en' => null]);
+                static::registrarRechazo($this->actualizable, $usuario, $motivo, $comite, 'borrador', $this);
+            } else {
+                $this->update([
+                    'estado_id' => Estado::borrado()->id,
+                    'rechazado_por_id' => $usuario->id,
+                    'rechazado_en' => now(),
+                    'motivo_rechazo' => $motivo,
+                ] + static::columnasComite($comite));
+            }
 
             RevisionInicial::reabrirTrasRechazo($this, $usuario);
         });
     }
 
     /**
-     * Registro append-only del rechazo de un elemento (no de una propuesta): queda en
-     * su historial como rechazo, con quién, cuándo y el motivo (D-031). Antes se
-     * registraba en estado aprobado y la actividad lo pintaba como "Aplicada".
-     * Lo usan los *Controller::rechazar() vía Concerns\RechazaElemento.
+     * Cancela el envío a comité de la propuesta (D-083): vuelve a borrador sin dictamen, y
+     * queda asentado en el historial de la entidad. Quien llama ya autorizó con
+     * ActualizacionPolicy::cancelarEnvio().
+     * Test: cancelar_el_envio_de_una_propuesta_la_devuelve_a_borrador.
      */
-    public static function registrarRechazo(Model $entidad, User $usuario, string $motivo): self
+    public function cancelarEnvio(User $usuario, ?string $motivo = null): void
     {
+        DB::connection('gestionriesgos')->transaction(function () use ($usuario, $motivo) {
+            $this->update(['estado_id' => Estado::borrador()->id, 'validado_por_id' => null, 'validado_en' => null]);
+            static::registrarEnvioCancelado($this->actualizable, $usuario, $motivo, $this);
+        });
+    }
+
+    /** Destinos de un rechazo del comité (D-083). */
+    public const DESTINOS_RECHAZO = ['borrador' => 'Vuelve a borrador', 'borrado' => 'Se borra'];
+
+    /**
+     * Reglas del rechazo del comité sobre algo validado (D-083): la reunión es obligatoria y hay
+     * que elegir el destino. El motivo se valida aparte, como en todo rechazo (D-031).
+     */
+    public static function reglasRechazoComite(): array
+    {
+        return static::reglasComite(obligatoria: true) + [
+            'destino' => ['required', Rule::in(array_keys(self::DESTINOS_RECHAZO))],
+        ];
+    }
+
+    public static function mensajesRechazoComite(): array
+    {
+        return static::mensajesComite() + [
+            'destino.required' => 'Elegí si vuelve a borrador o se borra.',
+            'destino.in' => 'Elegí si vuelve a borrador o se borra.',
+        ];
+    }
+
+    /**
+     * Registro append-only del rechazo de un elemento: queda en su historial como rechazo,
+     * con quién, cuándo y el motivo (D-031). Antes se registraba en estado aprobado y la
+     * actividad lo pintaba como "Aplicada". Si lo dictamina el comité (D-083), guarda la
+     * reunión y el destino; con $propuesta, es la constancia de una propuesta que el comité
+     * devolvió a borrador. Lo usan los *Controller::rechazar() vía Concerns\RechazaElemento
+     * y marcarRechazada().
+     */
+    public static function registrarRechazo(Model $entidad, User $usuario, string $motivo, ?array $comite = null, string $destino = 'borrado', ?self $propuesta = null): self
+    {
+        $mensaje = match (true) {
+            $propuesta !== null => "Propuesta devuelta a borrador por el comité ({$usuario->realname}): {$motivo}",
+            $destino === 'borrador' => "Devuelto a borrador por el comité ({$usuario->realname}): {$motivo}",
+            default => "Rechazado por {$usuario->realname}: {$motivo}",
+        };
+
         return $entidad->actualizaciones()->create([
             'user_id' => $usuario->id,
-            'mensaje' => "Rechazado por {$usuario->realname}: {$motivo}",
+            'mensaje' => $mensaje,
             'estado_id' => Estado::borrado()->id,
             'rechazado_por_id' => $usuario->id,
             'rechazado_en' => now(),
             'motivo_rechazo' => $motivo,
-            'data' => ['tipo' => 'rechazo'],
+            'data' => array_filter([
+                'tipo' => 'rechazo',
+                'destino' => $comite !== null ? $destino : null,
+                'propuesta_id' => $propuesta?->id,
+            ]),
+        ] + static::columnasComite($comite));
+    }
+
+    /**
+     * Constancia de que se canceló un envío a comité (D-083), del elemento o de una de sus
+     * propuestas ($propuesta): un registro sin estado, que no entra al ciclo.
+     */
+    public static function registrarEnvioCancelado(Model $entidad, User $usuario, ?string $motivo = null, ?self $propuesta = null): self
+    {
+        $que = $propuesta ? 'Envío a comité de una propuesta cancelado' : 'Envío a comité cancelado';
+
+        return $entidad->actualizaciones()->create([
+            'user_id' => $usuario->id,
+            'mensaje' => "{$que} por {$usuario->realname}".($motivo ? ": {$motivo}" : ''),
+            'estado_id' => null,
+            'data' => array_filter([
+                'tipo' => 'envio_cancelado',
+                'propuesta_id' => $propuesta?->id,
+                'motivo' => $motivo,
+            ]),
         ]);
     }
 

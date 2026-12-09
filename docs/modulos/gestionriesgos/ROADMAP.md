@@ -28,6 +28,12 @@ Identificados en el análisis de avances como expansión posible, sin fecha comp
 
 ## En curso / recién cerrado
 
+- [x] **Tanda de 11 ajustes de diciembre** (2026-12-09), ver [D-080](DECISIONES.md#d-080) a [D-085](DECISIONES.md#d-085) y `docs/updates/2026-12-09_tanda-ajustes-diciembre.md`.
+- [ ] **Panel de Resumen interactivo** (punto 10 de la tanda del 2026-12-09). Más grande, con "lo mío vs. todo" y gráficos por gerencia. Pendiente de una charla propia antes de planear:
+  - quién ve "todo" (hoy un gerente ve su cascada: es un cambio de permisos);
+  - qué librería de gráficos (hoy no hay ninguna);
+  - si es pestaña nueva o amplía Resumen;
+  - qué métricas.
 - [x] **Reuniones de comité** (2026-12-02), ver [D-061](DECISIONES.md#d-061). ABM de reuniones (N° y fecha) para coordinación del comité y admin; las aprobaciones, cambios y bajas establecidos por el comité y las cargas posteriores se asocian a una reunión elegida de un select (opcional). La ficha de la reunión lista lo resuelto en ella. El rol pasa a `GestionRiesgos/CoordinacionComite`.
 - [ ] **Revisión de la carga inicial** (abierta desde 2026-10-06, [D-024](DECISIONES.md#d-024)). La pantalla está
   construida; falta que el cliente ajuste el catálogo de inconsistencias y que los gerentes firmen. Cuando se

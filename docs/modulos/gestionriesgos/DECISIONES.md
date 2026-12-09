@@ -2869,3 +2869,102 @@ Tests: `RiesgosControlTest` (`un_control_agrega_un_riesgo_en_borrador`,
 `un_control_quita_un_riesgo_y_conserva_los_otros_controles`, `no_se_asocia_desde_un_control_rechazado`).
 
 Fuente: sesión 2026-12-09, con el usuario presente.
+
+## D-083 — El comité rechaza en una reunión y elige el destino; quien envía puede cancelar el envío (2026-12-09)
+
+**Decisión.** El flujo de rechazo queda así, igual para entidades (riesgo, control, objetivo, plan,
+tarea) y para propuestas de cambio:
+- **Borrador → rechazo → borrado.** Sin cambios: lo hace el gerente con `/Validar`, solo con motivo.
+- **Validado (en comité) → el comité rechaza.** Pide **reunión** (obligatoria, una realizada),
+  motivo y **destino**:
+  - `borrador`: vuelve a borrador sin las marcas de envío, para corregirlo y reenviarlo.
+  - `borrado`: se descarta.
+
+  El registro de actividad guarda `reunion_comite_id` y `data.destino`.
+  - En una propuesta, el registro también apunta a `propuesta_id`.
+  - Una propuesta devuelta a borrador **sigue viva**: no lleva marca de rechazo.
+- **Validado → cancelar envío.** Antes de la reunión, **quien lo envía** (`/Validar` en el área)
+  lo devuelve a borrador.
+  - El motivo es opcional y no hay dictamen ni reunión.
+  - Queda registrado como `envio_cancelado`.
+  - El comité no puede cancelar: dictamina.
+  - En una propuesta lo cancela quien la envió, y nunca una activada por un dictamen
+    (`activated_by`).
+- **Cascada:** si un riesgo vuelve a borrador (por el comité o porque se canceló el envío), sus
+  planes y controles enviados con él **siguen en comité**. Cada uno se resuelve por su cuenta.
+
+Las piezas:
+- `Concerns\RechazaElemento` (`datosRechazo`, `aplicarRechazo`, `cancelarEnvioDe`).
+- `Actualizacion::marcarRechazada(..., $destino)`, `cancelarEnvio()`, `registrarRechazo(..., $destino)`
+  y `registrarEnvioCancelado()`.
+- La policy `cancelarEnvio` en las cinco entidades y en `ActualizacionPolicy`.
+- Las rutas `{tipo}/{x}/cancelar-envio`.
+- El componente `boton-rechazar` gana `comite`: muestra la reunión y el destino.
+
+**Motivo.** Pedido del usuario. Un rechazo del comité ocurre en una reunión y tiene que quedar atado
+a ella. No todo rechazo del comité es descarte: muchas veces es "corregí y volvé a traerlo". Y el que
+envió algo por error no tenía cómo retirarlo sin que el comité lo rechazara.
+
+**Descartado.**
+- Que la cancelación del envío la haga el comité: lo confundiría con un dictamen.
+- Que un riesgo devuelto arrastre a borrador sus planes y controles: cada elemento tiene su propio
+  dictamen pendiente.
+- Que el comité pueda rechazar sin reunión.
+
+Tests: `RechazoComiteDestinoTest` (`el_comite_elige_si_lo_rechazado_vuelve_a_borrador_o_se_borra`,
+`el_rechazo_del_comite_exige_reunion_y_destino`, `solo_quien_envia_cancela_el_envio_y_solo_mientras_espera_al_comite`,
+`el_comite_devuelve_una_propuesta_a_borrador_y_queda_registrada_la_reunion`,
+`cancelar_el_envio_de_una_propuesta_la_devuelve_a_borrador`).
+
+Fuente: sesión 2026-12-09, con el usuario presente.
+
+## D-084 — Una reunión se marca realizada a mano, y la en curso dictamina desde su orden del día (2026-12-09)
+
+**Decisión.**
+- **Marca manual.** `reuniones_comite.realizada_en` (nullable). Coordinación del comité
+  (`GestionRiesgos/Comites/Gestionar`) puede marcar realizada una reunión de fecha futura, y la
+  marca **manda sobre la fecha**. Una reunión cuenta como realizada si está marcada o si su fecha
+  ya llegó: es elegible para dictaminar (`scopeRealizadas`, `reglasComite`, `opciones()`).
+- **Deshacer.** La marca se puede deshacer mientras no tenga dictámenes registrados; con dictámenes
+  no, porque quedarían en una reunión que todavía no se hizo.
+- **Próxima.** Pasa a ser la primera de fecha futura (o de hoy) **sin marcar**: al marcar la en
+  curso, el orden del día de solo lectura pasa a la siguiente.
+- **En curso** (`ReunionComite::enCurso()`): la de hoy, o una de fecha futura marcada realizada.
+  - Su orden del día lleva los **mismos botones que Pendientes** (aprobar, enviar, rechazar), con
+    los permisos de quien mira.
+  - **La reunión llega preseleccionada** a los dos modales (parámetro `reunionId`) y al rechazo.
+  - Los botones salen de un partial compartido con Pendientes, `pendiente/partials/acciones-fila`.
+  - Pasada su fecha deja de estar en curso: lo resuelto queda en la ficha.
+- **Rechazos.** Lo resuelto en la reunión suma un cuarto grupo, **Rechazos** (D-083): lo que el
+  comité devolvió a borrador o borró en ella, con el motivo y el destino. Antes un rechazo con
+  reunión se habría contado como alta o cambio.
+
+**Motivo.** Pedido del usuario. La reunión se hace y se dictamina en el momento, sin esperar a que
+la fecha cargada coincida. Además, el comité trabaja sobre el orden del día, no sobre Pendientes.
+
+**Descartado.** Deducir "realizada" sólo de la fecha: el usuario quiere la marca. Mantener el orden
+del día en solo lectura y mandar a Pendientes: obliga a elegir la reunión a mano en cada dictamen.
+
+Tests: `ReunionRealizadaTest` (`el_comite_marca_una_reunion_realizada_y_puede_deshacerlo`,
+`una_reunion_marcada_realizada_se_puede_elegir_aunque_sea_futura`,
+`la_reunion_en_curso_muestra_el_orden_del_dia_con_acciones`,
+`lo_rechazado_en_la_reunion_aparece_como_rechazo`).
+
+Fuente: sesión 2026-12-09, con el usuario presente.
+
+## D-085 — El orden del día se descarga también en Word (2026-12-09)
+
+**Decisión.** El orden del día se descarga en Word, además del PDF, en la ruta
+`reuniones-comite/{reunion}/orden-del-dia.docx`, con `phpoffice/phpword` (dependencia nueva).
+- Mismo contenido, mismo acceso y mismas reuniones que el PDF (la próxima y la en curso).
+- El documento se arma en el controlador, no desde HTML. El escape de XML va activado: un `&` en un
+  nombre rompería el archivo.
+
+**Motivo.** Pedido del usuario: editarlo antes de circularlo.
+
+**Descartado.** Convertir el HTML del PDF con el lector HTML de phpword: el resultado es frágil con
+tablas.
+
+Test: `el_orden_del_dia_se_descarga_en_word`.
+
+Fuente: sesión 2026-12-09, con el usuario presente.

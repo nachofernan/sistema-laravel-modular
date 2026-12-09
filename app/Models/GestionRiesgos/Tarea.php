@@ -139,7 +139,12 @@ class Tarea extends Model implements HasMedia
     public function registrarEnSusPlanes(string $evento, User $usuario, ?string $motivo = null): void
     {
         // El evento es la clave que lee la línea de tiempo; "validada" se lee "enviada a comité" (D-074).
-        $verbo = $evento === 'validada' ? 'enviada a comité' : $evento;
+        $verbo = match ($evento) {
+            'validada' => 'enviada a comité',
+            'devuelta' => 'devuelta a borrador por el comité',
+            'envio_cancelado' => 'retirada del comité',
+            default => $evento,
+        };
         $mensaje = "La tarea «{$this->nombre}» fue {$verbo} por {$usuario->realname}".($motivo ? ": {$motivo}" : '');
 
         foreach ($this->planesAccion()->get() as $plan) {

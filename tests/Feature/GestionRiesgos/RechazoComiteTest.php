@@ -8,6 +8,7 @@ use App\Models\GestionRiesgos\Control;
 use App\Models\GestionRiesgos\Estado;
 use App\Models\GestionRiesgos\Objetivo;
 use App\Models\GestionRiesgos\PlanAccion;
+use App\Models\GestionRiesgos\ReunionComite;
 use App\Models\GestionRiesgos\Riesgo;
 use App\Models\GestionRiesgos\Tarea;
 use App\Models\User;
@@ -40,6 +41,14 @@ class RechazoComiteTest extends TestCase
         $this->gerencia = Area::factory()->gerencia()->create(['nombre' => 'Gerencia Legales', 'area_id' => $raiz->id]);
         $this->comite = User::factory()->comite()->create(['area_id' => $raiz->id]);
         $this->gerente = User::factory()->responsablePrimario()->create(['area_id' => $this->gerencia->id]);
+    }
+
+    /** Rechazo del comité sobre algo validado (D-083): en una reunión, y se borra. */
+    private function dictamen(string $motivo): array
+    {
+        $reunion = ReunionComite::firstOrCreate(['numero' => '1'], ['fecha' => today()]);
+
+        return ['motivo' => $motivo, 'comite' => ['reunion_id' => $reunion->id], 'destino' => 'borrado'];
     }
 
     private function objetivo(string $estado): Objetivo
@@ -76,7 +85,7 @@ class RechazoComiteTest extends TestCase
     {
         foreach ($this->elementosValidados() as $prefijo => $elemento) {
             $this->actingAs($this->comite)
-                ->post(route("gestionriesgos.{$prefijo}.rechazar", $elemento), ['motivo' => 'No cumple con la política'])
+                ->post(route("gestionriesgos.{$prefijo}.rechazar", $elemento), $this->dictamen('No cumple con la política'))
                 ->assertSessionHasNoErrors();
 
             $elemento->refresh();
@@ -120,14 +129,14 @@ class RechazoComiteTest extends TestCase
         $riesgo->planesAccion()->attach($plan->id);
 
         $this->actingAs($this->comite)
-            ->post(route('gestionriesgos.planes.rechazar', $plan), ['motivo' => 'No sirve'])
+            ->post(route('gestionriesgos.planes.rechazar', $plan), $this->dictamen('No sirve'))
             ->assertSessionHas('error');
         $this->assertSame('validado', $plan->fresh()->estado->nombre);
 
         // Con otro plan vigente, el riesgo sigue cumpliendo y se puede rechazar.
         $riesgo->planesAccion()->attach($this->plan('aprobado')->id);
         $this->actingAs($this->comite)
-            ->post(route('gestionriesgos.planes.rechazar', $plan), ['motivo' => 'No sirve'])
+            ->post(route('gestionriesgos.planes.rechazar', $plan), $this->dictamen('No sirve'))
             ->assertSessionMissing('error');
         $this->assertSame('borrado', $plan->fresh()->estado->nombre);
     }
@@ -140,7 +149,7 @@ class RechazoComiteTest extends TestCase
         $riesgo->objetivos()->attach($objetivo->id);
 
         $this->actingAs($this->comite)
-            ->post(route('gestionriesgos.objetivos.rechazar', $objetivo), ['motivo' => 'No aplica'])
+            ->post(route('gestionriesgos.objetivos.rechazar', $objetivo), $this->dictamen('No aplica'))
             ->assertSessionHas('error');
         $this->assertSame('validado', $objetivo->fresh()->estado->nombre);
     }

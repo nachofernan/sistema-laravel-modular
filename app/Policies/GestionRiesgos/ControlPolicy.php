@@ -155,4 +155,16 @@ class ControlPolicy
     {
         return $control->area_id ?? $control->user?->area_id;
     }
+
+    /**
+     * Cancelar el envío a comité (D-083): quien lo envía (Validar, en su área), mientras espera al
+     * comité. Vuelve a borrador sin dictamen.
+     * Test: solo_quien_envia_cancela_el_envio_y_solo_mientras_espera_al_comite.
+     */
+    public function cancelarEnvio(User $user, Control $control): bool
+    {
+        return $user->can(self::RECURSO.'/Validar')
+            && $user->puedeGestionarArea($this->areaEfectiva($control))
+            && $control->estado?->nombre === 'validado';
+    }
 }

@@ -74,10 +74,12 @@ class ValidacionCascadaModal extends Component
      * resuelto y pre-seleccionados los items que el usuario está autorizado a validar.
      */
     #[On('abrir-validacion-cascada')]
-    public function abrir(string $tipo, int $id, string $accion, bool $sinRedireccion = false): void
+    public function abrir(string $tipo, int $id, string $accion, bool $sinRedireccion = false, ?int $reunionId = null): void
     {
         $this->reset();
         $this->sinRedireccion = $sinRedireccion;
+        // Desde la reunión en curso (D-084) llega preseleccionada.
+        $this->comite['reunion_id'] = $reunionId;
 
         $entidad = $this->resolverModelo($tipo, $id);
         if (! $entidad) {

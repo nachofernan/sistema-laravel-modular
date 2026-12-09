@@ -243,16 +243,29 @@ class PlanAccionController extends Controller
     public function rechazar(Request $request, PlanAccion $planAccion)
     {
         $this->authorize('rechazar', $planAccion);
-        $motivo = $this->motivoRechazo($request);
+        $rechazo = $this->datosRechazo($request, $planAccion);
 
         if ($bloqueo = $planAccion->motivoBloqueoRechazo()) {
             return back()->with('error', $bloqueo);
         }
 
-        $planAccion->update(['estado_id' => Estado::borrado()->id]);
-        Actualizacion::registrarRechazo($planAccion, Auth::user(), $motivo);
+        $this->aplicarRechazo($planAccion, $rechazo);
 
-        return back()->with('ok', 'Plan rechazado.');
+        return back()->with('ok', $this->mensajeRechazo($rechazo, 'Plan rechazado.', 'Plan devuelto a borrador.'));
+    }
+
+    /** Cancela el envío a comité: vuelve a borrador (D-083), salvo que deje un riesgo a mitigar sin plan vigente. */
+    public function cancelarEnvio(Request $request, PlanAccion $planAccion)
+    {
+        $this->authorize('cancelarEnvio', $planAccion);
+
+        if ($bloqueo = $planAccion->motivoBloqueoRechazo('cancelar el envío')) {
+            return back()->with('error', $bloqueo);
+        }
+
+        $this->cancelarEnvioDe($request, $planAccion);
+
+        return back()->with('ok', 'Envío a comité cancelado: el plan vuelve a borrador.');
     }
 
     /**
