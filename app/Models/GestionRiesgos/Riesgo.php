@@ -313,15 +313,88 @@ class Riesgo extends Model implements HasMedia
      * declara cada control sobre lo que dejaron los planes (D-060). Todo se
      * redondea hacia abajo. Sólo mitigan los controles y planes en estado
      * "aprobado": uno en borrador/validado no baja el valor del riesgo. El
-     * residual nunca baja de 0. Consumir con `controles.estado` y
+     * residual nunca baja de 1 (pisoResidual(), D-080). Consumir con `controles.estado` y
      * `planesAccion.estado`/`planesAccion.tareas.estado` eager-loaded.
      * Tests: primero_los_planes_por_eje_y_despues_los_controles,
      * el_desglose_de_mitigacion_separa_controles_y_planes_y_cuadra_con_el_residual,
-     * los_controles_de_un_eje_y_los_de_ambos_se_combinan_sin_pasar_el_total.
+     * los_controles_de_un_eje_y_los_de_ambos_se_combinan_sin_pasar_el_total,
+     * el_valor_residual_nunca_baja_de_uno.
      */
     public function getValorResidualAttribute(): int
     {
-        return max(0, $this->valor_total - $this->mitigacion_controles - $this->mitigacion_planes);
+        return static::pisoResidual($this->valor_total - $this->mitigacion_controles - $this->mitigacion_planes);
+    }
+
+    /** Lo menos que vale un residual: por más que se mitigue, un riesgo no llega a 0 (D-080). */
+    public const RESIDUAL_MINIMO = 1;
+
+    /**
+     * Regla única del piso del residual (D-080): sin mitigación el riesgo vale al menos 2 (1 + 1,
+     * D-076); controles y planes lo pueden bajar hasta 1, nunca a 0. La usan los residuales oficial
+     * y proyectado y las previews de GestionControles y GestionPlanes.
+     * Tests: el_valor_residual_nunca_baja_de_uno, la_preview_de_controles_tampoco_baja_de_uno.
+     */
+    public static function pisoResidual(int $valor): int
+    {
+        return max(self::RESIDUAL_MINIMO, $valor);
+    }
+
+    /** Plazo, en meses, en el que un riesgo de cada nivel residual debería tener su plan terminado (D-081). */
+    public const PLAZO_COBERTURA = ['critico' => 6, 'moderado' => 12];
+
+    /**
+     * Aviso de cobertura de la ficha (D-081), medido sobre la clasificación residual: un
+     * riesgo crítico o moderado tiene que tener un plan que termine dentro de su plazo
+     * (PLAZO_COBERTURA). Cuentan los planes validados o aprobados (como Reporte::situacionPlan()),
+     * y "termina" es PlanAccion::finalizacion. Avisa, en este orden: un plan que termina pasado el
+     * plazo; ninguno dentro del plazo porque alguno no tiene fecha (sin tareas o con las pendientes
+     * sin fecha); todos ya terminados y el riesgo sigue alto; o sin plan. null si está cubierto.
+     * Consumir con el mismo eager loading que valor_residual.
+     * Test: la_advertencia_de_cobertura_sigue_el_nivel_y_el_plazo_del_plan.
+     */
+    public function advertenciaCobertura(): ?string
+    {
+        $nivel = $this->clasificacion_residual['etiqueta'];
+        $meses = self::PLAZO_COBERTURA[$nivel] ?? null;
+        if ($meses === null) {
+            return null;
+        }
+
+        $nombreNivel = $nivel === 'critico' ? 'crítico' : 'moderado';
+        $plazo = $meses === 12 ? 'un año' : "{$meses} meses";
+        $planes = $this->planesAccion->filter(fn ($plan) => in_array($plan->estado?->nombre, ['validado', 'aprobado']));
+
+        if ($planes->isEmpty()) {
+            return "Riesgo {$nombreNivel} sin plan de acción: debería tener uno que termine dentro de {$plazo}.";
+        }
+
+        $limite = now()->startOfDay()->addMonths($meses);
+        $tardio = $planes
+            ->filter(fn ($plan) => $plan->finalizacion?->gt($limite))
+            ->sortByDesc(fn ($plan) => $plan->finalizacion)
+            ->first();
+        if ($tardio) {
+            return "Riesgo {$nombreNivel} con un plan que termina en más de {$plazo}: «{$tardio->nombre}» termina el {$tardio->finalizacion->format('d/m/Y')}.";
+        }
+        if ($planes->contains(fn ($plan) => $plan->finalizacion !== null)) {
+            return null;
+        }
+
+        // Ningún plan tiene fecha de finalización: o no la tiene (sin tareas, o pendientes sin
+        // fecha), o ya terminó todas sus tareas y el riesgo igual sigue alto.
+        $vivas = fn ($plan) => $plan->tareas->reject(fn ($tarea) => $tarea->estado?->nombre === 'borrado');
+        $sinFecha = $planes->first(fn ($plan) => $vivas($plan)->isEmpty() || $vivas($plan)->contains(fn ($tarea) => $tarea->porcentaje_avance < 100));
+        if ($sinFecha) {
+            return "Riesgo {$nombreNivel} con un plan sin fecha de finalización: «{$sinFecha->nombre}» no tiene tareas pendientes con fecha.";
+        }
+
+        return "Riesgo {$nombreNivel} con su plan ya terminado («{$planes->first()->nombre}»): hace falta otro plan para bajarlo.";
+    }
+
+    /** Si el piso del residual se está comiendo parte de la mitigación (para explicarlo en la cuenta). */
+    public function getResidualEnPisoAttribute(): bool
+    {
+        return $this->valor_total - $this->mitigacion_controles - $this->mitigacion_planes < self::RESIDUAL_MINIMO;
     }
 
     /**
@@ -442,7 +515,7 @@ class Riesgo extends Model implements HasMedia
      */
     public function getValorResidualProyectadoAttribute(): int
     {
-        return max(0, $this->valor_total - $this->mitigacion_controles_proyectada - $this->mitigacion_planes_proyectada);
+        return static::pisoResidual($this->valor_total - $this->mitigacion_controles_proyectada - $this->mitigacion_planes_proyectada);
     }
 
     /** Ver getValorResidualProyectadoAttribute() y Control::mitigaProyectado(). */

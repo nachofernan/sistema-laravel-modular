@@ -275,7 +275,7 @@ class MitigacionPlanTest extends TestCase
         $this->assertEquals(1, $riesgo->fresh()->valor_residual); // 10 - 7 - 2
 
         $riesgo->controles()->attach($this->controlAprobado(4)->id);
-        $this->assertEquals(0, $riesgo->fresh()->valor_residual); // nunca menos de 0
+        $this->assertEquals(1, $riesgo->fresh()->valor_residual); // nunca menos de 1 (D-080)
     }
 
     #[Test]
@@ -295,13 +295,28 @@ class MitigacionPlanTest extends TestCase
     }
 
     #[Test]
-    public function el_valor_residual_nunca_baja_de_cero()
+    public function el_valor_residual_nunca_baja_de_uno()
     {
         $riesgo = Riesgo::factory()->create(['impacto' => 2, 'probabilidad' => 2]); // total 4
         $riesgo->planesAccion()->attach($this->planCon(100, 10, 10)->id);
 
+        // El plan mitiga todo (4), pero el residual tiene piso 1 (D-080).
         $this->assertEquals(4, $riesgo->fresh()->mitigacion_planes);
-        $this->assertEquals(0, $riesgo->fresh()->valor_residual);
+        $this->assertEquals(1, $riesgo->fresh()->valor_residual);
+        $this->assertTrue($riesgo->fresh()->residual_en_piso);
+    }
+
+    #[Test]
+    public function la_preview_de_controles_tampoco_baja_de_uno()
+    {
+        $riesgo = Riesgo::factory()->create(['impacto' => 1, 'probabilidad' => 1]); // total 2, el mínimo
+        $control = Control::factory()->create(['estado_id' => Estado::aprobado()->id, 'mitigacion_default' => 10]);
+
+        Livewire::actingAs(User::factory()->comite()->create(['area_id' => null]))
+            ->test(GestionControles::class, ['riesgo' => $riesgo])
+            ->call('activarEdicion')
+            ->call('agregar', $control->id)
+            ->assertDispatched('residual-actualizado', valor: 1);
     }
 
     // -------------------------------------------------------

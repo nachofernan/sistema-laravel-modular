@@ -23,6 +23,14 @@
         @endif
     </div>
 
+    {{-- Cobertura (D-081): crítico o moderado sin plan, o con un plan que termina demasiado lejos. --}}
+    @if($advertenciaCobertura = $riesgo->advertenciaCobertura())
+        <div class="mx-4 mb-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+            <svg class="mt-0.5 h-4 w-4 shrink-0 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m0 3.75h.008M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+            <p><span class="font-bold">Atención:</span> {{ $advertenciaCobertura }} <a href="#planes" class="font-semibold underline decoration-amber-400 hover:text-amber-700">Ver planes</a></p>
+        </div>
+    @endif
+
     {{-- Oculto: lo muestra la card de la revisión inicial (PendientesFicha) cuando falta la evaluación (D-048). --}}
     <div data-revision-recalcular class="hidden mx-4 mb-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5">
         <p class="text-xs text-red-800"><strong>Valor de la carga inicial.</strong> Falta recalcularlo con el wizard para la revisión.</p>
@@ -102,6 +110,9 @@
             <dt class="font-semibold text-gray-700">= Residual</dt>
             <dd class="font-extrabold tabular-nums {{ $cResidual['txt'] }}">{{ $riesgo->valor_residual }}</dd>
         </div>
+        @if($riesgo->residual_en_piso)
+            <p class="pt-1.5 text-[11px] text-gray-400">El residual no baja de {{ \App\Models\GestionRiesgos\Riesgo::RESIDUAL_MINIMO }}, por más que se mitigue.</p>
+        @endif
     </dl>
 
     @if($propuestasValor->isNotEmpty())

@@ -2780,3 +2780,62 @@ marca y el filtro no coincidirían con la columna Vencimiento del mismo listado.
 Tests: `el_listado_de_planes_filtra_y_marca_los_que_tienen_tareas_vencidas`.
 
 Fuente: sesión 2026-12-04, con el usuario presente.
+
+## D-080 — El residual de un riesgo nunca baja de 1 (2026-12-09)
+
+**Decisión.** Por más que se mitigue, el valor residual de un riesgo tiene **piso 1**. Sin mitigación
+un riesgo vale como mínimo 2 (1 + 1, D-076), y controles y planes lo pueden bajar hasta 1, nunca a 0.
+La regla vive en un solo lugar, `Riesgo::pisoResidual()` (`RESIDUAL_MINIMO = 1`). La usan los
+residuales oficial y proyectado (D-044) y las previsualizaciones de `GestionControles` y
+`GestionPlanes`. La mitigación de controles y planes no se recorta: la cuenta de la ficha la sigue
+mostrando completa y, cuando el piso se come parte de ella (`residual_en_piso`), lo aclara con una
+línea.
+
+**Motivo.** Pedido del usuario: un riesgo mitigado no deja de existir. Un residual 0 decía "no hay
+riesgo".
+
+**Descartado.** Recortar la mitigación para que la cuenta dé justo 1: escondía cuánto mitigan
+realmente controles y planes.
+
+Tests: `el_valor_residual_nunca_baja_de_uno`, `el_residual_proyectado_nunca_baja_de_uno`,
+`la_preview_de_controles_tampoco_baja_de_uno`.
+
+Fuente: sesión 2026-12-09, con el usuario presente.
+
+## D-081 — Advertencia de cobertura en la ficha del riesgo (2026-12-09)
+
+**Decisión.** La tarjeta de valor del riesgo muestra un aviso ámbar en dos casos, medidos sobre la
+**clasificación residual**:
+- un riesgo **crítico** sin plan, o con un plan que **termina en más de 6 meses**;
+- un riesgo **moderado** sin plan, o con un plan que **termina en más de un año**.
+
+Cuentan los planes validados o aprobados, con el mismo criterio que `Reporte::situacionPlan()`.
+"Termina" es `PlanAccion::finalizacion`: la fecha de la última tarea pendiente que no esté borrada (el
+espejo de `vencimiento`, que da la más próxima). Los plazos están en `Riesgo::PLAZO_COBERTURA`, y la
+regla en `Riesgo::advertenciaCobertura()`.
+
+Tener un plan no alcanza: tiene que tener fecha. Por eso también avisa, en este orden:
+- **Un plan que termina pasado el plazo.** Con varios planes, avisa por el que termina más tarde y lo
+  nombra con su fecha.
+- **Ningún plan dentro del plazo porque alguno no tiene fecha.** Es un plan sin tareas, o con las
+  tareas pendientes sin fecha. El riesgo queda marcado hasta que les carguen fechas.
+- **Todos los planes terminados** (tareas al 100%) **y el riesgo sigue alto.** El plan cumplido no
+  alcanzó, y hace falta otro.
+- **Sin plan.**
+
+Si algún plan termina dentro del plazo y ninguno se pasa, no avisa.
+
+Al revisarlo contra la base de desarrollo: de 65 planes, solo 5 tenían una fecha de finalización
+real. Los demás no tenían tareas, tenían las pendientes sin fecha o estaban terminados. Contados como
+"cubiertos", casi ningún riesgo avisaba. El usuario eligió marcarlos.
+
+**Motivo.** Pedido del usuario: que la ficha alerte cuando un riesgo alto no está cubierto a tiempo.
+
+**Descartado.** Medir sobre el nivel inherente, que no cambia aunque el riesgo ya esté mitigado. Tomar
+como "vence" la tarea más próxima: un plan con una tarea cercana y el resto a dos años no avisaría.
+Contar como cubierto un plan sin fecha o uno ya cumplido.
+
+Tests: `la_advertencia_de_cobertura_sigue_el_nivel_y_el_plazo_del_plan`,
+`la_advertencia_nombra_el_plan_y_su_fecha_de_finalizacion`.
+
+Fuente: sesión 2026-12-09, con el usuario presente.

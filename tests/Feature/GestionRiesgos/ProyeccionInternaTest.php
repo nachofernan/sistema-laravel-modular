@@ -161,11 +161,11 @@ class ProyeccionInternaTest extends TestCase
     }
 
     #[Test]
-    public function el_residual_proyectado_nunca_baja_de_cero(): void
+    public function el_residual_proyectado_nunca_baja_de_uno(): void
     {
         $riesgo = $this->riesgo();
         $riesgo->controles()->attach($this->control('borrador', interno: true, valor: 20)->id);
 
-        $this->assertSame(0, $this->cargado($riesgo)->valor_residual_proyectado);
+        $this->assertSame(1, $this->cargado($riesgo)->valor_residual_proyectado);
     }
 }

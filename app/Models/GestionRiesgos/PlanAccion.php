@@ -345,6 +345,23 @@ class PlanAccion extends Model implements HasMedia
     }
 
     /**
+     * Cuándo termina el plan: la fecha más lejana entre sus tareas pendientes (avance < 100)
+     * vigentes (no "borrado"). Espejo de getVencimientoAttribute(), que da la más próxima.
+     * null si no le queda ninguna pendiente con fecha. Consumir con `tareas.estado` eager-loaded.
+     * Lo usa Riesgo::advertenciaCobertura() (D-081).
+     */
+    public function getFinalizacionAttribute(): ?Carbon
+    {
+        $fecha = $this->tareas
+            ->reject(fn ($tarea) => $tarea->estado?->nombre === 'borrado')
+            ->where('porcentaje_avance', '<', 100)
+            ->whereNotNull('fecha')
+            ->max('fecha');
+
+        return $fecha ? Carbon::parse($fecha) : null;
+    }
+
+    /**
      * Un plan está vencido cuando su tarea pendiente más próxima ya pasó de
      * fecha (ver getVencimientoAttribute). Cubierto por
      * un_plan_esta_vencido_si_alguna_tarea_pendiente_paso_su_fecha.

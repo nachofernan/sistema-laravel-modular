@@ -281,7 +281,7 @@ class GestionPlanes extends Component
             collect($this->seleccionados)->filter(fn ($p) => ($p['estado'] ?? null) === 'aprobado')->pluck('reduccion')
         );
 
-        return max(0, $this->valorTotal - array_sum($planesPorEje) - $riesgo->mitigacionControlesPorEjes($this->controlesBase, $planesPorEje));
+        return Riesgo::pisoResidual($this->valorTotal - array_sum($planesPorEje) - $riesgo->mitigacionControlesPorEjes($this->controlesBase, $planesPorEje));
     }
 
     private function cargar(): void

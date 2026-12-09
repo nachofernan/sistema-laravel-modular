@@ -113,7 +113,7 @@ class EjeControlTest extends TestCase
         $riesgo->controles()->attach($this->control(null, 5)); // ambos: sólo queda 1
         $riesgo = $riesgo->fresh();
         $this->assertSame(10, $riesgo->mitigacion_controles);
-        $this->assertSame(0, $riesgo->valor_residual);
+        $this->assertSame(1, $riesgo->valor_residual); // mitiga todo, pero el residual no baja de 1 (D-080)
     }
 
     #[Test]

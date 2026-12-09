@@ -291,7 +291,7 @@ class GestionControles extends Component
 
         $mitigacion = Riesgo::findOrFail($this->riesgoId)->mitigacionControlesPorEjes($controles, $this->mitigacionPlanesPorEje);
 
-        return max(0, $this->valorTotal - array_sum($this->mitigacionPlanesPorEje) - $mitigacion);
+        return Riesgo::pisoResidual($this->valorTotal - array_sum($this->mitigacionPlanesPorEje) - $mitigacion);
     }
 
     private function cargar(): void
