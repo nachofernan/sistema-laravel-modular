@@ -44,7 +44,11 @@ class CapacitacionController extends Controller
             'fecha_final.after_or_equal' => 'La fecha final no puede ser anterior a la fecha de inicio.',
         ]);
 
+        // La columna no admite null (default ''): un textarea vacío llega como null.
+        $validated['descripcion'] ??= '';
+
         $capacitacion = Capacitacion::create($validated);
+
         return redirect()->route('capacitaciones.capacitacions.show', $capacitacion);
     }
 
@@ -84,7 +88,10 @@ class CapacitacionController extends Controller
             'fecha_final.after_or_equal' => 'La fecha final no puede ser anterior a la fecha de inicio.',
         ]);
 
+        $validated['descripcion'] ??= '';
+
         $capacitacion->update($validated);
+
         return redirect()->route('capacitaciones.capacitacions.show', $capacitacion);
     }
 
