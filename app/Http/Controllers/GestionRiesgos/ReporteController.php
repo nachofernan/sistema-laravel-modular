@@ -15,7 +15,7 @@ use Maatwebsite\Excel\Facades\Excel;
 /**
  * Descarga en Excel de los reportes del Panel de Riesgos (D-033), con los mismos
  * filtros que la pestaña (viajan en el query string). Sólo lectura: la
- * visibilidad la pone el sesgo gerencial de los reportes, igual que en pantalla.
+ * visibilidad la pone el alcance de los reportes (D-086), igual que en pantalla.
  */
 class ReporteController extends Controller
 {
@@ -32,6 +32,7 @@ class ReporteController extends Controller
             'desde' => 'nullable|date',
             'hasta' => 'nullable|date',
             'tipo' => 'nullable|integer',
+            'gerencia' => 'nullable|integer',
         ]);
 
         $clase = self::CLASES[$reporte];

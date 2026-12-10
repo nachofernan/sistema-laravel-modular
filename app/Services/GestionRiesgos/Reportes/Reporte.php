@@ -8,12 +8,13 @@ use App\Models\GestionRiesgos\PlanAccion;
 use App\Models\GestionRiesgos\Riesgo;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
  * Base de los reportes del panel (D-033). Todos son de sólo lectura y comparten
- * el universo del panel: sesgo gerencial (Riesgo::scopeDeCascadaArea, D-007),
- * nunca borradores ni borrados, y los filtros de FiltrosReporte. Cada subclase
+ * el universo del panel: el alcance elegido (FiltrosReporte::idsAreas, D-086),
+ * nunca borradores ni borrados (D-007), y los filtros de FiltrosReporte. Cada subclase
  * devuelve arrays planos que consumen tanto la pestaña Livewire como el Excel:
  * ningún número se recalcula fuera de acá, y el valor del riesgo sale siempre
  * de los accessors del modelo.
@@ -24,8 +25,11 @@ abstract class Reporte
 
     public const SITUACIONES_PLAN = ['sin_plan' => 'Sin plan', 'vigente' => 'Plan vigente', 'vencido' => 'Plan vencido'];
 
-    /** Gerencia (nombre) por area_id, resuelta en memoria una sola vez. */
+    /** area_id de la gerencia de cada área, resuelto en memoria una sola vez. */
     private ?array $gerencias = null;
+
+    /** Nombre de cada área, para nombrar las gerencias. */
+    private array $nombres = [];
 
     public function __construct(
         protected readonly User $user,
@@ -49,24 +53,28 @@ abstract class Reporte
             ->get();
     }
 
-    /** Cascada del usuario + filtros de tipo y respuesta, sin restricción de estado. */
+    /** Alcance del panel + filtros de tipo y respuesta, sin restricción de estado. */
     protected function consultaRiesgos(): Builder
     {
-        return Riesgo::deCascadaArea($this->user)
+        $ids = $this->filtros->idsAreas($this->user);
+
+        return Riesgo::query()
+            ->when($ids !== null, fn ($q) => $q->whereIn('area_id', $ids))
             ->when($this->filtros->tipoId, fn ($q, $id) => $q->where('tipo_riesgo_id', $id))
             ->when($this->filtros->respuesta, fn ($q, $r) => $q->where('respuesta', $r));
     }
 
     /**
-     * Planes de acción de la cascada del usuario (por su propia área), vigentes
-     * según el toggle del panel. Mismo sesgo gerencial que los riesgos.
+     * Planes de acción del alcance del panel (por su propia área), vigentes según
+     * el toggle del panel. Mismo recorte que los riesgos.
      */
     protected function consultaPlanes(): Builder
     {
         $estados = $this->filtros->soloAprobados ? ['aprobado'] : ['aprobado', 'validado'];
+        $ids = $this->filtros->idsAreas($this->user);
 
         return PlanAccion::query()
-            ->when(! $this->user->veTodasLasAreas(), fn ($q) => $q->whereIn('area_id', $this->user->idsAreasGestionables()))
+            ->when($ids !== null, fn ($q) => $q->whereIn('area_id', $ids))
             ->whereHas('estado', fn ($q) => $q->whereIn('nombre', $estados));
     }
 
@@ -78,22 +86,63 @@ abstract class Reporte
      */
     protected function gerenciaDe(?int $areaId): string
     {
+        if (! $areaId) {
+            return 'Sin área';
+        }
+        $gerenciaId = $this->gerenciaIdDe($areaId);
+
+        return $gerenciaId ? $this->nombres[$gerenciaId] : 'Sin gerencia';
+    }
+
+    /** area_id de la gerencia de un área (ver gerenciaDe()); null si no tiene. */
+    protected function gerenciaIdDe(?int $areaId): ?int
+    {
         if ($this->gerencias === null) {
             $areas = Area::all()->keyBy('id');
             $tope = Gerencia::pluck('area_id')->flip();
+            $this->nombres = $areas->map->nombre->all();
             $this->gerencias = $areas->map(function (Area $area) use ($areas, $tope) {
                 while ($area) {
                     if ($tope->has($area->id)) {
-                        return $area->nombre;
+                        return $area->id;
                     }
                     $area = $areas->get($area->area_id);
                 }
 
-                return 'Sin gerencia';
+                return null;
             })->all();
         }
 
-        return $areaId ? ($this->gerencias[$areaId] ?? 'Sin gerencia') : 'Sin área';
+        return $areaId ? ($this->gerencias[$areaId] ?? null) : null;
+    }
+
+    /**
+     * Riesgos que tuvieron movimiento alguna vez (aprobados, con fecha de
+     * aprobación o de rechazo), con lo que necesita aprobadoAl(). No sigue el
+     * toggle "solo aprobados": un rechazado también es movimiento.
+     */
+    protected function riesgosConMovimiento(): Collection
+    {
+        return $this->consultaRiesgos()
+            ->where(fn ($q) => $q->whereNotNull('aprobado_en')
+                ->orWhereNotNull('rechazado_en')
+                ->orWhereHas('estado', fn ($e) => $e->where('nombre', 'aprobado')))
+            ->with(['estado', 'tipoRiesgo'])
+            ->orderBy('aprobado_en')
+            ->get();
+    }
+
+    /**
+     * Si el riesgo estaba aprobado (y no rechazado) a esa fecha. Un aprobado sin
+     * aprobado_en (anterior a que existiera la columna) cuenta como de siempre.
+     */
+    protected function aprobadoAl(Riesgo $r, Carbon $fecha, bool $estricto = false): bool
+    {
+        $aprobado = $r->aprobado_en
+            ? ($estricto ? $r->aprobado_en->lt($fecha) : $r->aprobado_en->lte($fecha))
+            : $r->estado?->nombre === 'aprobado';
+
+        return $aprobado && ! ($r->rechazado_en && $r->rechazado_en->lte($fecha));
     }
 
     /**

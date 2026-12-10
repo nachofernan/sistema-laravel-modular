@@ -59,7 +59,7 @@ dato que "ya estaba en dev".
 | `gestionriesgos-acceso` | visibilidad, permisos, jerarquía de áreas, roles (auditor, doble rol) |
 | `gestionriesgos-flujo` | actualizaciones, validación/aprobación, comité, rechazos, borrador interno |
 | `gestionriesgos-revision-inicial` | revisión y firma de la carga inicial, detector de inconsistencias |
-| `gestionriesgos-panel` | panel de riesgos, reportes, Pendientes, Vencimientos |
+| `gestionriesgos-panel` | panel de riesgos (alcance, Tablero), reportes, Pendientes, Vencimientos |
 | `gestionriesgos-listados` | listados de riesgos, controles, objetivos, planes y tareas: filtros y orden |
 | `gestionriesgos-base` | conexión, instalador, áreas, módulo |
 

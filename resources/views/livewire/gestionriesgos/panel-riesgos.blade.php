@@ -2,7 +2,7 @@
 
     {{-- Encabezado --}}
     <x-page-header title="Panel de Riesgos">
-        <x-slot:subtitle><span class="text-sm text-gray-500">Situación y reportes de la matriz que podés ver.</span></x-slot:subtitle>
+        <x-slot:subtitle><span class="text-sm text-gray-500">Situación y reportes de la matriz · Mirando: <span class="font-semibold text-gray-700">{{ $descripcionAlcance }}</span></span></x-slot:subtitle>
         <x-slot:actions>
             @if($urlExcel)
                 <a href="{{ $urlExcel }}"
@@ -28,6 +28,21 @@
     </div>
 
     {{-- Filtros (valen para todas las pestañas y para el Excel) --}}
+    <div class="flex items-end gap-x-5 gap-y-3 flex-wrap">
+        {{-- Alcance (D-086): qué porción de la empresa se mira --}}
+        <x-gestionriesgos.filtro-segmentado etiqueta="Ver" propiedad="alcance" :actual="$alcance" :opciones="$alcances" />
+        <div>
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Gerencia</span>
+            <select wire:model.live="gerencia"
+                    class="h-9 text-xs border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                <option value="">{{ $alcance === 'empresa' ? 'Todas las gerencias' : '— Elegir otra gerencia —' }}</option>
+                @foreach($gerencias as $id => $nombre)
+                    <option value="{{ $id }}">{{ $nombre }}</option>
+                @endforeach
+            </select>
+        </div>
+    </div>
+
     <div class="flex items-center gap-x-5 gap-y-3 flex-wrap">
         <label class="flex items-center gap-2 cursor-pointer select-none" title="Encendido: sólo riesgos aprobados. Apagado: también los enviados a comité. Nunca borradores.">
             <button type="button" wire:click="$toggle('soloAprobados')"
@@ -57,7 +72,7 @@
             @endif
         @endif
 
-        @if($pestana === 'evolucion')
+        @if(in_array($pestana, ['evolucion', 'tablero']))
             <div class="flex items-center gap-2 text-xs text-gray-600">
                 <span class="font-medium">Desde</span>
                 <input type="date" wire:model.live="desde" class="text-xs border-gray-300 rounded-lg py-1.5 focus:ring-indigo-500 focus:border-indigo-500">

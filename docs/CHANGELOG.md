@@ -9,6 +9,17 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-12-10
+
+### Gestión de Riesgos — panel con alcance y Tablero
+- **Alcance del panel (D-086):** cualquiera elige ver su área, su gerencia o toda la empresa, o una
+  gerencia puntual. El recorte vale para todas las pestañas y los Excel (`FiltrosReporte::idsAreas`).
+- **Pestaña Tablero (D-087):** KPIs con porcentaje y gráficos de riesgos, controles, planes, evolución
+  y comité. Un clic en una gerencia acota el panel a ella (`ReporteTablero`).
+- **Infraestructura:** dependencia `chart.js`, con carga diferida, componente Alpine `grafico` y tarjeta
+  `<x-gestionriesgos.grafico>`. La matriz de calor pasa a ser un parcial compartido.
+- Tests: `AlcancePanelTest`, `TableroTest`.
+
 ## 2026-12-09
 
 ### Gestión de Riesgos — tanda de 11 ajustes (A–D)

@@ -788,3 +788,22 @@ exigido migrar permisos, roles, `modulos`, `media.model_type` y `activity_log.su
 **Se descartó:** Cambiar solo la etiqueta del menú y dejar `Auditoria` por dentro. Mezclar dos nombres
 para lo mismo es justo la deuda que este proyecto viene pagando. `gestion_riesgos` con guion bajo:
 se aparta de cómo `routes/web.php` arma el archivo de rutas (`strtolower` del nombre del módulo).
+
+## 2026-12-10 — Gráficos con Chart.js, cargado sólo donde se usa
+
+- La plataforma no tenía librería de gráficos: lo que había eran tiles y tablas en HTML y Tailwind.
+  El Tablero de Gestión de Riesgos (D-087 del módulo) la necesita, así que entra **`chart.js`** (MIT)
+  como dependencia npm.
+- No es un framework front nuevo ni cambia el axioma 7. Todo sigue server-rendered: el servidor
+  arma una especificación chica de cada gráfico, y un componente Alpine (`grafico`,
+  `resources/js/graficos.js`) la dibuja. El componente se registra en `app.js` sobre la instancia de
+  Alpine que arranque, la de Livewire o la propia.
+- **Carga diferida:** `import('chart.js')` dinámico. Vite lo separa en su propio chunk (~76 KB gzip)
+  y sólo se descarga en pantallas con gráficos.
+- **Reutilizable desde cualquier módulo:** hoy la tarjeta Blade vive en `components/gestionriesgos/`.
+  Si otro módulo la necesita, se mueve a `components/` común.
+
+**Motivo:** Pedido del usuario, un panel de visualización interactivo.
+
+**Se descartó:** ApexCharts, la primera elección. Desde la v5 exige licencia paga a organizaciones
+con más de USD 2M de facturación, aun en uso interno, y la última MIT (4.7) está congelada.

@@ -25,13 +25,7 @@ class ReporteEvolucion extends Reporte
 {
     public function datos(): array
     {
-        $riesgos = $this->consultaRiesgos()
-            ->where(fn ($q) => $q->whereNotNull('aprobado_en')
-                ->orWhereNotNull('rechazado_en')
-                ->orWhereHas('estado', fn ($e) => $e->where('nombre', 'aprobado')))
-            ->with(['estado', 'tipoRiesgo'])
-            ->orderBy('aprobado_en')
-            ->get();
+        $riesgos = $this->riesgosConMovimiento();
 
         return [
             'desde' => $this->filtros->desde,
@@ -74,19 +68,6 @@ class ReporteEvolucion extends Reporte
             ->map(fn ($grupo, $nombre) => ['nombre' => $nombre] + $this->movimiento($grupo))
             ->values()
             ->all();
-    }
-
-    /**
-     * Si el riesgo estaba aprobado (y no rechazado) a esa fecha. Un aprobado sin
-     * aprobado_en (anterior a que existiera la columna) cuenta como de siempre.
-     */
-    private function aprobadoAl(Riesgo $r, Carbon $fecha, bool $estricto = false): bool
-    {
-        $aprobado = $r->aprobado_en
-            ? ($estricto ? $r->aprobado_en->lt($fecha) : $r->aprobado_en->lte($fecha))
-            : $r->estado?->nombre === 'aprobado';
-
-        return $aprobado && ! ($r->rechazado_en && $r->rechazado_en->lte($fecha));
     }
 
     /**

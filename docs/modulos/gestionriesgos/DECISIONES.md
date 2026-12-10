@@ -2968,3 +2968,78 @@ tablas.
 Test: `el_orden_del_dia_se_descarga_en_word`.
 
 Fuente: sesión 2026-12-09, con el usuario presente.
+
+## D-086 — El alcance del panel lo elige cada usuario: su área, su gerencia o toda la empresa (2026-12-10)
+
+**Decisión.** El Panel de Riesgos deja el sesgo gerencial fijo (D-007) y pasa a un alcance que elige
+cada usuario, con un selector "Ver":
+- **Mi área:** el área propia y lo que cuelga de ella. Es lo que hacía antes `scopeDeCascadaArea`.
+- **Mi gerencia:** la gerencia entera del usuario (`Area::gerencia()`), aunque esté en una sub-área.
+- **Toda la empresa**, opcionalmente acotada a una gerencia elegida en un select o con un clic en un
+  gráfico del Tablero (D-087).
+
+Detalle:
+- **Defecto:** "Mi gerencia". Quien ve todas las áreas (`veTodasLasAreas()`: admin, comité,
+  Unidad de Integridad) arranca en "Toda la empresa".
+- **Una sola fuente del recorte:** `FiltrosReporte::idsAreas()`. La usan todas las pestañas, el
+  Resumen y los Excel; alcance y gerencia viajan en la URL y en la descarga.
+- **Pendientes y Vencimientos del Resumen no siguen el alcance:** son lo que le toca hacer al usuario.
+- **URL manipulada:** un alcance desconocido o un área que no es gerencia caen al defecto.
+- **Usuario sin área:** "Mi área" y "Mi gerencia" quedan vacíos; "Toda la empresa" ve todo.
+- **Sin cambios en otras pantallas:** `Riesgo::scopeDeCascadaArea` no se tocó y lo siguen usando.
+
+**Motivo.** Pedido del usuario: ver el estado de la empresa completa o el de su gerencia. Abrirlo a
+todos no expone nada nuevo. El panel sólo muestra aprobado y validado, que ya es público en los
+listados (`HasVisibilityScope`). Nunca muestra borradores, y lo interno no llega a validado (D-044).
+
+**Descartado.**
+- Dejar "Toda la empresa" sólo para admin, comité e Integridad: es recortar en el panel lo que el
+  mismo usuario ya ve en los listados.
+- Sacar el recorte sin selector: se pierde el "lo mío" de un vistazo.
+
+Tests: `AlcancePanelTest` (`el_alcance_recorta_el_panel_segun_lo_elegido`,
+`un_alcance_o_una_gerencia_invalidos_caen_al_alcance_por_defecto`,
+`un_usuario_sin_area_solo_ve_algo_con_alcance_empresa`, `el_excel_respeta_el_alcance_y_la_gerencia`).
+
+Fuente: sesión 2026-12-10, con el usuario presente.
+
+## D-087 — Pestaña Tablero con gráficos de Chart.js (2026-12-10)
+
+**Decisión.** El panel suma la pestaña **Tablero**, después de Resumen, como visualizador del
+alcance elegido (D-086). Respeta D-033: va dentro del panel, no en una pantalla aparte.
+- **Datos:** salen de `ReporteTablero`, en la misma base que los demás reportes. Son KPIs con
+  porcentaje y especificaciones de gráfico.
+- **Bloques:**
+  - Riesgos y criticidad: donas inherente, residual y por respuesta; por gerencia, tipo y
+    dimensión; la matriz de calor, que ahora es un parcial compartido con Resumen.
+  - Controles: clasificación, efectividad por gerencia y críticos residuales sin control aprobado.
+  - Planes y tareas: situación del plan, avance por gerencia y tareas por mes de vencimiento.
+  - Evolución y comité: línea mensual en el rango desde/hasta y lo resuelto por reunión.
+- **Clic en una gerencia** de cualquier gráfico por gerencia: acota el panel a ella.
+- **Comité:** se muestra de toda la empresa, porque lo que resuelve una reunión no se recorta por
+  gerencia, y sólo a quien puede ver las reuniones (`ReunionComitePolicy::viewAny`).
+- **Sin Excel propio:** cada corte ya lo tiene en su pestaña.
+- **Librería:** `chart.js` (MIT), con un componente Alpine `grafico` (`resources/js/graficos.js`) y
+  la tarjeta `<x-gestionriesgos.grafico>`. Se importa en forma dinámica: Vite lo separa en su propio
+  chunk y sólo se descarga donde hay gráficos.
+- **Refactor de soporte:** `aprobadoAl()` y la consulta de riesgos con movimiento pasan de
+  `ReporteEvolucion` a la base `Reporte`. Se suma `gerenciaIdDe()` para el clic por gerencia.
+
+**Motivo.** Pedido del usuario: un panel de visualización grande e interactivo, con datos por
+gerencia y porcentajes.
+
+**Descartado.**
+- **ApexCharts:** era la primera elección, por la interactividad de fábrica. Desde la v5 su licencia
+  exige pago a organizaciones con más de USD 2M de facturación, aun en uso interno. La 4.7, la
+  última MIT, queda congelada sin arreglos.
+- **Ampliar la pestaña Resumen:** se vuelve pesada para el uso diario, que es ir a Pendientes y
+  Vencimientos.
+- **Seguir con HTML/SVG a mano:** menos interactivo y más trabajo por gráfico.
+- **Residual promedio histórico:** el residual es estado actual y no se puede reconstruir en el tiempo.
+
+Tests: `TableroTest` (`los_kpis_del_tablero_dan_los_porcentajes_de_su_gerencia`,
+`un_clic_en_una_gerencia_acota_el_tablero_a_ella`,
+`un_alcance_sin_riesgos_da_cero_por_ciento_sin_dividir_por_cero`,
+`las_tareas_atrasadas_cuentan_solo_las_comprometidas_del_alcance`).
+
+Fuente: sesión 2026-12-10, con el usuario presente.

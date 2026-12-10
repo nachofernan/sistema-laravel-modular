@@ -92,7 +92,7 @@ Los roles viven en spatie/laravel-permission (`HasRoles`, D-052) y el área en `
 | `gerente` | Igual que el empleado | Igual: fuera de borrador su propuesta también nace en borrador y la valida él (D-072) | Valida lo de su subárbol | En su subárbol |
 | `comite` | Sólo lo validado o aprobado | Aplica directo sobre lo aprobado | Aprueba, y rechaza lo validado | Ver D-006 |
 | `gerente` + `comite` (D-052) | Lo validado o aprobado de todos, más los borradores de su subárbol | Como comité en cualquier área. Sobre lo aprobado de su subárbol elige: propuesta (nace en borrador, D-072) o establecer como comité (aplica directo, con N° y fecha). Recalcula y valora sólo como gerente, en su área | Valida lo de su subárbol; aprueba y rechaza lo validado de todos | En su subárbol |
-| `UnidadDeIntegridad` (D-069, D-075) | Igual que el empleado, más panel y reportes de todas las áreas | Crea planes y tareas en su área. En riesgos de integridad (`es_integridad`) validados o aprobados propone sólo planes; en sus planes, todo, incluidas tareas nuevas (vínculo propuesto). Siempre nace en borrador | — | Planes y tareas, en su subárbol |
+| `UnidadDeIntegridad` (D-069, D-075) | Igual que el empleado; el panel arranca en toda la empresa (D-086) | Crea planes y tareas en su área. En riesgos de integridad (`es_integridad`) validados o aprobados propone sólo planes; en sus planes, todo, incluidas tareas nuevas (vínculo propuesto). Siempre nace en borrador | — | Planes y tareas, en su subárbol |
 | `auditor` | Igual que el empleado | **Sobre cualquier elemento validado o aprobado.** Su propuesta siempre nace en borrador. Aplica en el acto el testeo de evidencia (D-040) y la reevaluación del cuestionario de un control aprobado (`ControlPolicy::reevaluar`, D-051) | — | — |
 
 **`update` y `proponer` (D-020).**
@@ -179,7 +179,7 @@ GET/POST/PUT/DELETE /gestionriesgos/planes/{...}     → PlanAccionController (r
 GET/POST/PUT/DELETE /gestionriesgos/tareas/{...}     → TareaController (resource completo)
 
 # Panel de Riesgos y reportes (D-033)
-GET    /gestionriesgos/panel                         → vista con <livewire:gestionriesgos.panel-riesgos>
+GET    /gestionriesgos/panel                         → vista con <livewire:gestionriesgos.panel-riesgos> (?pestana, alcance, gerencia…)
 GET    /gestionriesgos/panel/reporte/{reporte}       → ReporteController@exportar (gerencia|tipo|evolucion|planes → .xlsx)
 POST   /gestionriesgos/tareas/{tarea}/actualizaciones → ActualizacionTareaController@store
 ```
@@ -281,17 +281,25 @@ Componente central heredado del diseño anterior (antes de la refactorización a
 
 ### `PanelRiesgos` (Panel de Riesgos y reportes, D-007 y D-033)
 
-Sólo lectura, con sesgo gerencial (`Riesgo::scopeDeCascadaArea`). Pestañas internas en `$pestana`
-(`#[Url]`): `resumen` (KPIs inherente → residual, accesos a Pendientes y Vencimientos y matriz de
-calor), `gerencia`, `tipo`, `evolucion` (con `$desde`/`$hasta`) y `planes`. Filtros comunes:
-`$soloAprobados`, `$filtroTipo`, `$filtroRespuesta`. Vistas en `livewire/gestionriesgos/panel-riesgos` +
+Sólo lectura. El alcance lo elige el usuario (D-086): `$alcance` (`area|gerencia|empresa`, defecto
+`gerencia`; `empresa` para quien ve todas las áreas) y `$gerencia` (acota "empresa" a una gerencia),
+ambos en la URL. El recorte sale de `FiltrosReporte::idsAreas()`. Pestañas internas en `$pestana`
+(`#[Url]`):
+- `resumen`: KPIs inherente → residual, accesos a Pendientes y Vencimientos (éstos sin alcance) y matriz de calor;
+- `tablero`: gráficos de Chart.js, D-087, `ReporteTablero`;
+- `gerencia`, `tipo`, `evolucion` (con `$desde`/`$hasta`, que también usa el Tablero) y `planes`.
+
+Filtros comunes: `$soloAprobados`, `$filtroTipo`, `$filtroRespuesta`. La matriz de calor es el parcial
+`panel/matriz`. Los gráficos son `<x-gestionriesgos.grafico :spec>`, que dibuja el componente Alpine
+`grafico` (`resources/js/graficos.js`). Vistas en `livewire/gestionriesgos/panel-riesgos` +
 `livewire/gestionriesgos/panel/{pestaña}`.
 
 Los números de los reportes salen de `app/Services/GestionRiesgos/Reportes/`: `Reporte` (base: universo,
 gerencia de un área, situación de plan, conteos) y `ReportePorGerencia`, `ReportePorTipo`,
-`ReporteEvolucion`, `ReportePlanes`, con los filtros en `FiltrosReporte`. Los consumen la pestaña y
+`ReporteEvolucion`, `ReportePlanes`, `ReporteTablero`, con los filtros en `FiltrosReporte`. Los consumen la pestaña y
 la descarga: `ReporteController@exportar` arma `Exports\GestionRiesgos\ReporteExport` (un libro con
-hojas `HojaExport`) con `maatwebsite/excel`. Tests: `ReportesTest`, `PanelRiesgosTest`.
+hojas `HojaExport`) con `maatwebsite/excel`. Tests: `ReportesTest`, `PanelRiesgosTest`,
+`AlcancePanelTest`, `TableroTest`.
 
 ---
 
