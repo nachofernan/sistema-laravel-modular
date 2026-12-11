@@ -106,6 +106,18 @@ class Invitaciones extends Component
         $invitacion->presente ? $invitacion->update(['presente' => '0']) : $invitacion->update(['presente' => '1']);
     }
 
+    /**
+     * Marca a todos los invitados de la capacitación como presentes.
+     * Test: "marcar todos presentes pone presente a cada invitado"
+     */
+    public function marcarTodosPresentes()
+    {
+        $this->authorize('Capacitaciones/Capacitaciones/Editar');
+
+        $this->capacitacion->invitaciones()->update(['presente' => 1]);
+        $this->capacitacion->unsetRelation('invitaciones');
+    }
+
     public function cambiarTipo($invitacion_id, $nuevoTipo)
     {
         $invitacion = Invitacion::find($invitacion_id);
