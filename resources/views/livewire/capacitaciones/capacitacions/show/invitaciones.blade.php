@@ -24,6 +24,20 @@
             </svg>
             Agregar Invitaciones
         </button>
+        @if($capacitacion->invitaciones->count() > 0)
+        <button wire:click="enviarInvitaciones"
+                wire:confirm="Se va a enviar el correo de invitación a los {{ $capacitacion->invitaciones->count() }} invitados (incluidos los que ya lo recibieron). ¿Continuar?"
+                wire:loading.attr="disabled"
+                class="inline-flex text-sm items-center px-4 py-2 ml-2 bg-white border border-indigo-300 hover:bg-indigo-50 text-indigo-700 font-medium rounded-md transition-colors disabled:opacity-50">
+            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+            </svg>
+            Enviar Invitaciones
+        </button>
+        @endif
+        @if($mensaje)
+        <p class="mt-2 text-sm text-indigo-700">{{ $mensaje }}</p>
+        @endif
     </div>
     @endcan
 
@@ -149,6 +163,15 @@
                             @endif
                         </button>
                 
+                        <button wire:click="enviarInvitacion({{ $invitacion->id }})"
+                            wire:confirm="¿Enviar la invitación por correo a {{ $invitacion->usuario->realname }}?"
+                            title="Enviar invitación por correo"
+                            class="inline-flex items-center p-1.5 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded-md transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                            </svg>
+                        </button>
+
                         <button wire:click="quitar({{ $invitacion->id }})"
                             onclick="return confirm('¿Estás seguro de quitar esta invitación?')"
                             class="inline-flex items-center p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-md transition-colors">
