@@ -34,6 +34,15 @@
             </svg>
             Enviar Invitaciones
         </button>
+        <button wire:click="marcarTodosPresentes"
+                wire:confirm="¿Marcar a los {{ $capacitacion->invitaciones->count() }} invitados como presentes?"
+                wire:loading.attr="disabled"
+                class="inline-flex text-sm items-center px-4 py-2 ml-2 bg-white border border-green-300 hover:bg-green-50 text-green-700 font-medium rounded-md transition-colors disabled:opacity-50">
+            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            Marcar Todos Presentes
+        </button>
         @endif
         @if($mensaje)
         <p class="mt-2 text-sm text-indigo-700">{{ $mensaje }}</p>

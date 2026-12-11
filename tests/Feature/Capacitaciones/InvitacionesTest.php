@@ -74,6 +74,29 @@ test('no se puede enviar una invitacion de otra capacitacion', function () {
     Queue::assertNotPushed(EnviarCorreoAutomatizado::class);
 });
 
+test('marcar todos presentes pone presente a cada invitado', function () {
+    Invitacion::factory()->count(3)->create(['capacitacion_id' => $this->capacitacion->id, 'presente' => 0]);
+    $ajena = Invitacion::factory()->create(['presente' => 0]);
+
+    Livewire::actingAs($this->editor)
+        ->test(Invitaciones::class, ['capacitacion' => $this->capacitacion])
+        ->call('marcarTodosPresentes');
+
+    expect(Invitacion::where('capacitacion_id', $this->capacitacion->id)->where('presente', 0)->count())->toBe(0)
+        ->and($ajena->fresh()->presente)->toBeFalsy();
+});
+
+test('un usuario sin permiso de edicion no puede marcar todos presentes', function () {
+    Invitacion::factory()->create(['capacitacion_id' => $this->capacitacion->id, 'presente' => 0]);
+
+    Livewire::actingAs(User::factory()->create())
+        ->test(Invitaciones::class, ['capacitacion' => $this->capacitacion])
+        ->call('marcarTodosPresentes')
+        ->assertForbidden();
+
+    expect(Invitacion::where('capacitacion_id', $this->capacitacion->id)->where('presente', 1)->count())->toBe(0);
+});
+
 test('un usuario sin permiso de edicion no puede enviar invitaciones', function () {
     $invitacion = Invitacion::factory()->create(['capacitacion_id' => $this->capacitacion->id]);
     $sinPermiso = User::factory()->create();
