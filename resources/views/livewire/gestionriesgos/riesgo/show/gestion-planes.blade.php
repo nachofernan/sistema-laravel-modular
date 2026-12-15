@@ -122,7 +122,7 @@
 
         <x-slot:ayuda>
             @if(!is_null($residualEnEdicion))
-                <x-gestionriesgos.residual-en-edicion :total="$valorTotal" :residual="$residualEnEdicion" />
+                <x-gestionriesgos.residual-en-edicion :total="$valorTotal" :residual="$residualEnEdicion['residual']" :gestionado="$residualEnEdicion['gestionado']" />
             @endif
         </x-slot:ayuda>
 

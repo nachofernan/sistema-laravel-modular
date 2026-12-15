@@ -75,7 +75,7 @@
         <x-slot:ayuda>
             <div class="space-y-2">
                 @if(!is_null($residualEnEdicion))
-                    <x-gestionriesgos.residual-en-edicion :total="$valorTotal" :residual="$residualEnEdicion" />
+                    <x-gestionriesgos.residual-en-edicion :total="$valorTotal" :residual="$residualEnEdicion['residual']" :gestionado="$residualEnEdicion['gestionado']" />
                 @endif
                 <details class="rounded-lg border border-gray-200 bg-gray-50/60 px-3 py-2 text-xs">
                     <summary class="cursor-pointer font-semibold text-gray-600">Referencia de valoración de controles</summary>

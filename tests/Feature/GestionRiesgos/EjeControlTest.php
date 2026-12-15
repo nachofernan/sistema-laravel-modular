@@ -19,9 +19,9 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * D-060: el control mitiga el impacto, la probabilidad o ambos. Los de un eje
- * no pasan de lo que dejaron los planes en ese eje; los de «ambos» (o sin eje,
- * los de antes) restan del total, como antes.
+ * D-060: el control mitiga el impacto, la probabilidad o ambos. Con D-088 los de
+ * un eje restan entero en su eje y los de «ambos» (o sin eje, los de antes) la
+ * mitad hacia abajo en cada eje; los planes restan después, sobre lo que dejaron.
  */
 #[Group('gestionriesgos-controles')]
 class EjeControlTest extends TestCase
@@ -64,23 +64,24 @@ class EjeControlTest extends TestCase
     }
 
     #[Test]
-    public function un_control_de_probabilidad_mitiga_sobre_lo_que_dejaron_los_planes_en_ese_eje()
+    public function un_plan_de_probabilidad_mitiga_sobre_lo_que_dejaron_los_controles_en_ese_eje()
     {
         $riesgo = Riesgo::factory()->create(['impacto' => 6, 'probabilidad' => 6]); // total 12
-        $riesgo->planesAccion()->attach($this->planAprobado(0, 4)); // deja 6 / 2
-        $riesgo->controles()->attach($this->control('probabilidad', 5));
+        $riesgo->controles()->attach($this->control('probabilidad', 5)); // deja 6 / 1
+        $riesgo->planesAccion()->attach($this->planAprobado(0, 4));
 
         $riesgo = $riesgo->fresh();
-        $this->assertSame(4, $riesgo->mitigacion_planes);
-        $this->assertSame(2, $riesgo->mitigacion_controles); // sólo quedaban 2 de probabilidad
-        $this->assertSame(6, $riesgo->valor_residual);
+        $this->assertSame(5, $riesgo->mitigacion_controles);
+        $this->assertSame(7, $riesgo->valor_residual);
+        $this->assertSame(1, $riesgo->mitigacion_planes); // sólo quedaba 1 de probabilidad
+        $this->assertSame(6, $riesgo->valor_gestionado);
     }
 
     #[Test]
-    public function un_control_de_ambos_resta_del_total_como_antes()
+    public function un_control_de_ambos_resta_la_mitad_en_cada_eje()
     {
         $riesgo = Riesgo::factory()->create(['impacto' => 3, 'probabilidad' => 7]); // total 10
-        $riesgo->controles()->attach($this->control('ambos', 6));
+        $riesgo->controles()->attach($this->control('ambos', 6)); // 3 y 3
 
         $this->assertSame(4, $riesgo->fresh()->valor_residual);
     }
@@ -95,10 +96,9 @@ class EjeControlTest extends TestCase
     }
 
     #[Test]
-    public function los_controles_de_un_eje_y_los_de_ambos_se_combinan_sin_pasar_el_total()
+    public function los_controles_de_un_eje_y_los_de_ambos_se_combinan_sin_pasar_cada_eje()
     {
-        // Riesgo 4/6. El de impacto resta 4 de 5 (tope), el de probabilidad 2,
-        // y el de ambos resta de lo que queda entre los dos ejes: 0 + 4.
+        // Riesgo 4/6. Impacto: 5 + floor(3/2) = 6, tope 4. Probabilidad: 2 + 1 = 3.
         $riesgo = Riesgo::factory()->create(['impacto' => 4, 'probabilidad' => 6]); // total 10
         $riesgo->controles()->attach([
             $this->control('impacto', 5)->id,
@@ -107,10 +107,10 @@ class EjeControlTest extends TestCase
         ]);
 
         $riesgo = $riesgo->fresh();
-        $this->assertSame(9, $riesgo->mitigacion_controles); // 4 + 2 + 3
-        $this->assertSame(1, $riesgo->valor_residual);
+        $this->assertSame(7, $riesgo->mitigacion_controles); // 4 + 3
+        $this->assertSame(3, $riesgo->valor_residual);
 
-        $riesgo->controles()->attach($this->control(null, 5)); // ambos: sólo queda 1
+        $riesgo->controles()->attach($this->control(null, 7)); // sin eje = ambos: 3 y 3, sólo quedan 0 y 3
         $riesgo = $riesgo->fresh();
         $this->assertSame(10, $riesgo->mitigacion_controles);
         $this->assertSame(1, $riesgo->valor_residual); // mitiga todo, pero el residual no baja de 1 (D-080)
@@ -155,35 +155,36 @@ class EjeControlTest extends TestCase
     public function la_preview_de_gestion_controles_respeta_el_eje()
     {
         $riesgo = Riesgo::factory()->create(['impacto' => 3, 'probabilidad' => 7]); // total 10
-        $riesgo->planesAccion()->attach($this->planAprobado(2, 0)); // deja 1 de impacto
+        $riesgo->planesAccion()->attach($this->planAprobado(2, 0)); // con el control ya no queda impacto
         $control = $this->control('impacto', 6);
 
         Livewire::actingAs(User::factory()->adminGestionRiesgos()->create())
             ->test(GestionControles::class, ['riesgo' => $riesgo])
             ->call('activarEdicion')
             ->call('agregar', $control->id)
-            ->assertDispatched('residual-actualizado', valor: 7); // 10 - 2 - 1
+            ->assertDispatched('residual-actualizado', residual: 7, gestionado: 7); // 10 - 3 (tope de impacto)
 
         $riesgo->controles()->attach($control);
         $this->assertSame(7, $riesgo->fresh()->valor_residual);
+        $this->assertSame(7, $riesgo->fresh()->valor_gestionado);
     }
 
     #[Test]
     public function la_preview_de_gestion_planes_respeta_el_eje_de_los_controles()
     {
-        // El control de impacto mitiga 3; al sumar un plan que baja 2 de impacto, el control sólo puede 1.
+        // El control de impacto mitiga 3 y no deja impacto: un plan de impacto ya no baja nada.
         $riesgo = Riesgo::factory()->create(['impacto' => 3, 'probabilidad' => 7]); // total 10
         $riesgo->controles()->attach($this->control('impacto', 6));
-        $plan = $this->planAprobado(2, 0);
+        $plan = $this->planAprobado(2, 2);
 
         Livewire::actingAs(User::factory()->adminGestionRiesgos()->create())
             ->test(GestionPlanes::class, ['riesgo' => $riesgo])
             ->call('activarEdicion')
             ->call('agregar', $plan->id)
-            ->assertDispatched('residual-actualizado', valor: 7); // 10 - 2 - 1
+            ->assertDispatched('residual-actualizado', residual: 7, gestionado: 5); // sólo baja los 2 de probabilidad
 
         $riesgo->planesAccion()->attach($plan);
-        $this->assertSame(7, $riesgo->fresh()->valor_residual);
+        $this->assertSame(5, $riesgo->fresh()->valor_gestionado);
     }
 
     // -------------------------------------------------------

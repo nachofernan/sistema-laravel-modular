@@ -3043,3 +3043,65 @@ Tests: `TableroTest` (`los_kpis_del_tablero_dan_los_porcentajes_de_su_gerencia`,
 `las_tareas_atrasadas_cuentan_solo_las_comprometidas_del_alcance`).
 
 Fuente: sesión 2026-12-10, con el usuario presente.
+
+## D-088 — Tres escalones de valor: inherente, residual y gestionado (2026-12-15)
+
+**Decisión.** El valor del riesgo se mide en tres escalones, en este orden:
+
+- **Inherente** (`valor_total`): impacto + probabilidad, lo que da el wizard. Sin cambios de cálculo;
+  sólo cambia el nombre en pantalla.
+- **Residual** (`valor_residual`): el inherente menos **sólo los controles** aprobados, por eje
+  (`Riesgo::reduccionControlesPorEje()`, regla única):
+  - Los de impacto o de probabilidad suman su valor entero en su eje.
+  - Los de **ambos** (y los sin eje de antes) suman la **mitad hacia abajo en cada eje**, control por
+    control: un control de 5 baja 2 de impacto y 2 de probabilidad.
+  - Cada eje no pasa del impacto o la probabilidad del riesgo.
+- **Gestionado** (`valor_gestionado`, nuevo): el residual menos los **planes** aprobados, por eje y
+  **sobre lo que dejaron los controles** (`reduccionPlanesPorEje()`), en proporción al avance (D-037).
+  Se calcula aunque el plan no esté terminado. Sin planes, es igual al residual.
+- El piso de 1 (D-080) vale para residual y gestionado.
+- La proyección del borrador interno (D-044) sigue la misma tubería: residual y gestionado proyectados.
+
+Reemplaza a dos reglas anteriores, sin reescribirlas:
+- El orden de D-050/D-060, que restaba primero los planes y después los controles, ambos en el residual.
+- El «ambos resta del total» de D-060.
+
+`advertenciaCobertura()` (D-081) sigue midiendo el nivel sobre el residual: el plan se exige por lo
+que dejan los controles. Su última rama («el plan ya terminó y el riesgo sigue alto») mira ahora el
+gestionado, porque los planes ya no bajan el residual.
+
+**Etapas.**
+1. **Hecha:** el modelo y la ficha del riesgo. La card «Valor del riesgo» muestra los tres escalones y
+   la cuenta por eje. Las previews de controles y planes emiten residual y gestionado.
+2. **Pendiente:** definir qué número es el «oficial» para clasificar en listados, panel, Tablero,
+   reportes, export, modales y los show de control, objetivo, plan e interno. Hasta entonces muestran el
+   residual nuevo, sin planes. También queda pendiente `riesgos-plan` (lo que mitiga cada plan por
+   riesgo, hoy sin contar los controles).
+
+**Motivo.** Pedido del cliente: separar lo que bajan los controles, que ya existen, de lo que baja la
+gestión, los planes en curso. Desde D-060 el eje del control es obligatorio, y eso permite repartir
+por eje.
+
+**Descartado.**
+- **«Ambos» con el valor entero en cada eje:** duplicaba el efecto del control.
+- **«Ambos» siguiendo sobre el total (D-060):** el cliente pidió el reparto por eje con floor.
+- **El gestionado con el valor completo del plan, como meta:** se mantiene la proporción al avance.
+- **Que cuenten los planes validados:** sólo mitigan los aprobados, como hasta ahora.
+
+**Efecto en cascada anotado.**
+- **Núcleo del módulo.** Cambia el número de todo riesgo con controles o planes. El residual **sube**
+  en los riesgos con planes aprobados. Los controles de ambos y los sin eje mitigan menos.
+- **Código.**
+  - `Riesgo`:
+    - `reduccionControlesPorEje()` reemplaza a `mitigacionControlesPorEjes()`.
+    - `reduccionPlanesPorEje()` topea contra lo que dejaron los controles.
+    - Nuevos: `desgloseEjes()`, `valor_gestionado`, `clasificacion_gestionado`, `gestionado_en_piso` y
+      `valor_gestionado_proyectado`.
+  - `GestionControles` y `GestionPlanes`: el evento `residual-actualizado` lleva `residual` y
+    `gestionado`.
+  - `InfoRiesgo` y su vista, y el componente `<x-gestionriesgos.residual-en-edicion>`.
+
+Tests: `RiesgoGestionadoTest` (nuevo); se rehacen las cuentas de `EjeControlTest`, `MitigacionPlanTest`
+y los demás que asumían el orden viejo.
+
+Fuente: sesión 2026-12-15, con el usuario presente.

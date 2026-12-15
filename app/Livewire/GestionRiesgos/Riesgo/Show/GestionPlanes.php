@@ -57,8 +57,8 @@ class GestionPlanes extends Component
 
     /**
      * Controles ya asociados que mitigan (aprobados), con su eje y su valor por
-     * evidencia: base fija del preview de residual. Lo que restan depende de lo
-     * que dejen los planes en cada eje (D-060), así que se recalcula en el preview.
+     * evidencia: base fija del preview. Fijan el residual, y los planes restan
+     * sobre lo que ellos dejan en cada eje (D-088).
      *
      * @var array<int, array{eje:?string, valor:int}>
      */
@@ -111,7 +111,7 @@ class GestionPlanes extends Component
         $this->busqueda = '';
         $this->modalAbierto = false;
         $this->error = '';
-        $this->dispatch('residual-actualizado', valor: $this->residualActual());
+        $this->dispatch('residual-actualizado', ...$this->residualActual());
     }
 
     public function abrirModal(): void
@@ -159,7 +159,7 @@ class GestionPlanes extends Component
 
         $this->error = '';
         $this->cerrarModal();
-        $this->dispatch('residual-actualizado', valor: $this->residualActual());
+        $this->dispatch('residual-actualizado', ...$this->residualActual());
     }
 
     /**
@@ -194,7 +194,7 @@ class GestionPlanes extends Component
             array_filter($this->seleccionados, fn ($p) => $p['id'] !== $planId)
         );
         $this->error = '';
-        $this->dispatch('residual-actualizado', valor: $this->residualActual());
+        $this->dispatch('residual-actualizado', ...$this->residualActual());
     }
 
     /**
@@ -224,7 +224,7 @@ class GestionPlanes extends Component
             }
 
             $this->editando = false;
-            $this->dispatch('residual-actualizado', valor: $this->residualActual());
+            $this->dispatch('residual-actualizado', ...$this->residualActual());
             session()->flash('ok', 'Planes de acción actualizados.');
 
             return;
@@ -266,22 +266,29 @@ class GestionPlanes extends Component
     }
 
     /**
-     * Residual = valor total menos lo que reducen los planes seleccionados que
-     * estén aprobados (por eje, con tope, D-050) menos lo que restan los
-     * controles ya asociados sobre lo que dejan esos planes en cada eje
-     * (Riesgo::mitigacionControlesPorEjes(), D-060). No persiste, es sólo
-     * feedback en vivo. Misma regla que Riesgo::getValorResidualAttribute.
-     * Tests: el_preview_en_vivo_de_planes_cuenta_los_aprobados_en_proporcion_a_su_avance,
-     * la_preview_de_gestion_planes_respeta_el_eje_de_los_controles.
+     * Residual y gestionado con los planes seleccionados (no persiste, es sólo
+     * feedback en vivo, D-088). El residual sólo depende de los controles ya
+     * asociados; el gestionado resta además lo que reducen los planes seleccionados
+     * que estén aprobados, por eje y sobre lo que dejaron los controles. Misma regla
+     * que Riesgo::valor_residual/valor_gestionado.
+     * Tests: la_preview_de_planes_solo_mueve_el_gestionado,
+     * el_preview_en_vivo_de_planes_cuenta_los_aprobados_en_proporcion_a_su_avance.
+     *
+     * @return array{residual:int, gestionado:int}
      */
-    private function residualActual(): int
+    private function residualActual(): array
     {
         $riesgo = Riesgo::findOrFail($this->riesgoId);
+        $controlesPorEje = $riesgo->reduccionControlesPorEje($this->controlesBase);
         $planesPorEje = $riesgo->reduccionPlanesPorEje(
-            collect($this->seleccionados)->filter(fn ($p) => ($p['estado'] ?? null) === 'aprobado')->pluck('reduccion')
+            collect($this->seleccionados)->filter(fn ($p) => ($p['estado'] ?? null) === 'aprobado')->pluck('reduccion'),
+            $controlesPorEje
         );
 
-        return Riesgo::pisoResidual($this->valorTotal - array_sum($planesPorEje) - $riesgo->mitigacionControlesPorEjes($this->controlesBase, $planesPorEje));
+        return [
+            'residual' => Riesgo::pisoResidual($this->valorTotal - array_sum($controlesPorEje)),
+            'gestionado' => Riesgo::pisoResidual($this->valorTotal - array_sum($controlesPorEje) - array_sum($planesPorEje)),
+        ];
     }
 
     private function cargar(): void

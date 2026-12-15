@@ -38,13 +38,14 @@ class EfectividadRelacionTest extends TestCase
             'area_id' => $this->gerencia->id,
             'estado_id' => Estado::where('nombre', $estado)->value('id'),
             'mitigacion_default' => $valor,
+            'eje' => 'impacto', // un solo eje: el valor entero, sin el reparto de «ambos» (D-088)
         ]);
     }
 
-    /** Riesgo de total 16. */
+    /** Riesgo de total 16, con impacto 10 para que un control de impacto de 10 mitigue entero. */
     private function riesgo(): Riesgo
     {
-        return Riesgo::factory()->create(['impacto' => 8, 'probabilidad' => 8, 'area_id' => $this->gerencia->id]);
+        return Riesgo::factory()->create(['impacto' => 10, 'probabilidad' => 6, 'area_id' => $this->gerencia->id]);
     }
 
     private function riesgoConControl(int $evidencia, int $valor = 10, string $estado = 'aprobado'): Riesgo
@@ -145,7 +146,7 @@ class EfectividadRelacionTest extends TestCase
             ->test(GestionControles::class, ['riesgo' => $riesgo])
             ->call('activarEdicion')
             ->call('agregar', $nuevo->id)
-            ->assertDispatched('residual-actualizado', valor: 9); // 16 - 2 - 5 (el nuevo nace al 100%)
+            ->assertDispatched('residual-actualizado', residual: 9, gestionado: 9); // 16 - 2 - 5 (el nuevo nace al 100%)
     }
 
     #[Test]
@@ -159,7 +160,7 @@ class EfectividadRelacionTest extends TestCase
             ->call('activarEdicion')
             ->call('quitar', $controlId)
             ->call('agregar', $controlId)
-            ->assertDispatched('residual-actualizado', valor: 14)
+            ->assertDispatched('residual-actualizado', residual: 14, gestionado: 14)
             ->call('guardar');
 
         $this->assertSame(80, $riesgo->controles()->first()->pivot->efectividad);

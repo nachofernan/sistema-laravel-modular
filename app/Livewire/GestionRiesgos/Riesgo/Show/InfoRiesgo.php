@@ -8,11 +8,11 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
- * Tarjeta de "Valor" de riesgo/show: impacto + probabilidad = total, menos lo
- * que descuentan controles y planes (accessors mitigacion_controles /
- * mitigacion_planes del modelo) = residual. Se refresca sola con
+ * Tarjeta de "Valor" de riesgo/show, en tres escalones (D-088): inherente
+ * (impacto + probabilidad), residual (menos los controles) y gestionado (menos
+ * los planes), con la cuenta por eje (Riesgo::desgloseEjes()). Se refresca sola con
  * 'riesgo-actualizado' (lo emiten el resto de los bloques al persistir) y,
- * mientras se editan Controles o Planes, muestra el residual proyectado que
+ * mientras se editan Controles o Planes, muestra el residual y el gestionado que
  * esos bloques emiten con 'residual-actualizado' (Alpine, sin tocar la DB).
  * Los datos descriptivos del riesgo viven en FichaRiesgo.
  */

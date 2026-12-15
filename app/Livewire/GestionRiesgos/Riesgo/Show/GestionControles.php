@@ -49,12 +49,13 @@ class GestionControles extends Component
     public string $estadoModelo = 'borrador';
 
     /**
-     * Lo que bajan los planes ya asociados en cada eje (aprobados, según su
-     * avance, con tope), base fija del preview de residual.
+     * Lo que reducen los planes ya asociados en cada eje (aprobados, según su
+     * avance, sin topear): base fija del preview del gestionado. El tope depende
+     * de lo que dejen los controles seleccionados (D-088), así que se aplica en el preview.
      *
-     * @var array{impacto:int, probabilidad:int}
+     * @var list<array{impacto:int, probabilidad:int}>
      */
-    public array $mitigacionPlanesPorEje = ['impacto' => 0, 'probabilidad' => 0];
+    public array $reduccionesPlanes = [];
 
     /** @var array<int, array{id:int, nombre:string, mitigacion_default:int, eje:?string, efectividad:int}> */
     public array $seleccionados = [];
@@ -104,7 +105,7 @@ class GestionControles extends Component
         $this->editando = false;
         $this->busqueda = '';
         $this->modalAbierto = false;
-        $this->dispatch('residual-actualizado', valor: $this->residualActual());
+        $this->dispatch('residual-actualizado', ...$this->residualActual());
     }
 
     public function abrirModal(): void
@@ -151,7 +152,7 @@ class GestionControles extends Component
         ];
 
         $this->cerrarModal();
-        $this->dispatch('residual-actualizado', valor: $this->residualActual());
+        $this->dispatch('residual-actualizado', ...$this->residualActual());
     }
 
     public function quitar(int $controlId): void
@@ -163,7 +164,7 @@ class GestionControles extends Component
         $this->seleccionados = array_values(
             array_filter($this->seleccionados, fn ($c) => $c['id'] !== $controlId)
         );
-        $this->dispatch('residual-actualizado', valor: $this->residualActual());
+        $this->dispatch('residual-actualizado', ...$this->residualActual());
     }
 
     /**
@@ -193,7 +194,7 @@ class GestionControles extends Component
                 $this->dispatch('riesgo-actualizado');
             }
             $this->editando = false;
-            $this->dispatch('residual-actualizado', valor: $this->residualActual());
+            $this->dispatch('residual-actualizado', ...$this->residualActual());
             session()->flash('ok', 'Controles actualizados.');
 
             return;
@@ -233,18 +234,19 @@ class GestionControles extends Component
     }
 
     /**
-     * Residual = valor total del riesgo menos lo ya persistido de los planes
-     * (por eje) menos la mitigación de los controles seleccionados que estén en
-     * estado "aprobado" (no persiste, es sólo para feedback en vivo). Refleja la
-     * misma regla que Riesgo::getValorResidualAttribute: un control no aprobado
-     * no mitiga, y el que mitiga lo hace con su valor regulado por el tramo de
-     * evidencia de su relación con este riesgo (D-051), sobre el eje que declara
-     * (Riesgo::mitigacionControlesPorEjes(), D-060). Un control recién agregado
-     * nace al 100%.
-     * Tests: la_preview_de_gestion_controles_cuadra_con_el_residual_del_modelo,
+     * Residual y gestionado con los controles seleccionados (no persiste, es sólo
+     * feedback en vivo, D-088). Misma regla que Riesgo::valor_residual/valor_gestionado:
+     * un control no aprobado no mitiga, y el que mitiga lo hace con su valor regulado
+     * por el tramo de evidencia de su relación (D-051), sobre su eje
+     * (Riesgo::reduccionControlesPorEje()); los planes ya asociados restan sobre lo
+     * que dejan esos controles. Un control recién agregado nace al 100%.
+     * Tests: la_preview_de_controles_emite_residual_y_gestionado,
+     * la_preview_de_gestion_controles_cuadra_con_el_residual_del_modelo,
      * la_preview_de_gestion_controles_respeta_el_eje.
+     *
+     * @return array{residual:int, gestionado:int}
      */
-    private function residualActual(): int
+    private function residualActual(): array
     {
         $controles = collect($this->seleccionados)
             ->filter(fn ($c) => $c['mitiga'] ?? false)
@@ -253,9 +255,14 @@ class GestionControles extends Component
                 'valor' => Control::aplicarEvidencia((int) $c['mitigacion_default'], (int) ($c['efectividad'] ?? 100)),
             ]);
 
-        $mitigacion = Riesgo::findOrFail($this->riesgoId)->mitigacionControlesPorEjes($controles, $this->mitigacionPlanesPorEje);
+        $riesgo = Riesgo::findOrFail($this->riesgoId);
+        $controlesPorEje = $riesgo->reduccionControlesPorEje($controles);
+        $planes = array_sum($riesgo->reduccionPlanesPorEje($this->reduccionesPlanes, $controlesPorEje));
 
-        return Riesgo::pisoResidual($this->valorTotal - array_sum($this->mitigacionPlanesPorEje) - $mitigacion);
+        return [
+            'residual' => Riesgo::pisoResidual($this->valorTotal - array_sum($controlesPorEje)),
+            'gestionado' => Riesgo::pisoResidual($this->valorTotal - array_sum($controlesPorEje) - $planes),
+        ];
     }
 
     private function cargar(): void
@@ -266,10 +273,9 @@ class GestionControles extends Component
         $this->valorTotal = $riesgo->valor_total;
         $this->esBorrador = $this->estadoModelo === 'borrador';
 
-        // Lo que descuentan los planes, por eje (aprobados, en proporción a su avance, D-050).
-        $this->mitigacionPlanesPorEje = $riesgo->reduccionPlanesPorEje(
-            $riesgo->planesAccion->filter(fn ($p) => $p->mitiga())->map(fn ($p) => $p->reduccion_efectiva)
-        );
+        // Lo que reducen los planes, por eje (aprobados, en proporción a su avance, D-050).
+        $this->reduccionesPlanes = $riesgo->planesAccion->filter(fn ($p) => $p->mitiga())
+            ->map(fn ($p) => $p->reduccion_efectiva)->values()->all();
 
         $user = Auth::user();
 

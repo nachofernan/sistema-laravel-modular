@@ -22,14 +22,14 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Cubre las reglas de mitigación del valor_residual:
- * 1) Sólo los controles en estado "aprobado" descuentan mitigación.
+ * Cubre las reglas de mitigación del residual y el gestionado (D-088):
+ * 1) Sólo los controles en estado "aprobado" descuentan mitigación (del residual).
  * 2) El avance del plan promedia sólo las tareas aprobadas; las tareas en estado
  *    "borrado" quedan fuera del plan (no cuentan ni se muestran).
  * 3) Un plan aprobado reduce impacto y probabilidad según su valoración (la
  *    final si existe, si no la estimada, D-050), en proporción a su avance y
- *    hacia abajo (D-037), con tope en cada eje del riesgo; después restan los
- *    controles.
+ *    hacia abajo (D-037), con tope en lo que dejaron los controles en cada eje.
+ *    Bajan el gestionado, no el residual.
  */
 #[Group('gestionriesgos-planes')]
 class MitigacionPlanTest extends TestCase
@@ -80,13 +80,14 @@ class MitigacionPlanTest extends TestCase
     }
 
     #[Test]
-    public function un_plan_al_100_descuenta_su_reduccion_del_valor_residual()
+    public function un_plan_al_100_descuenta_su_reduccion_del_valor_gestionado()
     {
         $riesgo = Riesgo::factory()->create(['impacto' => 8, 'probabilidad' => 8]); // total 16
         $riesgo->planesAccion()->attach($this->planCon(100, 4, 2));
 
         $this->assertEquals(16, $riesgo->fresh()->valor_total);
-        $this->assertEquals(10, $riesgo->fresh()->valor_residual); // 16 - 4 - 2
+        $this->assertEquals(16, $riesgo->fresh()->valor_residual);   // el plan no toca el residual
+        $this->assertEquals(10, $riesgo->fresh()->valor_gestionado); // 16 - 4 - 2
     }
 
     #[Test]
@@ -98,7 +99,7 @@ class MitigacionPlanTest extends TestCase
 
         $riesgo = $riesgo->fresh();
         $this->assertEquals(7, $riesgo->mitigacion_planes); // 5 (tope de impacto) + 2
-        $this->assertEquals(3, $riesgo->valor_residual);    // 0 de impacto + 3 de probabilidad
+        $this->assertEquals(3, $riesgo->valor_gestionado);  // 0 de impacto + 3 de probabilidad
     }
 
     #[Test]
@@ -119,7 +120,7 @@ class MitigacionPlanTest extends TestCase
 
         // 6 × 80% = 4,8 → 4; 4 × 80% = 3,2 → 3. Cada eje se redondea por separado.
         $this->assertSame(['impacto' => 4, 'probabilidad' => 3], PlanAccion::with('tareas.estado')->find($plan->id)->reduccion_efectiva);
-        $this->assertEquals(9, $riesgo->fresh()->valor_residual);
+        $this->assertEquals(9, $riesgo->fresh()->valor_gestionado);
     }
 
     #[Test]
@@ -128,7 +129,7 @@ class MitigacionPlanTest extends TestCase
         $riesgo = Riesgo::factory()->create(['impacto' => 8, 'probabilidad' => 8]); // total 16
         $riesgo->planesAccion()->attach($this->planCon(99));
 
-        $this->assertEquals(11, $riesgo->fresh()->valor_residual); // 6 × 99% = 5,94 → 5
+        $this->assertEquals(11, $riesgo->fresh()->valor_gestionado); // 6 × 99% = 5,94 → 5
     }
 
     #[Test]
@@ -145,7 +146,7 @@ class MitigacionPlanTest extends TestCase
 
         // En pantalla figura 100% (99,67 redondeado), pero no mitiga el valor entero.
         $this->assertEquals(100, PlanAccion::with('tareas.estado')->find($plan->id)->avance);
-        $this->assertEquals(11, $riesgo->fresh()->valor_residual); // 6 × 99,67% = 5,98 → 5
+        $this->assertEquals(11, $riesgo->fresh()->valor_gestionado); // 6 × 99,67% = 5,98 → 5
     }
 
     #[Test]
@@ -157,22 +158,22 @@ class MitigacionPlanTest extends TestCase
         $riesgo->planesAccion()->attach($plan->id);
 
         $this->assertTrue($plan->fresh()->estaCompleto());
-        $this->assertEquals(16, $riesgo->fresh()->valor_residual); // validado no mitiga, aunque esté completo
+        $this->assertEquals(16, $riesgo->fresh()->valor_gestionado); // validado no mitiga, aunque esté completo
     }
 
     #[Test]
-    public function al_aprobar_el_plan_completo_recien_ahi_baja_el_valor_residual()
+    public function al_aprobar_el_plan_completo_recien_ahi_baja_el_valor_gestionado()
     {
         $riesgo = Riesgo::factory()->create(['impacto' => 8, 'probabilidad' => 8]); // total 16
         $plan = $this->planCon(100);
         $plan->update(['estado_id' => Estado::validado()->id]);
         $riesgo->planesAccion()->attach($plan->id);
 
-        $this->assertEquals(16, $riesgo->fresh()->valor_residual);
+        $this->assertEquals(16, $riesgo->fresh()->valor_gestionado);
 
         $plan->update(['estado_id' => Estado::aprobado()->id]);
 
-        $this->assertEquals(10, $riesgo->fresh()->valor_residual); // 16 - 6
+        $this->assertEquals(10, $riesgo->fresh()->valor_gestionado); // 16 - 6
     }
 
     #[Test]
@@ -183,7 +184,7 @@ class MitigacionPlanTest extends TestCase
         $plan->tareas()->attach($this->tareaConEstado(100, 'aprobado'));
         $riesgo->planesAccion()->attach($plan->id);
 
-        $this->assertEquals(16, $riesgo->fresh()->valor_residual);
+        $this->assertEquals(16, $riesgo->fresh()->valor_gestionado);
     }
 
     #[Test]
@@ -194,10 +195,10 @@ class MitigacionPlanTest extends TestCase
         $riesgo->planesAccion()->attach($plan->id);
 
         $plan->update(['evaluacion_final' => PlanAccionFactory::evaluacion(2, 2)]); // logró menos de lo estimado
-        $this->assertEquals(12, $riesgo->fresh()->valor_residual);
+        $this->assertEquals(12, $riesgo->fresh()->valor_gestionado);
 
         $plan->update(['evaluacion_final' => PlanAccionFactory::evaluacion(8, 4)]); // o más
-        $this->assertEquals(4, $riesgo->fresh()->valor_residual);
+        $this->assertEquals(4, $riesgo->fresh()->valor_gestionado);
     }
 
     #[Test]
@@ -213,7 +214,7 @@ class MitigacionPlanTest extends TestCase
             ->call('activarEdicion')
             ->call('agregar', $aprobado->id)
             ->call('agregar', $validado->id)
-            ->assertDispatched('residual-actualizado', valor: 13); // 16 - 3 (6 al 50%; el validado no descuenta)
+            ->assertDispatched('residual-actualizado', residual: 16, gestionado: 13); // 16 - 3 (6 al 50%; el validado no descuenta)
     }
 
     #[Test]
@@ -226,21 +227,21 @@ class MitigacionPlanTest extends TestCase
             ->test(GestionPlanes::class, ['riesgo' => $riesgo])
             ->call('activarEdicion')
             ->call('agregar', $plan->id)
-            ->assertDispatched('residual-actualizado', valor: 3);
+            ->assertDispatched('residual-actualizado', residual: 10, gestionado: 3);
     }
 
     #[Test]
     public function la_preview_de_gestion_controles_usa_la_mitigacion_proporcional_de_los_planes()
     {
         $riesgo = Riesgo::factory()->create(['impacto' => 8, 'probabilidad' => 8]); // total 16
-        $riesgo->planesAccion()->attach($this->planCon(50)->id); // descuenta 3
-        $control = Control::factory()->create(['estado_id' => Estado::aprobado()->id, 'mitigacion_default' => 2]);
+        $riesgo->planesAccion()->attach($this->planCon(50)->id); // descuenta 3 de impacto
+        $control = Control::factory()->create(['estado_id' => Estado::aprobado()->id, 'mitigacion_default' => 2]); // ambos: 1 y 1
 
         Livewire::actingAs(User::factory()->adminGestionRiesgos()->create())
             ->test(GestionControles::class, ['riesgo' => $riesgo])
             ->call('activarEdicion')
             ->call('agregar', $control->id)
-            ->assertDispatched('residual-actualizado', valor: 11); // 16 - 2 - 3
+            ->assertDispatched('residual-actualizado', residual: 14, gestionado: 11); // 16 - 2, y - 3
     }
 
     #[Test]
@@ -251,31 +252,34 @@ class MitigacionPlanTest extends TestCase
         $riesgo->planesAccion()->attach($plan->id);
 
         $this->assertNull($plan->fresh()->avance);
-        $this->assertEquals(16, $riesgo->fresh()->valor_residual);
+        $this->assertEquals(16, $riesgo->fresh()->valor_gestionado);
     }
 
     #[Test]
     public function la_mitigacion_del_plan_y_la_de_los_controles_aprobados_se_suman()
     {
         $riesgo = Riesgo::factory()->create(['impacto' => 8, 'probabilidad' => 8]); // total 16
-        $riesgo->controles()->attach($this->controlAprobado(5)->id);
-        $riesgo->planesAccion()->attach($this->planCon(100)->id);
+        $riesgo->controles()->attach($this->controlAprobado(5)->id); // ambos: 2 y 2
+        $riesgo->planesAccion()->attach($this->planCon(100)->id);    // 6 de impacto, quedaban 6
 
-        $this->assertEquals(5, $riesgo->fresh()->valor_residual); // 16 - 5 - 6
+        $this->assertEquals(12, $riesgo->fresh()->valor_residual);  // 16 - 4
+        $this->assertEquals(6, $riesgo->fresh()->valor_gestionado); // 12 - 6
     }
 
     #[Test]
-    public function primero_los_planes_por_eje_y_despues_los_controles()
+    public function primero_los_controles_por_eje_y_despues_los_planes()
     {
-        // El plan reduce 10 pero en este riesgo sólo 7 (tope de impacto); el control resta del resto.
+        // El control de ambos baja 1 y 1; el plan (8 / 2) baja lo que quedó: 4 de impacto y 2 de probabilidad.
         $riesgo = Riesgo::factory()->create(['impacto' => 5, 'probabilidad' => 5]);
         $riesgo->planesAccion()->attach($this->planCon(100, 8, 2)->id);
         $riesgo->controles()->attach($this->controlAprobado(2)->id);
 
-        $this->assertEquals(1, $riesgo->fresh()->valor_residual); // 10 - 7 - 2
+        $this->assertEquals(8, $riesgo->fresh()->valor_residual);   // 10 - 2
+        $this->assertEquals(2, $riesgo->fresh()->valor_gestionado); // 8 - 4 - 2
 
-        $riesgo->controles()->attach($this->controlAprobado(4)->id);
-        $this->assertEquals(1, $riesgo->fresh()->valor_residual); // nunca menos de 1 (D-080)
+        $riesgo->controles()->attach($this->controlAprobado(4)->id); // otros 2 y 2: controles 3 / 3
+        $this->assertEquals(4, $riesgo->fresh()->valor_residual);
+        $this->assertEquals(1, $riesgo->fresh()->valor_gestionado); // el plan baja 2 + 2: nunca menos de 1 (D-080)
     }
 
     #[Test]
@@ -289,19 +293,23 @@ class MitigacionPlanTest extends TestCase
         $riesgo->planesAccion()->attach([$this->planCon(100, 6, 0)->id, $this->planCon(50, 4, 0)->id]);
 
         $riesgo = $riesgo->fresh();
-        $this->assertEquals(5, $riesgo->mitigacion_controles); // el control en borrador no cuenta
-        $this->assertEquals(8, $riesgo->mitigacion_planes);    // 6 + 4 × 50%
-        $this->assertEquals(3, $riesgo->valor_residual);       // 16 - 5 - 8
+        $this->assertEquals(4, $riesgo->mitigacion_controles); // ambos 5: 2 y 2; el control en borrador no cuenta
+        $this->assertEquals(6, $riesgo->mitigacion_planes);    // 6 + 4 × 50% = 8 de impacto, quedaban 6
+        $this->assertEquals(12, $riesgo->valor_residual);      // 16 - 4
+        $this->assertEquals(6, $riesgo->valor_gestionado);     // 12 - 6
     }
 
     #[Test]
     public function el_valor_residual_nunca_baja_de_uno()
     {
         $riesgo = Riesgo::factory()->create(['impacto' => 2, 'probabilidad' => 2]); // total 4
-        $riesgo->planesAccion()->attach($this->planCon(100, 10, 10)->id);
+        $riesgo->controles()->attach([
+            Control::factory()->deImpacto()->create(['estado_id' => Estado::aprobado()->id, 'mitigacion_default' => 10])->id,
+            Control::factory()->deProbabilidad()->create(['estado_id' => Estado::aprobado()->id, 'mitigacion_default' => 10])->id,
+        ]);
 
-        // El plan mitiga todo (4), pero el residual tiene piso 1 (D-080).
-        $this->assertEquals(4, $riesgo->fresh()->mitigacion_planes);
+        // Los controles mitigan todo (4), pero el residual tiene piso 1 (D-080).
+        $this->assertEquals(4, $riesgo->fresh()->mitigacion_controles);
         $this->assertEquals(1, $riesgo->fresh()->valor_residual);
         $this->assertTrue($riesgo->fresh()->residual_en_piso);
     }
@@ -316,7 +324,7 @@ class MitigacionPlanTest extends TestCase
             ->test(GestionControles::class, ['riesgo' => $riesgo])
             ->call('activarEdicion')
             ->call('agregar', $control->id)
-            ->assertDispatched('residual-actualizado', valor: 1);
+            ->assertDispatched('residual-actualizado', residual: 1, gestionado: 1);
     }
 
     // -------------------------------------------------------
@@ -345,7 +353,7 @@ class MitigacionPlanTest extends TestCase
 
         $control->update(['estado_id' => Estado::aprobado()->id]);
 
-        $this->assertEquals(11, $riesgo->fresh()->valor_residual); // 16 - 5
+        $this->assertEquals(12, $riesgo->fresh()->valor_residual); // ambos 5: 16 - 2 - 2
     }
 
     #[Test]
@@ -360,7 +368,7 @@ class MitigacionPlanTest extends TestCase
             ->call('activarEdicion')
             ->call('agregar', $aprobado->id)
             ->call('agregar', $borrador->id)
-            ->assertDispatched('residual-actualizado', valor: 11); // 16 - 5 (el borrador no descuenta)
+            ->assertDispatched('residual-actualizado', residual: 12, gestionado: 12); // ambos 5: 16 - 4 (el borrador no descuenta)
     }
 
     #[Test]

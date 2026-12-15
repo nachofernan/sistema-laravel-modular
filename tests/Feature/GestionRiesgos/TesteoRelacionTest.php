@@ -52,6 +52,7 @@ class TesteoRelacionTest extends TestCase
             'area_id' => $this->gerencia->id,
             'estado_id' => Estado::aprobado()->id,
             'mitigacion_default' => 6,
+            'eje' => 'impacto', // un solo eje: el valor entero, sin el reparto de «ambos» (D-088)
         ]);
         // Total 16 en los dos.
         $valores = ['impacto' => 8, 'probabilidad' => 8, 'area_id' => $this->gerencia->id];

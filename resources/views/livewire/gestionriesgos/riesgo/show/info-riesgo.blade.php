@@ -6,14 +6,28 @@
     ];
     $cTotal = $paleta[$riesgo->clasificacion_total['color']];
     $cResidual = $paleta[$riesgo->clasificacion_residual['color']];
+    $cGestionado = $paleta[$riesgo->clasificacion_gestionado['color']];
     // Escala de la barra: el valor máximo posible de un riesgo (impacto 10 + probabilidad 10).
     $escala = 20;
     $pctTotal = min(100, $riesgo->valor_total / $escala * 100);
     $pctResidual = min(100, $riesgo->valor_residual / $escala * 100);
+    $pctGestionado = min(100, $riesgo->valor_gestionado / $escala * 100);
+    // La cuenta por eje (D-088): controles sobre el inherente, planes sobre lo que dejaron los controles.
+    $desglose = $riesgo->desgloseEjes();
+    $eje = fn (string $e, int $pasos) => (int) $riesgo->$e
+        - ($pasos >= 1 ? $desglose['controles'][$e] : 0)
+        - ($pasos >= 2 ? $desglose['planes'][$e] : 0);
+    $hayAmbos = $riesgo->controles->contains(fn ($c) => $c->mitiga() && ! in_array($c->eje, ['impacto', 'probabilidad'], true));
+    $hayPlanes = $riesgo->planesAccion->contains(fn ($p) => $p->mitiga());
+    $escalones = [
+        ['etiqueta' => 'Inherente', 'valor' => $riesgo->valor_total, 'clasif' => $riesgo->clasificacion_total, 'c' => $cTotal, 'ayuda' => 'Del wizard'],
+        ['etiqueta' => 'Residual', 'valor' => $riesgo->valor_residual, 'clasif' => $riesgo->clasificacion_residual, 'c' => $cResidual, 'ayuda' => 'Con controles'],
+        ['etiqueta' => 'Gestionado', 'valor' => $riesgo->valor_gestionado, 'clasif' => $riesgo->clasificacion_gestionado, 'c' => $cGestionado, 'ayuda' => $hayPlanes ? 'Con planes' : 'Sin planes aprobados'],
+    ];
 @endphp
 {{-- Este x-data es seguro porque no envuelve ningún wire:* (ver actualizaciones/conversacion.blade.php). --}}
 <section id="valor" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-<div x-data="{ proyectado: null }" x-on:residual-actualizado.window="proyectado = $event.detail.valor">
+<div x-data="{ proyectado: null }" x-on:residual-actualizado.window="proyectado = $event.detail">
 
     <div class="px-4 pt-4 pb-3 flex items-center justify-between">
         <h2 class="text-[13px] font-extrabold text-gray-900 tracking-tight">Valor del riesgo</h2>
@@ -40,80 +54,104 @@
         @endif
     </div>
 
-    {{-- Residual, protagonista --}}
-    <div class="mx-4 rounded-xl {{ $cResidual['bg'] }} px-4 py-3 flex items-end justify-between">
-        <div>
-            <p class="text-[10px] font-bold uppercase tracking-widest {{ $cResidual['txt'] }} opacity-80">Residual</p>
-            <p class="text-4xl font-black tabular-nums leading-none {{ $cResidual['txt'] }}">{{ $riesgo->valor_residual }}</p>
-        </div>
-        <div class="text-right">
-            <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider rounded-full px-2 py-0.5 {{ $cResidual['chip'] }}">
-                {{ $riesgo->clasificacion_residual['etiqueta'] }}
-            </span>
-            <p class="mt-1 text-[11px] text-gray-500">de {{ $riesgo->valor_total }} ({{ $riesgo->clasificacion_total['etiqueta'] }})</p>
-        </div>
+    {{-- Los tres escalones (D-088): inherente → residual → gestionado --}}
+    <div class="mx-4 grid grid-cols-3 gap-2">
+        @foreach($escalones as $esc)
+            <div class="rounded-xl {{ $esc['c']['bg'] }} px-3 py-2.5">
+                <p class="text-[10px] font-bold uppercase tracking-widest {{ $esc['c']['txt'] }} opacity-80">{{ $esc['etiqueta'] }}</p>
+                <p class="text-3xl font-black tabular-nums leading-none {{ $esc['c']['txt'] }}">{{ $esc['valor'] }}</p>
+                <span class="mt-1.5 inline-block text-[9px] font-extrabold uppercase tracking-wider rounded-full px-1.5 py-0.5 {{ $esc['c']['chip'] }}">{{ $esc['clasif']['etiqueta'] }}</span>
+                <p class="mt-1 text-[10px] text-gray-500">{{ $esc['ayuda'] }}</p>
+            </div>
+        @endforeach
     </div>
 
-    {{-- Proyección del borrador interno (D-044): no es el residual oficial. --}}
+    {{-- Proyección del borrador interno (D-044): no son los valores oficiales. --}}
     @if($riesgo->interno && $riesgo->estado?->nombre === 'borrador')
-        @php $cProyectado = $paleta[\App\Models\GestionRiesgos\Riesgo::clasificacion($riesgo->valor_residual_proyectado)['color']]; @endphp
         <div class="mx-4 mt-2 rounded-lg border border-dashed border-violet-300 bg-violet-50/60 px-3 py-2 text-xs text-violet-800">
             <div class="flex items-center justify-between">
-                <span class="font-semibold">Residual proyectado</span>
-                <span class="text-lg font-black tabular-nums {{ $cProyectado['txt'] }}">{{ $riesgo->valor_residual_proyectado }}</span>
+                <span class="font-semibold">Proyectado</span>
+                <span class="tabular-nums">residual <strong class="text-sm">{{ $riesgo->valor_residual_proyectado }}</strong> · gestionado <strong class="text-sm">{{ $riesgo->valor_gestionado_proyectado }}</strong></span>
             </div>
             <p class="mt-0.5 text-[11px] text-violet-600">
-                Con los controles (−{{ $riesgo->mitigacion_controles_proyectada }}) y planes (−{{ $riesgo->mitigacion_planes_proyectada }}) aprobados o internos. No es el valor oficial.
+                Con los controles (−{{ $riesgo->mitigacion_controles_proyectada }}) y planes (−{{ $riesgo->mitigacion_planes_proyectada }}) aprobados o internos. No son los valores oficiales.
             </p>
         </div>
     @endif
 
     {{-- Proyección mientras se editan controles o planes --}}
-    <div x-show="proyectado !== null && proyectado !== {{ $riesgo->valor_residual }}" x-cloak
+    <div x-show="proyectado !== null && (proyectado.residual !== {{ $riesgo->valor_residual }} || proyectado.gestionado !== {{ $riesgo->valor_gestionado }})" x-cloak
          class="mx-4 mt-2 flex items-center justify-between rounded-lg border border-dashed border-indigo-300 bg-indigo-50/60 px-3 py-1.5 text-xs text-indigo-800">
         <span>Con lo que estás editando</span>
-        <span class="font-extrabold tabular-nums">residual <span x-text="proyectado"></span></span>
+        <span class="tabular-nums">residual <strong x-text="proyectado?.residual"></strong> · gestionado <strong x-text="proyectado?.gestionado"></strong></span>
     </div>
 
-    {{-- Barra: total vs residual --}}
+    {{-- Barra: inherente (tenue), residual (medio) y gestionado (lleno) --}}
     <div data-detalle-valor class="mx-4 mt-3">
         <div class="relative h-2 rounded-full bg-gray-100 overflow-hidden">
-            <div class="absolute inset-y-0 left-0 {{ $cTotal['bar'] }} opacity-25" style="width: {{ $pctTotal }}%"></div>
-            <div class="absolute inset-y-0 left-0 {{ $cResidual['bar'] }}" style="width: {{ $pctResidual }}%"></div>
+            <div class="absolute inset-y-0 left-0 {{ $cTotal['bar'] }} opacity-20" style="width: {{ $pctTotal }}%"></div>
+            <div class="absolute inset-y-0 left-0 {{ $cResidual['bar'] }} opacity-50" style="width: {{ $pctResidual }}%"></div>
+            <div class="absolute inset-y-0 left-0 {{ $cGestionado['bar'] }}" style="width: {{ $pctGestionado }}%"></div>
         </div>
         <div class="mt-1 flex justify-between text-[10px] text-gray-400 tabular-nums"><span>0</span><span>{{ $escala }}</span></div>
     </div>
 
-    {{-- La cuenta --}}
-    <dl data-detalle-valor class="mx-4 mt-3 mb-4 text-sm divide-y divide-gray-100">
-        <div class="flex items-center justify-between py-1.5">
-            <dt class="text-gray-500">Impacto</dt>
-            <dd class="font-bold text-gray-800 tabular-nums">{{ $riesgo->impacto }}<span class="text-[11px] font-normal text-gray-400">/10</span></dd>
+    {{-- La cuenta, por eje --}}
+    <div data-detalle-valor class="mx-4 mt-3 mb-4">
+        <table class="w-full text-sm tabular-nums">
+            <thead>
+                <tr class="text-[10px] uppercase tracking-wider text-gray-400">
+                    <th class="py-1 text-left font-bold"></th>
+                    <th class="py-1 text-right font-bold">Impacto</th>
+                    <th class="py-1 text-right font-bold">Probab.</th>
+                    <th class="py-1 text-right font-bold">Total</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                <tr>
+                    <td class="py-1.5 font-semibold text-gray-700">Inherente</td>
+                    <td class="py-1.5 text-right text-gray-800">{{ $riesgo->impacto }}</td>
+                    <td class="py-1.5 text-right text-gray-800">{{ $riesgo->probabilidad }}</td>
+                    <td class="py-1.5 text-right font-extrabold {{ $cTotal['txt'] }}">{{ $riesgo->valor_total }}</td>
+                </tr>
+                <tr>
+                    <td class="py-1.5"><a href="#controles" class="text-gray-500 hover:text-indigo-700">− Controles aprobados</a></td>
+                    <td class="py-1.5 text-right font-bold text-indigo-700">−{{ $desglose['controles']['impacto'] }}</td>
+                    <td class="py-1.5 text-right font-bold text-indigo-700">−{{ $desglose['controles']['probabilidad'] }}</td>
+                    <td class="py-1.5 text-right font-bold text-indigo-700">−{{ $riesgo->mitigacion_controles }}</td>
+                </tr>
+                <tr>
+                    <td class="py-1.5 font-semibold text-gray-700">= Residual</td>
+                    <td class="py-1.5 text-right text-gray-800">{{ $eje('impacto', 1) }}</td>
+                    <td class="py-1.5 text-right text-gray-800">{{ $eje('probabilidad', 1) }}</td>
+                    <td class="py-1.5 text-right font-extrabold {{ $cResidual['txt'] }}">{{ $riesgo->valor_residual }}</td>
+                </tr>
+                <tr>
+                    <td class="py-1.5"><a href="#planes" class="text-gray-500 hover:text-indigo-700">− Planes aprobados</a></td>
+                    <td class="py-1.5 text-right font-bold text-indigo-700">−{{ $desglose['planes']['impacto'] }}</td>
+                    <td class="py-1.5 text-right font-bold text-indigo-700">−{{ $desglose['planes']['probabilidad'] }}</td>
+                    <td class="py-1.5 text-right font-bold text-indigo-700">−{{ $riesgo->mitigacion_planes }}</td>
+                </tr>
+                <tr>
+                    <td class="py-1.5 font-semibold text-gray-700">= Gestionado</td>
+                    <td class="py-1.5 text-right text-gray-800">{{ $eje('impacto', 2) }}</td>
+                    <td class="py-1.5 text-right text-gray-800">{{ $eje('probabilidad', 2) }}</td>
+                    <td class="py-1.5 text-right font-extrabold {{ $cGestionado['txt'] }}">{{ $riesgo->valor_gestionado }}</td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="mt-1.5 space-y-0.5 text-[11px] text-gray-400">
+            @if($hayAmbos)
+                <p>Un control de ambos ejes mitiga la mitad de su valor en cada eje, redondeada hacia abajo.</p>
+            @endif
+            @if($hayPlanes)
+                <p>Los planes descuentan en proporción al avance de sus tareas.</p>
+            @endif
+            @if($riesgo->gestionado_en_piso)
+                <p>El valor no baja de {{ \App\Models\GestionRiesgos\Riesgo::RESIDUAL_MINIMO }}, por más que se mitigue.</p>
+            @endif
         </div>
-        <div class="flex items-center justify-between py-1.5">
-            <dt class="text-gray-500">+ Probabilidad</dt>
-            <dd class="font-bold text-gray-800 tabular-nums">{{ $riesgo->probabilidad }}<span class="text-[11px] font-normal text-gray-400">/10</span></dd>
-        </div>
-        <div class="flex items-center justify-between py-1.5">
-            <dt class="font-semibold text-gray-700">= Valor total</dt>
-            <dd class="font-extrabold tabular-nums {{ $cTotal['txt'] }}">{{ $riesgo->valor_total }}</dd>
-        </div>
-        <div class="flex items-center justify-between py-1.5">
-            <dt><a href="#controles" class="text-gray-500 hover:text-indigo-700">− Controles aprobados</a></dt>
-            <dd class="font-bold text-indigo-700 tabular-nums">−{{ $riesgo->mitigacion_controles }}</dd>
-        </div>
-        <div class="flex items-center justify-between py-1.5">
-            <dt><a href="#planes" class="text-gray-500 hover:text-indigo-700">− Planes aprobados</a></dt>
-            <dd class="font-bold text-indigo-700 tabular-nums">−{{ $riesgo->mitigacion_planes }}</dd>
-        </div>
-        <div class="flex items-center justify-between py-1.5">
-            <dt class="font-semibold text-gray-700">= Residual</dt>
-            <dd class="font-extrabold tabular-nums {{ $cResidual['txt'] }}">{{ $riesgo->valor_residual }}</dd>
-        </div>
-        @if($riesgo->residual_en_piso)
-            <p class="pt-1.5 text-[11px] text-gray-400">El residual no baja de {{ \App\Models\GestionRiesgos\Riesgo::RESIDUAL_MINIMO }}, por más que se mitigue.</p>
-        @endif
-    </dl>
+    </div>
 
     @if($propuestasValor->isNotEmpty())
         <a href="#ficha" class="block mx-4 mb-4 rounded-lg border border-dashed border-amber-300 bg-amber-50/70 px-3 py-2 text-xs text-amber-900 hover:bg-amber-50">

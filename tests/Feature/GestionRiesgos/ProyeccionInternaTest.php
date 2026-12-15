@@ -60,7 +60,7 @@ class ProyeccionInternaTest extends TestCase
     #[Test]
     public function el_residual_proyectado_suma_lo_aprobado_y_lo_interno(): void
     {
-        // El ejemplo de la propuesta: 16 → oficial 13, proyectado 6.
+        // Controles de ambos (mitad en cada eje, D-088): oficial 16 → 14; proyectado residual 10 y gestionado 7.
         $riesgo = $this->riesgo();
         $riesgo->controles()->attach($this->control('aprobado', valor: 3)->id);
         $riesgo->controles()->attach($this->control('borrador', interno: true, valor: 4)->id);
@@ -76,10 +76,11 @@ class ProyeccionInternaTest extends TestCase
 
         $riesgo = $this->cargado($riesgo);
 
-        $this->assertSame(13, $riesgo->valor_residual);
-        $this->assertSame(7, $riesgo->mitigacion_controles_proyectada);
-        $this->assertSame(3, $riesgo->mitigacion_planes_proyectada); // 4 × 75%, hacia abajo
-        $this->assertSame(6, $riesgo->valor_residual_proyectado);
+        $this->assertSame(14, $riesgo->valor_residual);                // el aprobado de 3: 1 y 1
+        $this->assertSame(6, $riesgo->mitigacion_controles_proyectada); // 3 → 1 y 1, 4 → 2 y 2
+        $this->assertSame(10, $riesgo->valor_residual_proyectado);
+        $this->assertSame(3, $riesgo->mitigacion_planes_proyectada);    // 4 × 75%, hacia abajo
+        $this->assertSame(7, $riesgo->valor_gestionado_proyectado);
     }
 
     #[Test]
@@ -155,9 +156,11 @@ class ProyeccionInternaTest extends TestCase
         $riesgo = $this->cargado($riesgo);
 
         $this->assertSame(16, $riesgo->valor_residual);
+        $this->assertSame(16, $riesgo->valor_gestionado);
         $this->assertSame(0, $riesgo->mitigacion_controles);
         $this->assertSame(0, $riesgo->mitigacion_planes);
-        $this->assertSame(6, $riesgo->valor_residual_proyectado);
+        $this->assertSame(12, $riesgo->valor_residual_proyectado);  // ambos 4: 2 y 2
+        $this->assertSame(6, $riesgo->valor_gestionado_proyectado); // el plan baja 6 de impacto
     }
 
     #[Test]

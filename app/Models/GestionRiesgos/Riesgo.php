@@ -17,15 +17,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
- * Riesgo. `valor_total` = impacto +
- * probabilidad; `valor_residual` descuenta la mitigación de los controles
- * asociados; `clasificacion_total`/`clasificacion_residual` traducen esos
- * valores a bajo/moderado/critico (ver clasificacion()). `respuesta` es la
+ * Riesgo. Tres escalones de valor (D-088): `valor_total` (inherente) = impacto +
+ * probabilidad; `valor_residual` descuenta los controles aprobados;
+ * `valor_gestionado` además descuenta los planes aprobados. Las
+ * `clasificacion_*` traducen esos valores a bajo/moderado/critico (ver clasificacion()). `respuesta` es la
  * estrategia frente al riesgo (mitigar/evitar/compartir/aceptar, ver
  * RespuestaRiesgo) y `fundamento` justifica esa elección: es obligatorio sólo
  * para compartir y aceptar (ver RespuestaRiesgo::exigenFundamento()).
@@ -77,7 +78,7 @@ class Riesgo extends Model implements HasMedia
         'rechazado_en' => 'datetime',
     ];
 
-    protected $appends = ['valor_total', 'valor_residual', 'clasificacion_total', 'clasificacion_residual'];
+    protected $appends = ['valor_total', 'valor_residual', 'valor_gestionado', 'clasificacion_total', 'clasificacion_residual', 'clasificacion_gestionado'];
 
     // -------------------------------------------------------
     // Relaciones
@@ -306,21 +307,27 @@ class Riesgo extends Model implements HasMedia
     }
 
     /**
-     * Resta al valor_total lo que mitigan los planes de acción aprobados (por
-     * eje, con tope en el impacto y la probabilidad del riesgo, D-050) y después
-     * la mitigación efectiva de los controles (el valor del control regulado por
-     * el tramo de evidencia de cada relación, D-051), también por el eje que
-     * declara cada control sobre lo que dejaron los planes (D-060). Todo se
-     * redondea hacia abajo. Sólo mitigan los controles y planes en estado
-     * "aprobado": uno en borrador/validado no baja el valor del riesgo. El
-     * residual nunca baja de 1 (pisoResidual(), D-080). Consumir con `controles.estado` y
-     * `planesAccion.estado`/`planesAccion.tareas.estado` eager-loaded.
-     * Tests: primero_los_planes_por_eje_y_despues_los_controles,
-     * el_desglose_de_mitigacion_separa_controles_y_planes_y_cuadra_con_el_residual,
-     * los_controles_de_un_eje_y_los_de_ambos_se_combinan_sin_pasar_el_total,
+     * Riesgo residual (D-088): el inherente (valor_total) menos lo que mitigan sólo
+     * los controles aprobados, por eje (reduccionControlesPorEje()). Los planes no
+     * entran: bajan el gestionado. Nunca baja de 1 (pisoResidual(), D-080). Consumir
+     * con `controles.estado` eager-loaded.
+     * Tests: el_residual_solo_descuenta_controles_y_el_gestionado_suma_los_planes,
      * el_valor_residual_nunca_baja_de_uno.
      */
     public function getValorResidualAttribute(): int
+    {
+        return static::pisoResidual($this->valor_total - $this->mitigacion_controles);
+    }
+
+    /**
+     * Riesgo gestionado (D-088): el residual menos lo que mitigan los planes aprobados,
+     * por eje y sobre lo que dejaron los controles, en proporción a su avance (D-037).
+     * Sin planes es igual al residual. Nunca baja de 1. Consumir con `controles.estado`,
+     * `planesAccion.estado` y `planesAccion.tareas.estado` eager-loaded.
+     * Tests: los_planes_mitigan_sobre_lo_que_dejaron_los_controles_en_cada_eje,
+     * sin_plan_el_gestionado_es_igual_al_residual, el_gestionado_nunca_baja_de_uno.
+     */
+    public function getValorGestionadoAttribute(): int
     {
         return static::pisoResidual($this->valor_total - $this->mitigacion_controles - $this->mitigacion_planes);
     }
@@ -350,7 +357,8 @@ class Riesgo extends Model implements HasMedia
      * plazo; ninguno dentro del plazo porque alguno no tiene fecha (sin tareas o con las pendientes
      * sin fecha); todos ya terminados y el riesgo sigue alto; o sin plan. null si está cubierto.
      * Consumir con el mismo eager loading que valor_residual.
-     * Test: la_advertencia_de_cobertura_sigue_el_nivel_y_el_plazo_del_plan.
+     * Tests: la_advertencia_de_cobertura_sigue_el_nivel_y_el_plazo_del_plan,
+     * un_plan_terminado_que_deja_bajo_el_gestionado_no_avisa.
      */
     public function advertenciaCobertura(): ?string
     {
@@ -388,62 +396,95 @@ class Riesgo extends Model implements HasMedia
             return "Riesgo {$nombreNivel} con un plan sin fecha de finalización: «{$sinFecha->nombre}» no tiene tareas pendientes con fecha.";
         }
 
+        // Los planes bajan el gestionado, no el residual (D-088): si con ellos ya quedó bajo, está cubierto.
+        if (! array_key_exists($this->clasificacion_gestionado['etiqueta'], self::PLAZO_COBERTURA)) {
+            return null;
+        }
+
         return "Riesgo {$nombreNivel} con su plan ya terminado («{$planes->first()->nombre}»): hace falta otro plan para bajarlo.";
     }
 
-    /** Si el piso del residual se está comiendo parte de la mitigación (para explicarlo en la cuenta). */
+    /** Si el piso se está comiendo parte de la mitigación de los controles (para explicarlo en la cuenta). */
     public function getResidualEnPisoAttribute(): bool
+    {
+        return $this->valor_total - $this->mitigacion_controles < self::RESIDUAL_MINIMO;
+    }
+
+    /** Si el piso se está comiendo parte de la mitigación de controles y planes. */
+    public function getGestionadoEnPisoAttribute(): bool
     {
         return $this->valor_total - $this->mitigacion_controles - $this->mitigacion_planes < self::RESIDUAL_MINIMO;
     }
 
     /**
-     * Parte del residual que descuentan los controles: sólo los que mitigan
-     * (Control::mitiga(): los aprobados), cada uno con lo que descuenta su
-     * relación con este riesgo (ControlRiesgo::mitigacionEfectiva(): valor del
-     * control × tramo de evidencia, hacia abajo, por relación), repartido por
-     * eje sobre lo que dejaron los planes (mitigacionControlesPorEjes(), D-060).
-     * Separada de valor_residual para que la ficha pueda mostrar el desglose sin
-     * recalcularlo.
-     * Tests: el_desglose_de_mitigacion_separa_controles_y_planes_y_cuadra_con_el_residual,
+     * Los controles que descuentan del residual (Control::mitiga(): los aprobados),
+     * cada uno con lo que descuenta su relación con este riesgo
+     * (ControlRiesgo::mitigacionEfectiva(): valor × tramo de evidencia, hacia abajo).
+     *
+     * @return Collection<int, array{eje:?string, valor:int}>
+     */
+    private function controlesQueMitigan(bool $proyectado = false): Collection
+    {
+        return $this->controles
+            ->filter(fn ($control) => $proyectado ? $control->mitigaProyectado() : $control->mitiga())
+            ->map(fn ($control) => [
+                'eje' => $control->eje,
+                'valor' => $control->pivot->mitigacionEfectiva((int) $control->mitigacion_default),
+            ]);
+    }
+
+    /** Las reducciones por eje de los planes que descuentan del gestionado (PlanAccion::mitiga()), según su avance. */
+    private function planesQueMitigan(bool $proyectado = false): Collection
+    {
+        return $proyectado
+            ? $this->planesAccion->filter(fn ($plan) => $plan->mitigaProyectado())->map(fn ($plan) => $plan->reduccion_efectiva_proyectada)
+            : $this->planesAccion->filter(fn ($plan) => $plan->mitiga())->map(fn ($plan) => $plan->reduccion_efectiva);
+    }
+
+    /**
+     * Cuánto baja cada eje en cada escalón (D-088): lo que descuentan los controles y,
+     * sobre lo que ellos dejaron, los planes. Lo usa la card de valor de la ficha para
+     * mostrar la cuenta por eje.
+     *
+     * @return array{controles: array{impacto:int, probabilidad:int}, planes: array{impacto:int, probabilidad:int}}
+     */
+    public function desgloseEjes(bool $proyectado = false): array
+    {
+        $controles = $this->reduccionControlesPorEje($this->controlesQueMitigan($proyectado));
+
+        return [
+            'controles' => $controles,
+            'planes' => $this->reduccionPlanesPorEje($this->planesQueMitigan($proyectado), $controles),
+        ];
+    }
+
+    /**
+     * Lo que descuentan los controles aprobados, sumando los dos ejes
+     * (reduccionControlesPorEje(), D-088). Es lo que separa inherente de residual.
+     * Tests: el_residual_solo_descuenta_controles_y_el_gestionado_suma_los_planes,
      * la_mitigacion_efectiva_se_redondea_por_relacion.
      */
     public function getMitigacionControlesAttribute(): int
     {
-        return $this->mitigacionControlesPorEjes(
-            $this->controles->filter(fn ($control) => $control->mitiga())->map(fn ($control) => [
-                'eje' => $control->eje,
-                'valor' => $control->pivot->mitigacionEfectiva((int) $control->mitigacion_default),
-            ]),
-            $this->reduccionPlanesPorEje(
-                $this->planesAccion->filter(fn ($plan) => $plan->mitiga())->map(fn ($plan) => $plan->reduccion_efectiva)
-            )
-        );
+        return array_sum($this->desgloseEjes()['controles']);
     }
 
     /**
-     * Parte del residual que descuentan los planes: sólo los aprobados
-     * (PlanAccion::mitiga()), cada uno con su reducción por eje en proporción a
-     * su avance (PlanAccion::reduccion_efectiva, D-037), sumadas y topeadas en
-     * cada eje del riesgo (mitigacionPorEjes(), D-050). Ver
-     * getMitigacionControlesAttribute().
-     * Tests: un_plan_mitiga_por_eje_hasta_el_valor_de_cada_eje,
-     * dos_planes_que_superan_un_eje_quedan_topeados_en_ese_eje.
+     * Lo que descuentan los planes aprobados, sumando los dos ejes, sobre lo que
+     * dejaron los controles (reduccionPlanesPorEje(), D-088). Es lo que separa
+     * residual de gestionado.
+     * Tests: los_planes_mitigan_sobre_lo_que_dejaron_los_controles_en_cada_eje,
+     * un_plan_al_50_baja_el_gestionado_en_proporcion.
      */
     public function getMitigacionPlanesAttribute(): int
     {
-        return $this->mitigacionPorEjes(
-            $this->planesAccion->filter(fn ($plan) => $plan->mitiga())->map(fn ($plan) => $plan->reduccion_efectiva)
-        );
+        return array_sum($this->desgloseEjes()['planes']);
     }
 
     /**
-     * Regla única del tope por eje (D-050): suma por separado lo que reducen
-     * $reducciones en impacto y en probabilidad, y cada suma no pasa del valor de
-     * ese eje en el riesgo. Ej.: riesgo 5/5 con un plan 8 imp / 2 prob mitiga
-     * 5 + 2 = 7. La usan los accessors oficial y proyectado, la preview de
-     * GestionPlanes y lo que muestra cada plan por riesgo.
-     * Test: un_plan_mitiga_por_eje_hasta_el_valor_de_cada_eje.
+     * Lo que mitigan $reducciones de planes sumando los dos ejes, con el tope de
+     * cada eje (D-050) y sin controles de por medio. La usa lo que muestra cada
+     * plan por riesgo (riesgos-plan); se revisa en la etapa 2 de D-088.
      *
      * @param  iterable<array{impacto:int, probabilidad:int}>  $reducciones
      */
@@ -453,18 +494,56 @@ class Riesgo extends Model implements HasMedia
     }
 
     /**
-     * Lo que $reducciones bajan en cada eje, ya topeado en el valor de ese eje
-     * del riesgo (D-050). Ver mitigacionPorEjes().
+     * Regla única de los planes por eje (D-050, D-088): suma por separado lo que
+     * reducen $reducciones en impacto y en probabilidad, y cada suma no pasa de lo
+     * que dejaron los controles en ese eje ($controlesPorEje, de
+     * reduccionControlesPorEje()). Ej.: riesgo 6/6 con controles que bajaron 5/2, un
+     * plan 2 imp / 2 prob mitiga 1 + 2 = 3.
+     * Tests: los_planes_mitigan_sobre_lo_que_dejaron_los_controles_en_cada_eje,
+     * un_plan_mitiga_por_eje_hasta_el_valor_de_cada_eje.
      *
      * @param  iterable<array{impacto:int, probabilidad:int}>  $reducciones
+     * @param  array{impacto:int, probabilidad:int}  $controlesPorEje
      * @return array{impacto:int, probabilidad:int}
      */
-    public function reduccionPlanesPorEje(iterable $reducciones): array
+    public function reduccionPlanesPorEje(iterable $reducciones, array $controlesPorEje = ['impacto' => 0, 'probabilidad' => 0]): array
     {
         $impacto = $probabilidad = 0;
         foreach ($reducciones as $r) {
             $impacto += $r['impacto'];
             $probabilidad += $r['probabilidad'];
+        }
+
+        return [
+            'impacto' => min(max(0, (int) $this->impacto - $controlesPorEje['impacto']), $impacto),
+            'probabilidad' => min(max(0, (int) $this->probabilidad - $controlesPorEje['probabilidad']), $probabilidad),
+        ];
+    }
+
+    /**
+     * Regla única de los controles por eje (D-088, reemplaza la de D-060): los de
+     * impacto o probabilidad suman su valor entero en su eje; los de «ambos» o sin
+     * eje suman la mitad hacia abajo en cada eje, control por control (5 → 2 y 2).
+     * Cada eje no pasa del impacto o la probabilidad del riesgo. La usan los
+     * accessors oficial y proyectado y las previews de GestionControles y GestionPlanes.
+     * Tests: un_control_de_ambos_mitiga_la_mitad_hacia_abajo_en_cada_eje,
+     * un_control_de_impacto_no_mitiga_mas_que_el_impacto_del_riesgo.
+     *
+     * @param  iterable<array{eje:?string, valor:int}>  $controles
+     * @return array{impacto:int, probabilidad:int}
+     */
+    public function reduccionControlesPorEje(iterable $controles): array
+    {
+        $impacto = $probabilidad = 0;
+        foreach ($controles as $c) {
+            if ($c['eje'] === 'impacto') {
+                $impacto += $c['valor'];
+            } elseif ($c['eje'] === 'probabilidad') {
+                $probabilidad += $c['valor'];
+            } else {
+                $impacto += intdiv($c['valor'], 2);
+                $probabilidad += intdiv($c['valor'], 2);
+            }
         }
 
         return [
@@ -474,46 +553,21 @@ class Riesgo extends Model implements HasMedia
     }
 
     /**
-     * Regla única de la mitigación de los controles por eje (D-060), sobre lo
-     * que dejaron los planes en cada eje ($planesPorEje, de reduccionPlanesPorEje()).
-     * Los controles de impacto o de probabilidad se suman y no pasan de lo que
-     * queda en su eje. Los de «ambos» o sin eje restan del total, hasta lo que
-     * queda entre los dos ejes. Ej.: riesgo 3/7 sin planes, un control de
-     * impacto de 6 mitiga 3. La usan los accessors oficial y proyectado y las
-     * previews de GestionControles y GestionPlanes.
-     * Tests: un_control_de_impacto_no_mitiga_mas_que_el_impacto_del_riesgo,
-     * los_controles_de_un_eje_y_los_de_ambos_se_combinan_sin_pasar_el_total.
-     *
-     * @param  iterable<array{eje:?string, valor:int}>  $controles
-     * @param  array{impacto:int, probabilidad:int}  $planesPorEje
-     */
-    public function mitigacionControlesPorEjes(iterable $controles, array $planesPorEje): int
-    {
-        $suma = ['impacto' => 0, 'probabilidad' => 0, 'ambos' => 0];
-        foreach ($controles as $c) {
-            $suma[in_array($c['eje'], ['impacto', 'probabilidad'], true) ? $c['eje'] : 'ambos'] += $c['valor'];
-        }
-
-        $quedaImpacto = max(0, (int) $this->impacto - $planesPorEje['impacto']);
-        $quedaProbabilidad = max(0, (int) $this->probabilidad - $planesPorEje['probabilidad']);
-
-        $impacto = min($quedaImpacto, $suma['impacto']);
-        $probabilidad = min($quedaProbabilidad, $suma['probabilidad']);
-        $ambos = min($quedaImpacto - $impacto + $quedaProbabilidad - $probabilidad, $suma['ambos']);
-
-        return $impacto + $probabilidad + $ambos;
-    }
-
-    /**
-     * Residual proyectado de un borrador interno (D-044): igual que valor_residual,
-     * pero también descuentan los controles y planes en borrador con flag (y un plan
-     * cuenta también sus tareas internas). No reemplaza al oficial: sólo lo muestran
-     * los elementos internos y el panel interno. Mismo eager loading que valor_residual.
+     * Residual y gestionado proyectados de un borrador interno (D-044): igual que los
+     * oficiales, pero también descuentan los controles y planes en borrador con flag (y
+     * un plan cuenta también sus tareas internas). No reemplazan a los oficiales: sólo
+     * los muestran los elementos internos y el panel interno. Mismo eager loading.
      * Tests: el_residual_proyectado_suma_lo_aprobado_y_lo_interno,
      * un_borrador_sin_flag_o_un_validado_no_proyectan,
      * la_proyeccion_no_cambia_el_residual_oficial.
      */
     public function getValorResidualProyectadoAttribute(): int
+    {
+        return static::pisoResidual($this->valor_total - $this->mitigacion_controles_proyectada);
+    }
+
+    /** Ver getValorResidualProyectadoAttribute(). */
+    public function getValorGestionadoProyectadoAttribute(): int
     {
         return static::pisoResidual($this->valor_total - $this->mitigacion_controles_proyectada - $this->mitigacion_planes_proyectada);
     }
@@ -521,23 +575,13 @@ class Riesgo extends Model implements HasMedia
     /** Ver getValorResidualProyectadoAttribute() y Control::mitigaProyectado(). */
     public function getMitigacionControlesProyectadaAttribute(): int
     {
-        return $this->mitigacionControlesPorEjes(
-            $this->controles->filter(fn ($control) => $control->mitigaProyectado())->map(fn ($control) => [
-                'eje' => $control->eje,
-                'valor' => $control->pivot->mitigacionEfectiva((int) $control->mitigacion_default),
-            ]),
-            $this->reduccionPlanesPorEje(
-                $this->planesAccion->filter(fn ($plan) => $plan->mitigaProyectado())->map(fn ($plan) => $plan->reduccion_efectiva_proyectada)
-            )
-        );
+        return array_sum($this->desgloseEjes(proyectado: true)['controles']);
     }
 
-    /** Ver getValorResidualProyectadoAttribute(), PlanAccion::reduccion_efectiva_proyectada y mitigacionPorEjes(). */
+    /** Ver getValorResidualProyectadoAttribute() y PlanAccion::reduccion_efectiva_proyectada. */
     public function getMitigacionPlanesProyectadaAttribute(): int
     {
-        return $this->mitigacionPorEjes(
-            $this->planesAccion->filter(fn ($plan) => $plan->mitigaProyectado())->map(fn ($plan) => $plan->reduccion_efectiva_proyectada)
-        );
+        return array_sum($this->desgloseEjes(proyectado: true)['planes']);
     }
 
     /**
@@ -565,6 +609,11 @@ class Riesgo extends Model implements HasMedia
     public function getClasificacionResidualAttribute(): array
     {
         return static::clasificacion($this->valor_residual);
+    }
+
+    public function getClasificacionGestionadoAttribute(): array
+    {
+        return static::clasificacion($this->valor_gestionado);
     }
 
     /**

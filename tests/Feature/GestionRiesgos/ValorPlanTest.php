@@ -74,7 +74,7 @@ class ValorPlanTest extends TestCase
 
     private function residual(Riesgo $riesgo): int
     {
-        return Riesgo::with(['controles.estado', 'planesAccion.estado', 'planesAccion.tareas.estado'])->findOrFail($riesgo->id)->valor_residual;
+        return Riesgo::with(['controles.estado', 'planesAccion.estado', 'planesAccion.tareas.estado'])->findOrFail($riesgo->id)->valor_gestionado; // los planes bajan el gestionado (D-088)
     }
 
     private function valorar(User $user, PlanAccion $plan, string $tipo, int $impacto, int $probabilidad)

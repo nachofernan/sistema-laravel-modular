@@ -135,7 +135,7 @@ class PlanShowTest extends TestCase
         $this->plan->update(['estado_id' => Estado::aprobado()->id]);
         $riesgo = Riesgo::factory()->aprobado()->create(['area_id' => $this->gerencia->id, 'impacto' => 8, 'probabilidad' => 8]);
         $riesgo->planesAccion()->attach($this->plan->id);
-        $residual = fn () => Riesgo::with(['controles.estado', 'planesAccion.estado', 'planesAccion.tareas.estado'])->findOrFail($riesgo->id)->valor_residual;
+        $residual = fn () => Riesgo::with(['controles.estado', 'planesAccion.estado', 'planesAccion.tareas.estado'])->findOrFail($riesgo->id)->valor_gestionado; // los planes bajan el gestionado (D-088)
         $this->assertEquals(10, $residual());
 
         $pendiente = $this->tarea('Documentar', 0);

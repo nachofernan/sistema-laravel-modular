@@ -9,6 +9,17 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-12-15
+
+### Gestión de Riesgos — inherente, residual y gestionado (D-088, etapa 1)
+- **Cálculo:** el residual descuenta sólo los controles, por eje; un control de ambos mitiga la mitad
+  hacia abajo en cada eje. El nuevo **gestionado** descuenta además los planes aprobados, según su
+  avance y sobre lo que dejaron los controles (`Riesgo`).
+- **Ficha del riesgo:** la card «Valor del riesgo» muestra los tres escalones y la cuenta por eje. Las
+  previews de controles y planes muestran residual y gestionado.
+- **Pendiente (etapa 2):** el valor «oficial» en listados, panel, Tablero, reportes y export.
+- Detalle: [updates/2026-12-15_riesgo-gestionado.md](updates/2026-12-15_riesgo-gestionado.md).
+
 ## 2026-12-10
 
 ### Gestión de Riesgos — panel con alcance y Tablero

@@ -134,8 +134,8 @@ class ReportesTest extends TestCase
     {
         $mitigado = $this->riesgo($this->gerAdmin, 7, 7); // 14 = crítico
         $mitigado->controles()->attach(
-            Control::factory()->create(['estado_id' => Estado::aprobado()->id, 'mitigacion_default' => 5])
-        ); // residual 9 = bajo
+            Control::factory()->create(['estado_id' => Estado::aprobado()->id, 'mitigacion_default' => 6])
+        ); // ambos: 3 y 3, residual 8 = bajo
 
         $enBorrador = $this->riesgo($this->gerAdmin, 7, 7);
         $enBorrador->controles()->attach(

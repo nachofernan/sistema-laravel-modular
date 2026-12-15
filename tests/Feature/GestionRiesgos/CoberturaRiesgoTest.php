@@ -81,6 +81,22 @@ class CoberturaRiesgoTest extends TestCase
     }
 
     #[Test]
+    public function un_plan_terminado_que_deja_bajo_el_gestionado_no_avisa(): void
+    {
+        // Residual crítico (los planes no lo bajan, D-088), pero el plan aprobado y terminado
+        // deja el gestionado bajo: ya no hace falta otro plan.
+        $riesgo = Riesgo::factory()->create(['impacto' => 8, 'probabilidad' => 8]);
+        $plan = PlanAccion::factory()->valorado(8, 8)->create(['estado_id' => Estado::aprobado()->id]);
+        $plan->tareas()->attach(Tarea::factory()->create(['fecha' => now()->subMonth(), 'porcentaje_avance' => 100, 'estado_id' => Estado::aprobado()->id]));
+        $riesgo->planesAccion()->attach($plan->id);
+
+        $riesgo = Riesgo::with(['controles.estado', 'planesAccion.estado', 'planesAccion.tareas.estado'])->find($riesgo->id);
+        $this->assertSame('critico', $riesgo->clasificacion_residual['etiqueta']);
+        $this->assertSame('bajo', $riesgo->clasificacion_gestionado['etiqueta']);
+        $this->assertNull($riesgo->advertenciaCobertura());
+    }
+
+    #[Test]
     public function la_advertencia_nombra_el_plan_y_su_fecha_de_finalizacion(): void
     {
         $riesgo = $this->riesgo(16, 8);

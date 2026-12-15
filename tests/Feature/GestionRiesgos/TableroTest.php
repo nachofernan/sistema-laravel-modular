@@ -44,7 +44,7 @@ class TableroTest extends TestCase
         $this->canela = User::factory()->responsablePrimario()->create(['area_id' => $this->gerAdmin->id]);
 
         $mitigado = $this->riesgo($this->gerAdmin, 7, 7);
-        $control = Control::factory()->create(['estado_id' => Estado::aprobado()->id, 'mitigacion_default' => 5]);
+        $control = Control::factory()->create(['estado_id' => Estado::aprobado()->id, 'mitigacion_default' => 6]); // ambos: 3 y 3
         $mitigado->controles()->attach($control);
 
         $this->sinControl = $this->riesgo($this->gerAdmin, 8, 8);
@@ -77,14 +77,14 @@ class TableroTest extends TestCase
     public function los_kpis_del_tablero_dan_los_porcentajes_de_su_gerencia(): void
     {
         // Ger. Admin: 2 riesgos, ambos críticos de entrada; en residual uno solo.
-        // Valor inherente 14 + 16 = 30, residual 9 + 16 = 25: se mitigó un 17%.
+        // Valor inherente 14 + 16 = 30, residual 8 + 16 = 24: se mitigó un 20%.
         $this->tablero()->assertViewHas('tablero', fn ($t) => $t['kpis'] === [
             'total' => 2,
             'criticosInherente' => 2,
             'criticosResidual' => 1,
             'pctCriticosInherente' => 100,
             'pctCriticosResidual' => 50,
-            'pctReduccion' => 17,
+            'pctReduccion' => 20,
             'pctConControl' => 50,
             'pctConPlan' => 0,
             'pctPlanVencido' => 0,

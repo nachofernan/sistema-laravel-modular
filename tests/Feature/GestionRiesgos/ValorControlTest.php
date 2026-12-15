@@ -66,13 +66,14 @@ class ValorControlTest extends TestCase
             'area_id' => $this->gerencia->id,
             'estado_id' => Estado::where('nombre', $estado)->value('id'),
             'mitigacion_default' => $numeroViejo,
+            'eje' => 'impacto', // un solo eje: el valor entero, sin el reparto de «ambos» (D-088)
         ], fn ($v) => $v !== null));
     }
 
-    /** Riesgo aprobado de total 12 con el control asociado (evidencia 100%). */
+    /** Riesgo aprobado de total 12 (impacto 10, para que el control de impacto mitigue entero) con el control asociado. */
     private function riesgoCon(Control $control, ?Area $area = null): Riesgo
     {
-        $riesgo = Riesgo::factory()->aprobado()->create(['impacto' => 6, 'probabilidad' => 6, 'area_id' => ($area ?? $this->gerencia)->id]);
+        $riesgo = Riesgo::factory()->aprobado()->create(['impacto' => 10, 'probabilidad' => 2, 'area_id' => ($area ?? $this->gerencia)->id]);
         $riesgo->controles()->attach($control->id);
 
         return $riesgo;
