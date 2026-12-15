@@ -14,9 +14,7 @@
     $pctGestionado = min(100, $riesgo->valor_gestionado / $escala * 100);
     // La cuenta por eje (D-088): controles sobre el inherente, planes sobre lo que dejaron los controles.
     $desglose = $riesgo->desgloseEjes();
-    $eje = fn (string $e, int $pasos) => (int) $riesgo->$e
-        - ($pasos >= 1 ? $desglose['controles'][$e] : 0)
-        - ($pasos >= 2 ? $desglose['planes'][$e] : 0);
+    $ejes = $riesgo->ejesPorEscalon();
     $hayAmbos = $riesgo->controles->contains(fn ($c) => $c->mitiga() && ! in_array($c->eje, ['impacto', 'probabilidad'], true));
     $hayPlanes = $riesgo->planesAccion->contains(fn ($p) => $p->mitiga());
     $escalones = [
@@ -122,8 +120,8 @@
                 </tr>
                 <tr>
                     <td class="py-1.5 font-semibold text-gray-700">= Residual</td>
-                    <td class="py-1.5 text-right text-gray-800">{{ $eje('impacto', 1) }}</td>
-                    <td class="py-1.5 text-right text-gray-800">{{ $eje('probabilidad', 1) }}</td>
+                    <td class="py-1.5 text-right text-gray-800">{{ $ejes['residual']['impacto'] }}</td>
+                    <td class="py-1.5 text-right text-gray-800">{{ $ejes['residual']['probabilidad'] }}</td>
                     <td class="py-1.5 text-right font-extrabold {{ $cResidual['txt'] }}">{{ $riesgo->valor_residual }}</td>
                 </tr>
                 <tr>
@@ -134,8 +132,8 @@
                 </tr>
                 <tr>
                     <td class="py-1.5 font-semibold text-gray-700">= Gestionado</td>
-                    <td class="py-1.5 text-right text-gray-800">{{ $eje('impacto', 2) }}</td>
-                    <td class="py-1.5 text-right text-gray-800">{{ $eje('probabilidad', 2) }}</td>
+                    <td class="py-1.5 text-right text-gray-800">{{ $ejes['gestionado']['impacto'] }}</td>
+                    <td class="py-1.5 text-right text-gray-800">{{ $ejes['gestionado']['probabilidad'] }}</td>
                     <td class="py-1.5 text-right font-extrabold {{ $cGestionado['txt'] }}">{{ $riesgo->valor_gestionado }}</td>
                 </tr>
             </tbody>

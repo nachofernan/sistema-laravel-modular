@@ -27,11 +27,11 @@
                 <div class="mt-4 grid grid-cols-2 gap-2">
                     <div class="col-span-1 bg-orange-50 rounded-xl px-4 py-2 text-center">
                         <div class="text-xl font-extrabold text-orange-700">{{ $riesgo->valor_total }}</div>
-                        <div class="text-[9px] text-orange-500 uppercase font-bold tracking-wider mt-0.5">Total</div>
+                        <div class="text-[9px] text-orange-500 uppercase font-bold tracking-wider mt-0.5">Inherente</div>
                     </div>
                     <div class="col-span-1 bg-green-50 rounded-xl px-4 py-2 text-center">
-                        <div class="text-xl font-extrabold text-green-700">{{ $riesgo->valor_residual }}</div>
-                        <div class="text-[9px] text-green-500 uppercase font-bold tracking-wider mt-0.5">Residual</div>
+                        <div class="text-xl font-extrabold text-green-700">{{ $riesgo->valor_gestionado }}</div>
+                        <div class="text-[9px] text-green-500 uppercase font-bold tracking-wider mt-0.5">Gestionado</div>
                     </div>
                 </div>
                 <button wire:click="cerrar" class="text-gray-400 hover:text-gray-600 transition-colors ml-1">

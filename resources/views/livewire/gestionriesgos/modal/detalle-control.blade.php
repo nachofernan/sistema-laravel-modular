@@ -95,10 +95,10 @@
                                     Mit: {{ $riesgo->pivot->mitigacionEfectiva($control->mitigacion_default) }}@if($riesgo->pivot->efectividad < 100) (de {{ $control->mitigacion_default }} · {{ $riesgo->pivot->efectividad }}%)@endif
                                 </span>
                                 <span class="text-[9px] font-bold bg-orange-50 text-orange-600 border border-orange-100 px-1.5 py-0.5 rounded-full shrink-0">
-                                    T: {{ $riesgo->valor_total }}
+                                    I: {{ $riesgo->valor_total }}
                                 </span>
                                 <span class="text-[9px] font-bold bg-green-50 text-green-600 border border-green-100 px-1.5 py-0.5 rounded-full shrink-0">
-                                    R: {{ $riesgo->valor_residual }}
+                                    G: {{ $riesgo->valor_gestionado }}
                                 </span>
                             </div>
                         </div>

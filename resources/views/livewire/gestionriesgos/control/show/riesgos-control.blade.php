@@ -42,7 +42,7 @@
                         −{{ $riesgo->pivot->mitigacionEfectiva($valor) }}@if(\App\Models\GestionRiesgos\Control::porcentajeDeEvidencia($efectividad) < 100) <span class="font-medium opacity-60">de {{ $valor }}</span>@endif
                     </span>
                     <span class="shrink-0 w-20 text-right text-xs tabular-nums text-gray-500" title="Valor total → residual">
-                        {{ $riesgo->valor_total }} → <strong class="text-gray-900">{{ $riesgo->valor_residual }}</strong>
+                        <span title="Inherente → gestionado">{{ $riesgo->valor_total }} → <strong class="text-gray-900">{{ $riesgo->valor_gestionado }}</strong></span>
                     </span>
                     @if($puedeQuitar[$riesgo->id] ?? false)
                         <button type="button" wire:click.stop="quitar({{ $riesgo->id }})" wire:confirm="¿Quitar este control del riesgo «{{ $riesgo->nombre }}»?"

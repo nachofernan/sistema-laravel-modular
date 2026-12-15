@@ -14,6 +14,7 @@ use App\Models\GestionRiesgos\Tarea;
 use App\Models\GestionRiesgos\TipoRiesgo;
 use App\Models\User;
 use App\Services\GestionRiesgos\Reportes\FiltrosReporte;
+use App\Services\GestionRiesgos\Reportes\Reporte;
 use App\Services\GestionRiesgos\Reportes\ReporteEvolucion;
 use App\Services\GestionRiesgos\Reportes\ReportePlanes;
 use App\Services\GestionRiesgos\Reportes\ReportePorGerencia;
@@ -157,31 +158,32 @@ class PanelRiesgos extends Component
 
     /**
      * KPIs (los totales del reporte por gerencia: misma fuente que el resto), la
-     * matriz de calor y los accesos a Pendientes y Vencimientos.
+     * evolución por escalón (D-089), las matrices de calor y los accesos a Pendientes
+     * y Vencimientos.
      */
     private function datosResumen(User $user, FiltrosReporte $filtros): array
     {
         $riesgos = $this->riesgosDelPanel($user, $filtros);
+        $kpis = (new ReportePorGerencia($user, $filtros))->datos()['totales'];
 
         return [
             'total' => $riesgos->count(),
-            'kpis' => (new ReportePorGerencia($user, $filtros))->datos()['totales'],
-            'celdas' => $this->celdasMatriz($riesgos),
-            'celdasResidual' => $this->celdasMatrizResidual($riesgos),
+            'kpis' => $kpis,
+            'porEscalon' => ReporteTablero::porEscalon($kpis),
+            'matrices' => $this->matrices($riesgos),
             'pendientes' => $this->resumenPendientes($user),
             'vencimientos' => $this->resumenVencimientos($user),
         ];
     }
 
-    /** Los gráficos del Tablero más la misma matriz de calor del Resumen. */
+    /** Los gráficos del Tablero más las mismas matrices de calor del Resumen. */
     private function datosTablero(User $user, FiltrosReporte $filtros): array
     {
         $riesgos = $this->riesgosDelPanel($user, $filtros);
 
         return [
             'tablero' => (new ReporteTablero($user, $filtros))->datos(),
-            'celdas' => $this->celdasMatriz($riesgos),
-            'celdasResidual' => $this->celdasMatrizResidual($riesgos),
+            'matrices' => $this->matrices($riesgos),
         ];
     }
 
@@ -196,8 +198,8 @@ class PanelRiesgos extends Component
     }
 
     /**
-     * Los riesgos que entran a la matriz según el alcance, con lo que necesita el
-     * accessor valor_residual eager-loaded.
+     * Los riesgos que entran a las matrices según el alcance, con lo que necesitan
+     * los accessors de valor eager-loaded.
      */
     private function riesgosDelPanel(User $user, FiltrosReporte $filtros)
     {
@@ -214,63 +216,22 @@ class PanelRiesgos extends Component
     }
 
     /**
-     * Conteo de riesgos por celda de la matriz, indexado "impacto-probabilidad".
-     * La posición es siempre el riesgo inherente (impacto/probabilidad crudos).
+     * Las tres matrices de calor (D-089): cuántos riesgos hay en cada celda
+     * "impacto-probabilidad", por escalón, con la posición real de cada riesgo en
+     * ese escalón (Riesgo::ejesPorEscalon()).
+     *
+     * @return array<string, array<string, int>> escalón => [celda => cantidad]
      */
-    private function celdasMatriz($riesgos): array
+    private function matrices($riesgos): array
     {
-        return $riesgos
-            ->groupBy(fn ($r) => $r->impacto.'-'.$r->probabilidad)
-            ->map->count()
-            ->all();
-    }
+        $posiciones = $riesgos->map(fn (Riesgo $r) => $r->ejesPorEscalon());
 
-    /**
-     * Conteo de riesgos por celda, ubicados según un reparto proporcional de la
-     * mitigación entre impacto y probabilidad. Sólo una simulación visual: ver
-     * repartoProporcional().
-     */
-    private function celdasMatrizResidual($riesgos): array
-    {
-        return $riesgos
-            ->groupBy(function ($r) {
-                [$impacto, $probabilidad] = $this->repartoProporcional($r);
-
-                return $impacto.'-'.$probabilidad;
-            })
-            ->map->count()
-            ->all();
-    }
-
-    /**
-     * Reparte la mitigación total (valor_total - valor_residual) proporcionalmente
-     * entre impacto y probabilidad, para ubicar el riesgo "después de mitigar" en
-     * la misma grilla que el inherente. Si el redondeo no suma exacto el
-     * valor_residual, el ajuste se absorbe en el eje de mayor peso. Puramente
-     * visual: el cálculo de negocio sigue siendo Riesgo::getValorResidualAttribute.
-     */
-    private function repartoProporcional(Riesgo $r): array
-    {
-        $total = $r->valor_total;
-
-        if ($total === 0) {
-            return [0, 0];
-        }
-
-        $residual = $r->valor_residual;
-        $impacto = (int) round($r->impacto * $residual / $total);
-        $probabilidad = (int) round($r->probabilidad * $residual / $total);
-
-        $ajuste = $residual - ($impacto + $probabilidad);
-        if ($ajuste !== 0) {
-            if ($r->impacto >= $r->probabilidad) {
-                $impacto += $ajuste;
-            } else {
-                $probabilidad += $ajuste;
-            }
-        }
-
-        return [max(0, $impacto), max(0, $probabilidad)];
+        return collect(Reporte::ESCALONES)->mapWithKeys(fn ($titulo, $escalon) => [
+            $escalon => $posiciones
+                ->groupBy(fn ($p) => $p[$escalon]['impacto'].'-'.$p[$escalon]['probabilidad'])
+                ->map->count()
+                ->all(),
+        ])->all();
     }
 
     /**

@@ -286,12 +286,13 @@ Sólo lectura. El alcance lo elige el usuario (D-086): `$alcance` (`area|gerenci
 `gerencia`; `empresa` para quien ve todas las áreas) y `$gerencia` (acota "empresa" a una gerencia),
 ambos en la URL. El recorte sale de `FiltrosReporte::idsAreas()`. Pestañas internas en `$pestana`
 (`#[Url]`):
-- `resumen`: KPIs inherente → residual, accesos a Pendientes y Vencimientos (éstos sin alcance) y matriz de calor;
-- `tablero`: gráficos de Chart.js, D-087, `ReporteTablero`;
+- `resumen`: KPIs inherente → residual → gestionado, gráfico de evolución por escalón (`ReporteTablero::porEscalon()`), accesos a Pendientes y Vencimientos (éstos sin alcance) y matrices de calor (D-089);
+- `tablero`: gráficos de Chart.js, D-087, `ReporteTablero`. Muestra los tres escalones (D-089): criticidad inherente, residual y gestionada, evolución por escalón y criticidad por gerencia con una barra por escalón (`grupo` en la serie);
 - `gerencia`, `tipo`, `evolucion` (con `$desde`/`$hasta`, que también usa el Tablero) y `planes`.
 
-Filtros comunes: `$soloAprobados`, `$filtroTipo`, `$filtroRespuesta`. La matriz de calor es el parcial
-`panel/matriz`. Los gráficos son `<x-gestionriesgos.grafico :spec>`, que dibuja el componente Alpine
+Filtros comunes: `$soloAprobados`, `$filtroTipo`, `$filtroRespuesta`. Las matrices de calor son el parcial
+`panel/matriz`: inherente, residual y gestionada, con la posición real de cada riesgo en cada escalón
+(`Riesgo::ejesPorEscalon()`, `PanelRiesgos::matrices()`, D-089). Los gráficos son `<x-gestionriesgos.grafico :spec>`, que dibuja el componente Alpine
 `grafico` (`resources/js/graficos.js`). Vistas en `livewire/gestionriesgos/panel-riesgos` +
 `livewire/gestionriesgos/panel/{pestaña}`.
 
@@ -382,7 +383,7 @@ app/Livewire/GestionRiesgos/
 - `$filtroTipo` — por `tipo_riesgo_id`
 - `$filtroEstado` — por `estado_riesgo_id`
 - `$soloAlta` — filtra solo `criticidad_alta = true`
-- `ordenar()` acepta columnas calculadas: `valor_total`, `valor_residual`
+- `ordenar()` acepta columnas calculadas: `valor_total` (inherente) y `valor_gestionado` (D-089)
 
 Todos los `updating*()` llaman a `$this->resetPage()` para evitar paginación inconsistente al filtrar.
 

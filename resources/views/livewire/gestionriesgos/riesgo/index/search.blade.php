@@ -53,7 +53,7 @@
                         <x-gestionriesgos.th-orden columna="estado" :ordenarPor="$ordenarPor" :direccion="$direccion">Estado</x-gestionriesgos.th-orden>
                         <th class="px-4 py-3 text-center">
                             <div class="inline-flex items-center gap-2">
-                                @foreach(['valor_total' => 'Total', 'valor_residual' => 'Residual'] as $col => $texto)
+                                @foreach(['valor_total' => 'Inherente', 'valor_gestionado' => 'Gestionado'] as $col => $texto)
                                     @if(!$loop->first)<span class="text-gray-300">/</span>@endif
                                     <button type="button" wire:click="ordenar('{{ $col }}')" @class(['inline-flex items-center gap-1 uppercase hover:text-indigo-600', 'text-indigo-700' => $ordenarPor === $col])>
                                         {{ $texto }}
@@ -87,12 +87,12 @@
                             </td>
                             <td class="px-4 py-3 text-center">
                                 <div class="inline-flex items-stretch rounded-full overflow-hidden divide-x divide-white/40 shadow-sm"
-                                     title="Total: {{ $riesgo->valor_total }} · Residual: {{ $riesgo->valor_residual }}">
+                                     title="Inherente: {{ $riesgo->valor_total }} · Gestionado: {{ $riesgo->valor_gestionado }}">
                                     <span class="{{ $pillColorMap[$riesgo->clasificacion_total['color']] }} text-white text-xs font-extrabold px-3 py-1 flex items-center justify-center">
                                         {{ $riesgo->valor_total }}
                                     </span>
-                                    <span class="{{ $pillColorMap[$riesgo->clasificacion_residual['color']] }} text-white text-xs font-extrabold px-3 py-1 flex items-center justify-center">
-                                        {{ $riesgo->valor_residual }}
+                                    <span class="{{ $pillColorMap[$riesgo->clasificacion_gestionado['color']] }} text-white text-xs font-extrabold px-3 py-1 flex items-center justify-center">
+                                        {{ $riesgo->valor_gestionado }}
                                     </span>
                                 </div>
                             </td>

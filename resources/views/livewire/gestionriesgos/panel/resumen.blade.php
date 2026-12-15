@@ -8,7 +8,7 @@
 
 <div class="space-y-6">
 
-    {{-- KPIs: inherente → residual --}}
+    {{-- KPIs: inherente → residual → gestionado (D-089) --}}
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
             <div class="text-3xl font-extrabold text-indigo-600">{{ $total }}</div>
@@ -16,12 +16,14 @@
         </div>
         @foreach($tiles as $t)
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
-                <div class="flex items-baseline gap-2">
-                    <span class="text-lg font-bold text-gray-400" title="Inherente">{{ $kpis['inherente'][$t['etiqueta']] }}</span>
+                <div class="flex items-baseline gap-1.5">
+                    <span class="text-base font-bold text-gray-400" title="Inherente">{{ $kpis['inherente'][$t['etiqueta']] }}</span>
                     <span class="text-gray-300">→</span>
-                    <span class="text-3xl font-extrabold {{ $t['clase'] }}" title="Residual">{{ $kpis['residual'][$t['etiqueta']] }}</span>
+                    <span class="text-lg font-bold text-gray-500" title="Residual">{{ $kpis['residual'][$t['etiqueta']] }}</span>
+                    <span class="text-gray-300">→</span>
+                    <span class="text-3xl font-extrabold {{ $t['clase'] }}" title="Gestionado">{{ $kpis['gestionado'][$t['etiqueta']] }}</span>
                 </div>
-                <div class="text-xs font-medium text-gray-500 mt-1">{{ $t['titulo'] }} <span class="text-gray-400">(inherente → residual)</span></div>
+                <div class="text-xs font-medium text-gray-500 mt-1">{{ $t['titulo'] }} <span class="text-gray-400">(inh. → res. → gest.)</span></div>
             </div>
         @endforeach
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
@@ -49,6 +51,8 @@
             <span class="text-indigo-600">→</span>
         </a>
     </div>
+
+    <x-gestionriesgos.grafico titulo="Evolución de la criticidad" :spec="$porEscalon" ayuda="inherente → residual (controles) → gestionado (planes)" alto="h-48" />
 
     @include('livewire.gestionriesgos.panel.matriz')
 </div>

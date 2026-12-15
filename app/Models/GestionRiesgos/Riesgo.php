@@ -459,6 +459,34 @@ class Riesgo extends Model implements HasMedia
     }
 
     /**
+     * Impacto y probabilidad del riesgo en cada escalón (D-088, D-089): el inherente,
+     * lo que dejan los controles (residual) y lo que dejan además los planes
+     * (gestionado). Sin el piso de 1 del valor total: es la posición en la matriz de
+     * calor y la cuenta por eje de la ficha. Mismo eager loading que valor_gestionado.
+     * Test: la_matriz_ubica_cada_riesgo_en_su_posicion_real_en_los_tres_escalones.
+     *
+     * @return array{inherente: array{impacto:int, probabilidad:int}, residual: array{impacto:int, probabilidad:int}, gestionado: array{impacto:int, probabilidad:int}}
+     */
+    public function ejesPorEscalon(): array
+    {
+        $desglose = $this->desgloseEjes();
+        $inherente = ['impacto' => (int) $this->impacto, 'probabilidad' => (int) $this->probabilidad];
+        $residual = [
+            'impacto' => $inherente['impacto'] - $desglose['controles']['impacto'],
+            'probabilidad' => $inherente['probabilidad'] - $desglose['controles']['probabilidad'],
+        ];
+
+        return [
+            'inherente' => $inherente,
+            'residual' => $residual,
+            'gestionado' => [
+                'impacto' => $residual['impacto'] - $desglose['planes']['impacto'],
+                'probabilidad' => $residual['probabilidad'] - $desglose['planes']['probabilidad'],
+            ],
+        ];
+    }
+
+    /**
      * Lo que descuentan los controles aprobados, sumando los dos ejes
      * (reduccionControlesPorEje(), D-088). Es lo que separa inherente de residual.
      * Tests: el_residual_solo_descuenta_controles_y_el_gestionado_suma_los_planes,
@@ -482,15 +510,16 @@ class Riesgo extends Model implements HasMedia
     }
 
     /**
-     * Lo que mitigan $reducciones de planes sumando los dos ejes, con el tope de
-     * cada eje (D-050) y sin controles de por medio. La usa lo que muestra cada
-     * plan por riesgo (riesgos-plan); se revisa en la etapa 2 de D-088.
+     * Lo que mitigan $reducciones de planes en este riesgo sumando los dos ejes, con
+     * tope en lo que dejaron los controles aprobados en cada eje (D-088). La usa lo
+     * que muestra cada plan por riesgo (riesgos-plan). Requiere `controles.estado`.
+     * Test: lo_que_muestra_un_plan_por_riesgo_respeta_lo_que_dejaron_los_controles.
      *
      * @param  iterable<array{impacto:int, probabilidad:int}>  $reducciones
      */
     public function mitigacionPorEjes(iterable $reducciones): int
     {
-        return array_sum($this->reduccionPlanesPorEje($reducciones));
+        return array_sum($this->reduccionPlanesPorEje($reducciones, $this->desgloseEjes()['controles']));
     }
 
     /**

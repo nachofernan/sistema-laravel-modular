@@ -28,12 +28,12 @@
                 </div>
                 <span class="shrink-0 min-w-[3rem] text-center text-xs font-extrabold rounded-lg px-2 py-1 tabular-nums
                              {{ $mitiga ? 'text-indigo-700 bg-indigo-50' : 'text-gray-400 bg-white border border-dashed border-gray-200' }}"
-                      title="{{ $mitiga ? 'Lo que este plan descuenta de este riesgo: su reducción por eje según el avance, con tope en el impacto ('.$riesgo->impacto.') y la probabilidad ('.$riesgo->probabilidad.') del riesgo' : 'No descuenta hasta que el plan esté aprobado' }}">
+                      title="{{ $mitiga ? 'Lo que este plan descuenta de este riesgo: su reducción por eje según el avance, con tope en lo que dejaron los controles en cada eje del riesgo' : 'No descuenta hasta que el plan esté aprobado' }}">
                     @php $nominal = $riesgo->mitigacionPorEjes([$plan->reduccion_nominal]); $efectiva = $riesgo->mitigacionPorEjes([$plan->reduccion_efectiva]); @endphp
                     −{{ $efectiva }}@if($efectiva !== $nominal) <span class="font-medium opacity-60">de {{ $nominal }}</span>@endif
                 </span>
-                <span class="shrink-0 w-20 text-right text-xs tabular-nums text-gray-500" title="Valor total → residual">
-                    {{ $riesgo->valor_total }} → <strong class="text-gray-900">{{ $riesgo->valor_residual }}</strong>
+                <span class="shrink-0 w-20 text-right text-xs tabular-nums text-gray-500" title="Inherente → gestionado">
+                    {{ $riesgo->valor_total }} → <strong class="text-gray-900">{{ $riesgo->valor_gestionado }}</strong>
                 </span>
                 @if($puedeQuitar[$riesgo->id] ?? false)
                     <button type="button" wire:click.stop="quitar({{ $riesgo->id }})" wire:confirm="¿Quitar este plan del riesgo «{{ $riesgo->nombre }}»?"

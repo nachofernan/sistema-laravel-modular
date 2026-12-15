@@ -17,6 +17,7 @@ use App\Services\GestionRiesgos\Reportes\ReporteEvolucion;
 use App\Services\GestionRiesgos\Reportes\ReportePlanes;
 use App\Services\GestionRiesgos\Reportes\ReportePorGerencia;
 use App\Services\GestionRiesgos\Reportes\ReportePorTipo;
+use Database\Factories\GestionRiesgos\PlanAccionFactory;
 use Database\Seeders\GestionRiesgos\EstadoRiesgoSeeder;
 use Illuminate\Support\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
@@ -146,6 +147,20 @@ class ReportesTest extends TestCase
 
         $this->assertSame(['critico' => 2, 'moderado' => 0, 'bajo' => 0], $fila['inherente']);
         $this->assertSame(['critico' => 1, 'moderado' => 0, 'bajo' => 1], $fila['residual']);
+    }
+
+    #[Test]
+    public function el_reporte_por_gerencia_cuenta_la_criticidad_gestionada_con_los_planes(): void
+    {
+        $riesgo = $this->riesgo($this->gerAdmin, 7, 7); // 14 = crítico
+        $plan = $this->planCon($riesgo, today()->addMonth()->toDateString(), 100);
+        $plan->update(['evaluacion_estimada' => PlanAccionFactory::evaluacion(4, 2)]); // gestionado 8 = bajo
+
+        $datos = (new ReportePorGerencia($this->comite, new FiltrosReporte))->datos();
+
+        $this->assertSame(['critico' => 1, 'moderado' => 0, 'bajo' => 0], $datos['totales']['residual']);
+        $this->assertSame(['critico' => 0, 'moderado' => 0, 'bajo' => 1], $datos['totales']['gestionado']);
+        $this->assertContains('Criticidad gestionada', array_column($datos['grupos'], 'titulo'));
     }
 
     #[Test]

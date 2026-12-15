@@ -1,4 +1,4 @@
-{{-- Matriz de calor inherente vs residual (simulación). Espera $celdas y $celdasResidual. La usan Resumen y Tablero. --}}
+{{-- Matrices de calor inherente, residual y gestionada (D-089), con la posición real por eje. Espera $matrices (PanelRiesgos::matrices()). La usan Resumen y Tablero. --}}
 @php
     $paleta = [
         'verde'    => ['tint' => 'bg-green-50', 'full' => 'bg-green-500'],
@@ -10,13 +10,14 @@
     <div class="mb-4">
         <h2 class="text-lg font-bold text-gray-900">Matriz de calor</h2>
         <p class="text-xs text-gray-500 mt-0.5">
-            Impacto × probabilidad. A la derecha, una simulación visual de cómo queda después de mitigar: reparte la
-            mitigación de cada riesgo entre ambos ejes. No reemplaza el valor residual real.
+            Impacto × probabilidad en cada estado: inherente, residual (con los controles) y gestionado (con los
+            planes). Cada riesgo está en el impacto y la probabilidad que le quedan en ese estado.
         </p>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        @foreach([['titulo' => 'Inherente', 'celdas' => $celdas], ['titulo' => 'Residual (simulación)', 'celdas' => $celdasResidual]] as $matriz)
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        @foreach(\App\Services\GestionRiesgos\Reportes\Reporte::ESCALONES as $escalon => $titulo)
+            @php $matriz = ['titulo' => $titulo, 'celdas' => $matrices[$escalon]]; @endphp
             <div>
                 <div class="text-xs font-semibold text-gray-600 text-center mb-2">{{ $matriz['titulo'] }}</div>
                 <div class="overflow-x-auto">
@@ -36,7 +37,7 @@
                                                 $bg = $count ? $paleta[$cls['color']]['full'].' text-white' : $paleta[$cls['color']]['tint'].' text-transparent';
                                             @endphp
                                             <td>
-                                                <div class="w-8 h-8 rounded-md text-xs font-bold flex items-center justify-center {{ $bg }}"
+                                                <div class="w-7 h-7 rounded text-[11px] font-bold flex items-center justify-center {{ $bg }}"
                                                      title="Impacto {{ $imp }} · Prob. {{ $prob }}{{ $count ? ' · '.$count.' riesgo(s)' : '' }}">
                                                     {{ $count ?: '·' }}
                                                 </div>

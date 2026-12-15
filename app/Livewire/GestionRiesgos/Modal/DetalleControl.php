@@ -26,6 +26,8 @@ class DetalleControl extends Component
             'estado', 'area', 'user',
             'riesgos' => fn ($q) => $q->visiblePara(Auth::user()),
             'riesgos.estado', 'riesgos.tipoRiesgo',
+            // Lo que necesita el accessor valor_gestionado que muestra el modal (D-089).
+            'riesgos.controles.estado', 'riesgos.planesAccion.estado', 'riesgos.planesAccion.tareas.estado',
         ])->find($id);
 
         if ($this->control) {

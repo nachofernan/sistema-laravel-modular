@@ -150,6 +150,18 @@ class RiesgoGestionadoTest extends TestCase
     }
 
     #[Test]
+    public function lo_que_muestra_un_plan_por_riesgo_respeta_lo_que_dejaron_los_controles()
+    {
+        // 6 / 6 con un control de impacto de 5: un plan de 4 de impacto sólo puede bajar 1.
+        $riesgo = Riesgo::factory()->create(['impacto' => 6, 'probabilidad' => 6]);
+        $riesgo->controles()->attach($this->control('impacto', 5));
+
+        $riesgo = $riesgo->fresh();
+        $this->assertSame(1, $riesgo->mitigacionPorEjes([['impacto' => 4, 'probabilidad' => 0]]));
+        $this->assertSame(3, $riesgo->mitigacionPorEjes([['impacto' => 4, 'probabilidad' => 2]]));
+    }
+
+    #[Test]
     public function la_preview_de_controles_emite_residual_y_gestionado()
     {
         $riesgo = Riesgo::factory()->create(['impacto' => 6, 'probabilidad' => 6]);

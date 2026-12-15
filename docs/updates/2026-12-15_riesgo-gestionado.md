@@ -46,3 +46,34 @@ planes:    2/2, con tope en lo que queda (1/4) → 1/2  → gestionado 5 − 3 =
 
 `RiesgoGestionadoTest` (nuevo, grupo `gestionriesgos-valor`). Se rehicieron las cuentas de los tests
 que asumían el orden «planes primero».
+
+---
+
+# Etapa 2 — Dónde se ve cada escalón (D-089)
+
+| Pantalla | Escalones |
+|---|---|
+| Listado de riesgos (columnas y orden) | inherente → gestionado |
+| Modales de detalle (riesgo, control, objetivo, plan) | inherente → gestionado |
+| Riesgos de un control, objetivo o plan | inherente → gestionado |
+| Card de Pendientes | inherente y gestionado |
+| Reportes por gerencia y por tipo, y su Excel | los tres (grupo «Criticidad gestionada») |
+| Resumen del panel | KPIs en tres pasos, barras por escalón y tres matrices |
+| Tablero | KPIs, tres donas, barras por escalón, criticidad por gerencia por escalón y tres matrices |
+
+- **Matrices reales.** `Riesgo::ejesPorEscalon()` da el impacto y la probabilidad de cada escalón.
+  `PanelRiesgos::matrices()` cuenta por celda. Se eliminó `repartoProporcional()`.
+- **Barras por escalón.** Las arma `ReporteTablero::porEscalon($conteos)`, que usan el Resumen y el
+  Tablero.
+- **Por gerencia en tres escalones.** `graficos.js` acepta `grupo` en cada serie, que es el `stack` de
+  Chart.js:
+  - la leyenda muestra cada nombre una sola vez;
+  - un clic en la leyenda oculta ese nombre en todos los grupos;
+  - el tooltip dice de qué grupo es la barra.
+- **KPIs de reducción.** Se partieron en `pctReduccionControles` y `pctReduccionPlanes`. Por el piso de 1,
+  pueden no sumar exacto `pctReduccion`.
+- **Lo que mitiga un plan por riesgo** (`riesgos-plan`). Se topea con lo que dejaron los controles.
+- **Fix.** Los modales de control, objetivo y plan cargan los controles y planes de sus riesgos. Antes
+  hacían lazy-loading en la vista.
+
+Hay que recompilar los assets (`npm run build`) por el cambio en `resources/js/graficos.js`.

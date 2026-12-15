@@ -8,7 +8,9 @@
  * Especificación:
  *   tipo        'doughnut' | 'bar' | 'line'
  *   etiquetas   [string]                    categorías del eje / porciones
- *   series      [{ nombre, datos: [num], color?, colores? }]
+ *   series      [{ nombre, datos: [num], color?, colores?, grupo? }]
+ *               grupo: con apilado, las series del mismo grupo forman una barra propia por
+ *               categoría (stack de Chart.js); la leyenda no repite nombres (D-089)
  *   apilado     bool     barras apiladas
  *   horizontal  bool     barras horizontales
  *   sufijo      string   se agrega al valor en el tooltip y el eje ('%')
@@ -51,7 +53,10 @@ function configuracion(spec, componente) {
         tension: 0.3,
         fill: false,
         pointRadius: 3,
+        stack: serie.grupo,
+        grupo: serie.grupo,
     }))
+    const hayGrupos = datasets.some((d) => d.grupo)
 
     // En la torta suma el porcentaje sobre el total; en barras/líneas, el valor con su sufijo.
     const tooltipEtiqueta = (ctx) => {
@@ -61,7 +66,8 @@ function configuracion(spec, componente) {
             return `${ctx.label}: ${formato.format(ctx.parsed)} (${porcentaje}%)`
         }
         const valor = spec.horizontal ? ctx.parsed.x : ctx.parsed.y
-        return `${ctx.dataset.label ? ctx.dataset.label + ': ' : ''}${formato.format(valor)}${sufijo}`
+        const nombre = [ctx.dataset.label, ctx.dataset.grupo].filter(Boolean).join(' · ')
+        return `${nombre ? nombre + ': ' : ''}${formato.format(valor)}${sufijo}`
     }
 
     const eje = (apilado) => ({
@@ -79,10 +85,29 @@ function configuracion(spec, componente) {
             legend: {
                 display: esTorta || spec.series.length > 1,
                 position: 'bottom',
-                labels: { usePointStyle: true, boxWidth: 8, padding: 14 },
+                labels: {
+                    usePointStyle: true,
+                    boxWidth: 8,
+                    padding: 14,
+                    // Con grupos, cada nombre aparece una vez: el de la última serie que lo usa.
+                    filter: (item, data) => !hayGrupos
+                        || data.datasets.findLastIndex((d) => d.label === item.text) === item.datasetIndex,
+                },
             },
             tooltip: { callbacks: { label: tooltipEtiqueta } },
         },
+    }
+
+    // Con grupos, un clic en la leyenda oculta o muestra ese nombre en todos los grupos.
+    if (hayGrupos) {
+        opciones.plugins.legend.onClick = (_evento, item, leyenda) => {
+            const chart = leyenda.chart
+            const visible = chart.isDatasetVisible(item.datasetIndex)
+            chart.data.datasets.forEach((d, i) => {
+                if (d.label === item.text) chart.setDatasetVisibility(i, !visible)
+            })
+            chart.update()
+        }
     }
 
     if (esTorta) {

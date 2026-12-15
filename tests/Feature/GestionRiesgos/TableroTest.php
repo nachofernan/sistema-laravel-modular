@@ -6,6 +6,7 @@ use App\Livewire\GestionRiesgos\PanelRiesgos;
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Control;
 use App\Models\GestionRiesgos\Estado;
+use App\Models\GestionRiesgos\PlanAccion;
 use App\Models\GestionRiesgos\Riesgo;
 use App\Models\GestionRiesgos\Tarea;
 use App\Models\User;
@@ -19,7 +20,7 @@ use Tests\TestCase;
  * Pestaña Tablero del Panel de Riesgos (D-087): KPIs con porcentaje y gráficos del
  * alcance elegido (ReporteTablero).
  *
- * Datos de Ger. Admin: un riesgo crítico (14) mitigado a bajo (9) por un control
+ * Datos de Ger. Admin: un riesgo crítico (14) mitigado a bajo (8) por un control
  * aprobado, y uno crítico (16) sin nada. Ger. Prod tiene un riesgo bajo.
  */
 #[Group('gestionriesgos-panel')]
@@ -76,20 +77,57 @@ class TableroTest extends TestCase
     #[Test]
     public function los_kpis_del_tablero_dan_los_porcentajes_de_su_gerencia(): void
     {
-        // Ger. Admin: 2 riesgos, ambos críticos de entrada; en residual uno solo.
-        // Valor inherente 14 + 16 = 30, residual 8 + 16 = 24: se mitigó un 20%.
+        // Un plan aprobado y completo de 4 / 4 sobre el de 16: su gestionado queda en 8.
+        $plan = PlanAccion::factory()->valorado(4, 4)->create(['estado_id' => Estado::aprobado()->id, 'area_id' => $this->gerAdmin->id]);
+        $plan->tareas()->attach(Tarea::factory()->create([
+            'estado_id' => Estado::aprobado()->id, 'area_id' => $this->gerAdmin->id, 'porcentaje_avance' => 100, 'fecha' => today()->addMonth(),
+        ]));
+        $this->sinControl->planesAccion()->attach($plan);
+
+        // Ger. Admin: 2 riesgos, ambos críticos de entrada; en residual uno solo; gestionados ninguno.
+        // Valor inherente 14 + 16 = 30, residual 8 + 16 = 24, gestionado 8 + 8 = 16:
+        // se mitigó un 47% (14 / 30), un 20% con controles (6 / 30) y un 27% con planes (8 / 30).
         $this->tablero()->assertViewHas('tablero', fn ($t) => $t['kpis'] === [
             'total' => 2,
             'criticosInherente' => 2,
             'criticosResidual' => 1,
+            'criticosGestionado' => 0,
             'pctCriticosInherente' => 100,
             'pctCriticosResidual' => 50,
-            'pctReduccion' => 20,
+            'pctCriticosGestionado' => 0,
+            'pctReduccion' => 47,
+            'pctReduccionControles' => 20,
+            'pctReduccionPlanes' => 27,
             'pctConControl' => 50,
-            'pctConPlan' => 0,
+            'pctConPlan' => 50,
             'pctPlanVencido' => 0,
             'tareasVencidas' => 0,
         ]);
+    }
+
+    #[Test]
+    public function el_grafico_por_escalon_cuenta_cada_criticidad_en_los_tres_estados(): void
+    {
+        // Sin planes, el gestionado es igual al residual: 2 críticos → 1 crítico y 1 bajo.
+        $this->tablero()->assertViewHas('tablero', function ($t) {
+            $series = collect($t['riesgos']['porEscalon']['series'])->pluck('datos', 'nombre')->all();
+
+            return $t['riesgos']['porEscalon']['etiquetas'] === ['Inherente', 'Residual', 'Gestionado']
+                && $series === ['Crítico' => [2, 1, 1], 'Moderado' => [0, 0, 0], 'Bajo' => [0, 1, 1]];
+        });
+    }
+
+    #[Test]
+    public function el_tablero_muestra_la_criticidad_por_gerencia_en_los_tres_escalones(): void
+    {
+        $this->tablero()->assertViewHas('tablero', function ($t) {
+            $series = collect($t['riesgos']['porGerencia']['series']);
+            $criticos = $series->where('nombre', 'Crítico')->pluck('datos', 'grupo')->all();
+
+            return $series->count() === 9
+                && $series->pluck('grupo')->unique()->values()->all() === ['Inherente', 'Residual', 'Gestionado']
+                && $criticos === ['Inherente' => [2], 'Residual' => [1], 'Gestionado' => [1]];
+        });
     }
 
     #[Test]

@@ -22,6 +22,12 @@ class ReporteTablero extends Reporte
     /** Colores de criticidad: los mismos de la matriz de calor (red-500, amber-400, green-500). */
     public const COLORES = ['critico' => '#ef4444', 'moderado' => '#fbbf24', 'bajo' => '#22c55e'];
 
+    /**
+     * Opacidad (sufijo hex del color) de cada escalón cuando se muestran juntos por
+     * gerencia: el inherente tenue, el gestionado pleno.
+     */
+    private const OPACIDAD_ESCALON = ['inherente' => '55', 'residual' => '99', 'gestionado' => ''];
+
     private const COLORES_CONTROL = ['deficiente' => '#ef4444', 'moderado' => '#fbbf24', 'suficiente' => '#22c55e'];
 
     private const COLORES_PLAN = ['sin_plan' => '#9ca3af', 'vigente' => '#6366f1', 'vencido' => '#ef4444'];
@@ -44,6 +50,8 @@ class ReporteTablero extends Reporte
             'riesgos' => [
                 'inherente' => $this->dona(self::CRITICIDADES, $conteos['inherente'], self::COLORES),
                 'residual' => $this->dona(self::CRITICIDADES, $conteos['residual'], self::COLORES),
+                'gestionado' => $this->dona(self::CRITICIDADES, $conteos['gestionado'], self::COLORES),
+                'porEscalon' => self::porEscalon($conteos),
                 'porGerencia' => $this->criticidadPorGerencia($porGerencia),
                 'porTipo' => $this->barras('Riesgos', $conteos['tipos']),
                 'porDimension' => $this->barras('Riesgos', $conteos['dimensiones']),
@@ -70,15 +78,23 @@ class ReporteTablero extends Reporte
     {
         $total = $riesgos->count();
         $valorInherente = $riesgos->sum('valor_total');
+        $valorResidual = $riesgos->sum('valor_residual');
+        $valorGestionado = $riesgos->sum('valor_gestionado');
 
         return [
             'total' => $total,
             'criticosInherente' => $conteos['inherente']['critico'],
             'criticosResidual' => $conteos['residual']['critico'],
+            'criticosGestionado' => $conteos['gestionado']['critico'],
             'pctCriticosInherente' => $this->porcentaje($conteos['inherente']['critico'], $total),
             'pctCriticosResidual' => $this->porcentaje($conteos['residual']['critico'], $total),
-            // Cuánto del valor inherente total se lleva la mitigación (controles y planes aprobados).
-            'pctReduccion' => $this->porcentaje($valorInherente - $riesgos->sum('valor_residual'), $valorInherente),
+            'pctCriticosGestionado' => $this->porcentaje($conteos['gestionado']['critico'], $total),
+            // Cuánto del valor inherente total se lleva la mitigación (D-089): toda, la de los
+            // controles (inherente → residual) y la de los planes (residual → gestionado).
+            // Por el piso de 1 las partes pueden no sumar exacto el total.
+            'pctReduccion' => $this->porcentaje($valorInherente - $valorGestionado, $valorInherente),
+            'pctReduccionControles' => $this->porcentaje($valorInherente - $valorResidual, $valorInherente),
+            'pctReduccionPlanes' => $this->porcentaje($valorResidual - $valorGestionado, $valorInherente),
             'pctConControl' => $this->porcentaje($riesgos->filter(fn ($r) => $r->controles->contains(fn ($c) => $c->mitiga()))->count(), $total),
             'pctConPlan' => $this->porcentaje($total - $conteos['plan']['sin_plan'], $total),
             'pctPlanVencido' => $this->porcentaje($conteos['plan']['vencido'], $total),
@@ -134,20 +150,54 @@ class ReporteTablero extends Reporte
         return $this->gerenciaDe($grupo->first()->area_id);
     }
 
-    /** Criticidad residual por gerencia, apilada; clic en una gerencia = acotar a ella. */
+    /**
+     * Criticidad por gerencia en los tres escalones (D-089): por gerencia, una barra
+     * apilada por escalón (inherente tenue → gestionado pleno). Clic en una gerencia =
+     * acotar a ella. Test: el_tablero_muestra_la_criticidad_por_gerencia_en_los_tres_escalones.
+     */
     private function criticidadPorGerencia(Collection $porGerencia): array
     {
+        $accessor = ['inherente' => 'clasificacion_total', 'residual' => 'clasificacion_residual', 'gestionado' => 'clasificacion_gestionado'];
+        $series = [];
+        foreach (self::ESCALONES as $escalon => $nombreEscalon) {
+            foreach (self::CRITICIDADES as $clave => $texto) {
+                $series[] = [
+                    'nombre' => $texto,
+                    'grupo' => $nombreEscalon,
+                    'datos' => $porGerencia->map(fn ($grupo) => $grupo->filter(fn ($r) => $clave === $r->{$accessor[$escalon]}['etiqueta'])->count())->values()->all(),
+                    'color' => self::COLORES[$clave].self::OPACIDAD_ESCALON[$escalon],
+                ];
+            }
+        }
+
         return [
             'tipo' => 'bar',
             'apilado' => true,
             'horizontal' => true,
             'etiquetas' => $porGerencia->map(fn ($grupo) => $this->nombreGerencia($grupo))->values()->all(),
+            'series' => $series,
+            'alClic' => $this->clicPorGerencia($porGerencia->keys()),
+        ];
+    }
+
+    /**
+     * Evolución de la criticidad por escalón (D-089): una barra apilada por escalón
+     * (inherente, residual, gestionado) con cuántos riesgos quedan críticos, moderados
+     * y bajos. $conteos es la salida de conteos(). La usan el Tablero y el Resumen.
+     * Test: el_grafico_por_escalon_cuenta_cada_criticidad_en_los_tres_estados.
+     */
+    public static function porEscalon(array $conteos): array
+    {
+        return [
+            'tipo' => 'bar',
+            'apilado' => true,
+            'horizontal' => true,
+            'etiquetas' => array_values(self::ESCALONES),
             'series' => collect(self::CRITICIDADES)->map(fn ($texto, $clave) => [
                 'nombre' => $texto,
-                'datos' => $porGerencia->map(fn ($grupo) => $grupo->filter(fn ($r) => $r->clasificacion_residual['etiqueta'] === $clave)->count())->values()->all(),
+                'datos' => array_map(fn ($escalon) => $conteos[$escalon][$clave], array_keys(self::ESCALONES)),
                 'color' => self::COLORES[$clave],
             ])->values()->all(),
-            'alClic' => $this->clicPorGerencia($porGerencia->keys()),
         ];
     }
 

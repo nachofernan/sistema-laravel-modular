@@ -33,6 +33,7 @@ class ReportePorGerencia extends Reporte
                 ['clave' => 'dimensiones', 'titulo' => 'Por dimensión', 'columnas' => array_combine($dimensiones, $dimensiones)],
                 ['clave' => 'inherente', 'titulo' => 'Criticidad inherente', 'columnas' => self::CRITICIDADES],
                 ['clave' => 'residual', 'titulo' => 'Criticidad residual', 'columnas' => self::CRITICIDADES],
+                ['clave' => 'gestionado', 'titulo' => 'Criticidad gestionada', 'columnas' => self::CRITICIDADES],
                 ['clave' => 'plan', 'titulo' => 'Plan de acción', 'columnas' => self::SITUACIONES_PLAN],
             ],
             'filas' => $filas,

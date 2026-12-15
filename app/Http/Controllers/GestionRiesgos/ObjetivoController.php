@@ -102,7 +102,7 @@ class ObjetivoController extends Controller
         $objetivo->load([
             'riesgos' => fn ($q) => $q->visiblePara($user),
             'riesgos.estado', 'riesgos.tipoRiesgo', 'riesgos.area',
-            // riesgos.controles.estado: lo usa el accessor valor_residual (sólo mitigan
+            // riesgos.controles.estado: lo usa el accessor valor_gestionado (sólo mitigan
             // los controles aprobados); antes no se cargaba y generaba N+1.
             'riesgos.controles.estado',
             'riesgos.planesAccion' => fn ($q) => $q->visiblePara($user)->whereNot('estado_id', Estado::borrado()->id),

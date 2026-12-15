@@ -11,6 +11,17 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-15
 
+### Gestión de Riesgos — dónde se ve cada escalón del valor (D-089, etapa 2 de D-088)
+- **Listado, modales, Pendientes y riesgos de un control, objetivo o plan:** inherente → gestionado.
+  El listado ordena por los dos.
+- **Reportes por gerencia y por tipo, y su Excel:** se suma la criticidad gestionada.
+- **Resumen y Tablero:** KPIs en tres pasos, barras de evolución por escalón, tres donas, criticidad por
+  gerencia en los tres escalones y la reducción partida entre controles y planes.
+- **Matrices de calor:** tres (inherente, residual y gestionada), con la posición real de cada riesgo
+  (`Riesgo::ejesPorEscalon()`). Ya no hay simulación.
+- **Fix:** los modales de control, objetivo y plan hacían lazy-loading al calcular el valor de sus riesgos.
+- Detalle: [updates/2026-12-15_riesgo-gestionado.md](updates/2026-12-15_riesgo-gestionado.md).
+
 ### Gestión de Riesgos — inherente, residual y gestionado (D-088, etapa 1)
 - **Cálculo:** el residual descuenta sólo los controles, por eje; un control de ambos mitiga la mitad
   hacia abajo en cada eje. El nuevo **gestionado** descuenta además los planes aprobados, según su

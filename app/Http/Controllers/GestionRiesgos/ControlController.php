@@ -80,7 +80,7 @@ class ControlController extends Controller
     public function show(Control $control)
     {
         $this->authorize('view', $control);
-        // Los riesgos asociados (con lo que necesita su valor_residual y filtrados
+        // Los riesgos asociados (con lo que necesita su valor_gestionado y filtrados
         // por visibilidad) los carga RiesgosControl, que se refresca solo.
         $control->load(['estado', 'area', 'user']);
 

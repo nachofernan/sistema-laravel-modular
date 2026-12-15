@@ -6,7 +6,9 @@ use App\Livewire\GestionRiesgos\PanelRiesgos;
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Control;
 use App\Models\GestionRiesgos\Estado;
+use App\Models\GestionRiesgos\PlanAccion;
 use App\Models\GestionRiesgos\Riesgo;
+use App\Models\GestionRiesgos\Tarea;
 use App\Models\User;
 use Database\Seeders\GestionRiesgos\EstadoRiesgoSeeder;
 use Livewire\Livewire;
@@ -124,6 +126,26 @@ class PanelRiesgosTest extends TestCase
         Livewire::actingAs($this->canela)
             ->test(PanelRiesgos::class)
             ->assertViewHas('kpis', fn ($k) => $k['inherente']['critico'] === 1 && $k['residual']['bajo'] === 1);
+    }
+
+    #[Test]
+    public function la_matriz_ubica_cada_riesgo_en_su_posicion_real_en_los_tres_escalones(): void
+    {
+        // 7 / 7; un control de impacto de 4 lo deja en 3 / 7; un plan de probabilidad de 4 en 3 / 3.
+        $riesgo = $this->crearRiesgo('aprobado', $this->gerAdmin, 7, 7);
+        $riesgo->controles()->attach(Control::factory()->deImpacto()->create(['estado_id' => Estado::aprobado()->id, 'mitigacion_default' => 4]));
+        $plan = PlanAccion::factory()->valorado(0, 4)->create(['estado_id' => Estado::aprobado()->id]);
+        $plan->tareas()->attach(Tarea::factory()->create(['estado_id' => Estado::aprobado()->id, 'porcentaje_avance' => 100]));
+        $riesgo->planesAccion()->attach($plan);
+
+        Livewire::actingAs($this->canela)
+            ->test(PanelRiesgos::class)
+            ->assertViewHas('matrices', fn ($m) => $m === [
+                'inherente' => ['7-7' => 1],
+                'residual' => ['3-7' => 1],
+                'gestionado' => ['3-3' => 1],
+            ])
+            ->assertViewHas('kpis', fn ($k) => $k['gestionado']['bajo'] === 1);
     }
 
     #[Test]

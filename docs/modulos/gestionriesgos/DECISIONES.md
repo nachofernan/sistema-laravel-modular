@@ -3105,3 +3105,67 @@ Tests: `RiesgoGestionadoTest` (nuevo); se rehacen las cuentas de `EjeControlTest
 y los demás que asumían el orden viejo.
 
 Fuente: sesión 2026-12-15, con el usuario presente.
+
+## D-089 — Dónde se ve cada escalón del valor del riesgo (2026-12-15)
+
+**Decisión.** Etapa 2 de D-088. Hasta ahora, las pantallas fuera de la ficha mostraban el residual. Cada una
+pasa a mostrar los escalones que le sirven a quien la mira:
+
+- **Números finales: inherente → gestionado.** Los mira quien quiere saber cómo quedó todo:
+  - el listado de riesgos, que ordena por inherente o por gestionado;
+  - los modales de detalle;
+  - los riesgos dentro de un control, un objetivo o un plan;
+  - la card de Pendientes.
+  
+  El residual no se muestra.
+- **Reportes por gerencia y por tipo, y su Excel: los tres.** Se suma el grupo «Criticidad gestionada»
+  al lado de la inherente y la residual. Son para análisis.
+- **Paneles visuales (Resumen y Tablero): los tres y la evolución entre ellos.**
+  - KPIs de criticidad en tres pasos.
+  - Gráfico de **barras por escalón** (`ReporteTablero::porEscalon()`): una barra apilada por estado,
+    con críticos, moderados y bajos.
+  - Tres donas de criticidad.
+  - Criticidad por gerencia con una barra por escalón: `grupo` en la serie, que es el stack de Chart.js.
+    La leyenda no repite nombres.
+  - La «Reducción del valor» se parte en lo que bajan los controles y lo que bajan los planes.
+- **Matrices de calor: tres, con la posición real.** `Riesgo::ejesPorEscalon()` ubica cada riesgo en
+  el impacto y la probabilidad que le quedan en cada escalón, con el cálculo por eje de D-088.
+  Reemplaza a la «simulación» que repartía la mitigación entre los ejes a ojo (`repartoProporcional()`).
+- **Lo que mitiga un plan en cada riesgo** (`riesgos-plan`, `Riesgo::mitigacionPorEjes()`) se topea
+  con lo que dejaron los controles.
+- **Siguen en el residual:**
+  - «Críticos sin control aprobado» del Tablero, porque habla de los controles.
+  - El aviso de cobertura (D-081).
+  - La proyección de los borradores internos (D-044) no cambia.
+
+**Motivo.** Pedido del usuario. Quien sólo visualiza mira el número final. La gestión necesita los
+tres y ver cuánto baja cada paso.
+
+**Descartado.**
+- **Sankey** (`chartjs-chart-sankey`) para la evolución: sumaba una dependencia. Las barras por
+  escalón alcanzan.
+- **Una matriz con selector de escalón:** se prefirió ver las tres juntas.
+- **El residual en los listados:** el usuario lo dejó para la ficha, el panel y los reportes.
+
+**Efecto en cascada anotado.**
+- **Hallazgo:** los modales de control, objetivo y plan calculaban el valor de sus riesgos sin cargar
+  controles ni planes, y eso hacía lazy-loading en la vista. Ahora los cargan.
+- **Código.**
+  - `Reporte`: `ESCALONES` y el conteo `gestionado`.
+  - `ReporteTablero`: KPIs, donas, `porEscalon()` y `criticidadPorGerencia()`.
+  - `PanelRiesgos::matrices()`: reemplaza a `celdasMatriz()`, `celdasMatrizResidual()` y
+    `repartoProporcional()`.
+  - `Riesgo::ejesPorEscalon()`.
+  - `graficos.js`: `grupo`.
+  - Vistas: listado, modales, show de control, objetivo y plan, Pendientes, Resumen, Tablero y matriz.
+
+Tests:
+- `TableroTest`:
+  - `el_grafico_por_escalon_cuenta_cada_criticidad_en_los_tres_estados`;
+  - `el_tablero_muestra_la_criticidad_por_gerencia_en_los_tres_escalones`;
+  - los KPIs, con plan.
+- `PanelRiesgosTest::la_matriz_ubica_cada_riesgo_en_su_posicion_real_en_los_tres_escalones`.
+- `ReportesTest::el_reporte_por_gerencia_cuenta_la_criticidad_gestionada_con_los_planes`.
+- `RiesgoGestionadoTest::lo_que_muestra_un_plan_por_riesgo_respeta_lo_que_dejaron_los_controles`.
+
+Fuente: sesión 2026-12-15, con el usuario presente.

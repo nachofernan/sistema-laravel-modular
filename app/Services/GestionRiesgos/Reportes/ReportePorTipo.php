@@ -28,6 +28,7 @@ class ReportePorTipo extends Reporte
             'grupos' => [
                 ['clave' => 'inherente', 'titulo' => 'Criticidad inherente', 'columnas' => self::CRITICIDADES],
                 ['clave' => 'residual', 'titulo' => 'Criticidad residual', 'columnas' => self::CRITICIDADES],
+                ['clave' => 'gestionado', 'titulo' => 'Criticidad gestionada', 'columnas' => self::CRITICIDADES],
                 ['clave' => 'plan', 'titulo' => 'Plan de acción', 'columnas' => self::SITUACIONES_PLAN],
                 ['clave' => 'gerencias', 'titulo' => 'Por gerencia', 'columnas' => array_combine($gerencias, $gerencias)],
             ],

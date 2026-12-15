@@ -19,7 +19,7 @@ use Livewire\Component;
 /**
  * Listado de Riesgos: filtros comunes (FiltraListado, D-065; el «responsable» es el gerente de
  * la gerencia del área, D-077) más tipo, estados (varios a la vez) y «sólo mayor criticidad». Ordena también por
- * los accessors calculados valor_total/valor_residual.
+ * los accessors calculados valor_total/valor_gestionado (inherente → gestionado, D-089).
  */
 class Search extends Component
 {
@@ -46,7 +46,7 @@ class Search extends Component
 
     protected function columnasOrdenables(): array
     {
-        return ['estado', 'nombre', 'valor_total', 'valor_residual'];
+        return ['estado', 'nombre', 'valor_total', 'valor_gestionado'];
     }
 
     protected function filtrosPropios(): array
@@ -102,7 +102,7 @@ class Search extends Component
         $user = Auth::user();
 
         // controles.estado, planesAccion.estado y planesAccion.tareas.estado: los
-        // necesita el accessor valor_residual, que este listado muestra y usa para
+        // necesita el accessor valor_gestionado, que este listado muestra y usa para
         // ordenar. planesAccion excluye "borrado" (no aportan mitigación de todos
         // modos: PlanAccion::mitiga() sólo cuenta estado "aprobado", así que
         // filtrarlos acá no cambia el cálculo) para no mostrarlos en la columna
@@ -137,11 +137,11 @@ class Search extends Component
         $columna = $this->columnaOrden();
         $direccion = $this->direccionOrden();
 
-        // valor_total/valor_residual son accessors calculados en PHP, no columnas:
+        // valor_total/valor_gestionado son accessors calculados en PHP, no columnas:
         // no se pueden ordenar en SQL, así que se trae todo el resultado filtrado,
         // se ordena en memoria (estado primero, valor como criterio secundario) y
         // se pagina a mano.
-        if (in_array($columna, ['valor_total', 'valor_residual'], true)) {
+        if (in_array($columna, ['valor_total', 'valor_gestionado'], true)) {
             $todos = $query->orderBy('riesgos.nombre')->get()
                 ->sortBy([
                     [fn ($r) => Estado::peso($r->estado), 'asc'],

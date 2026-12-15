@@ -7,10 +7,10 @@
     $k = $tablero['kpis'];
     $tiles = [
         ['valor' => $k['total'], 'sufijo' => '', 'titulo' => 'Riesgos en la vista', 'clase' => 'text-indigo-600', 'detalle' => null],
-        ['valor' => $k['pctCriticosResidual'], 'sufijo' => '%', 'titulo' => 'Críticos (residual)', 'clase' => 'text-red-600',
-         'detalle' => $k['pctCriticosInherente'].'% inherente · '.$k['criticosInherente'].' → '.$k['criticosResidual']],
+        ['valor' => $k['pctCriticosGestionado'], 'sufijo' => '%', 'titulo' => 'Críticos (gestionado)', 'clase' => 'text-red-600',
+         'detalle' => $k['pctCriticosInherente'].'% inh. · '.$k['pctCriticosResidual'].'% res. · '.$k['criticosInherente'].' → '.$k['criticosResidual'].' → '.$k['criticosGestionado']],
         ['valor' => $k['pctReduccion'], 'sufijo' => '%', 'titulo' => 'Reducción del valor', 'clase' => 'text-green-600',
-         'detalle' => 'lo que mitigan controles y planes'],
+         'detalle' => 'controles '.$k['pctReduccionControles'].'% · planes '.$k['pctReduccionPlanes'].'%'],
         ['valor' => $k['pctConControl'], 'sufijo' => '%', 'titulo' => 'Con control aprobado', 'clase' => 'text-indigo-600', 'detalle' => null],
         ['valor' => $k['pctConPlan'], 'sufijo' => '%', 'titulo' => 'Con plan de acción', 'clase' => 'text-indigo-600',
          'detalle' => $k['pctPlanVencido'].'% con plan vencido'],
@@ -38,12 +38,16 @@
     <section class="space-y-4">
         <h2 class="text-base font-bold text-gray-900">Riesgos y criticidad</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <x-gestionriesgos.grafico titulo="Criticidad inherente" :spec="$tablero['riesgos']['inherente']" />
-            <x-gestionriesgos.grafico titulo="Criticidad residual" :spec="$tablero['riesgos']['residual']" ayuda="después de mitigar" />
+            <x-gestionriesgos.grafico titulo="Criticidad inherente" :spec="$tablero['riesgos']['inherente']" ayuda="del wizard" />
+            <x-gestionriesgos.grafico titulo="Criticidad residual" :spec="$tablero['riesgos']['residual']" ayuda="con los controles" />
+            <x-gestionriesgos.grafico titulo="Criticidad gestionada" :spec="$tablero['riesgos']['gestionado']" ayuda="con controles y planes" />
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <x-gestionriesgos.grafico titulo="Evolución de la criticidad" :spec="$tablero['riesgos']['porEscalon']" ayuda="inherente → residual → gestionado" class="lg:col-span-2" />
             <x-gestionriesgos.grafico titulo="Respuesta al riesgo" :spec="$tablero['riesgos']['porRespuesta']" />
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <x-gestionriesgos.grafico titulo="Criticidad residual por gerencia" :spec="$tablero['riesgos']['porGerencia']" :ayuda="$ayudaClic" alto="h-80" />
+            <x-gestionriesgos.grafico titulo="Criticidad por gerencia" :spec="$tablero['riesgos']['porGerencia']" :ayuda="'Por gerencia: inherente, residual y gestionado (del más tenue al pleno). '.$ayudaClic" alto="h-96" />
             <x-gestionriesgos.grafico titulo="Riesgos por tipo" :spec="$tablero['riesgos']['porTipo']" alto="h-80" />
         </div>
         <x-gestionriesgos.grafico titulo="Riesgos por dimensión" :spec="$tablero['riesgos']['porDimension']" ayuda="un riesgo cuenta en cada una de sus dimensiones" />

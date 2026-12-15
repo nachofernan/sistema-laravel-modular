@@ -23,6 +23,9 @@ abstract class Reporte
 {
     public const CRITICIDADES = ['critico' => 'Crítico', 'moderado' => 'Moderado', 'bajo' => 'Bajo'];
 
+    /** Los tres escalones del valor de un riesgo (D-088), en orden; las claves son las de conteos(). */
+    public const ESCALONES = ['inherente' => 'Inherente', 'residual' => 'Residual', 'gestionado' => 'Gestionado'];
+
     public const SITUACIONES_PLAN = ['sin_plan' => 'Sin plan', 'vigente' => 'Plan vigente', 'vencido' => 'Plan vencido'];
 
     /** area_id de la gerencia de cada área, resuelto en memoria una sola vez. */
@@ -166,7 +169,7 @@ abstract class Reporte
     /**
      * Conteos de un grupo de riesgos en todos los cortes que usan los reportes
      * (a) y (b): total, por tipo, por dimensión (N:M, no suma el total), por
-     * gerencia, criticidad inherente y residual, y situación de plan.
+     * gerencia, criticidad inherente, residual y gestionada (D-089), y situación de plan.
      */
     protected function conteos(Collection $riesgos): array
     {
@@ -177,6 +180,7 @@ abstract class Reporte
             'gerencias' => [],
             'inherente' => array_fill_keys(array_keys(self::CRITICIDADES), 0),
             'residual' => array_fill_keys(array_keys(self::CRITICIDADES), 0),
+            'gestionado' => array_fill_keys(array_keys(self::CRITICIDADES), 0),
             'plan' => array_fill_keys(array_keys(self::SITUACIONES_PLAN), 0),
         ];
 
@@ -193,6 +197,7 @@ abstract class Reporte
 
             $fila['inherente'][$r->clasificacion_total['etiqueta']]++;
             $fila['residual'][$r->clasificacion_residual['etiqueta']]++;
+            $fila['gestionado'][$r->clasificacion_gestionado['etiqueta']]++;
             $fila['plan'][$this->situacionPlan($r)]++;
         }
 

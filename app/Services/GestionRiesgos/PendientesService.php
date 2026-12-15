@@ -267,7 +267,7 @@ class PendientesService
     /**
      * Filas [etiqueta, valor, color?] con lo que hace falta para decidir según el
      * tipo. Los valores del riesgo salen de sus accessors (valor_total /
-     * valor_residual), nunca recalculados acá.
+     * valor_gestionado: inherente → gestionado, D-089), nunca recalculados acá.
      */
     private function datosEntidad(string $tipo, $item): array
     {
@@ -277,8 +277,8 @@ class PendientesService
             'riesgo' => [
                 ['etiqueta' => 'Impacto', 'valor' => $item->impacto],
                 ['etiqueta' => 'Probabilidad', 'valor' => $item->probabilidad],
-                ['etiqueta' => 'Valor total', 'valor' => $item->valor_total.' · '.$item->clasificacion_total['etiqueta'], 'color' => $color($item->clasificacion_total)],
-                ['etiqueta' => 'Valor residual', 'valor' => $item->valor_residual.' · '.$item->clasificacion_residual['etiqueta'], 'color' => $color($item->clasificacion_residual)],
+                ['etiqueta' => 'Valor inherente', 'valor' => $item->valor_total.' · '.$item->clasificacion_total['etiqueta'], 'color' => $color($item->clasificacion_total)],
+                ['etiqueta' => 'Valor gestionado', 'valor' => $item->valor_gestionado.' · '.$item->clasificacion_gestionado['etiqueta'], 'color' => $color($item->clasificacion_gestionado)],
                 ['etiqueta' => 'Respuesta', 'valor' => $item->respuesta?->label() ?? '—'],
                 ['etiqueta' => 'Controles', 'valor' => $item->controles->count()],
                 ['etiqueta' => 'Planes de acción', 'valor' => $item->planesAccion->count()],
