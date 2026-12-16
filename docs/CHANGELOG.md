@@ -11,6 +11,18 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-16
 
+### Gestión de Riesgos — la tarea se revisa con su plan en la revisión inicial (D-091)
+- **Revisión inicial:** se van la pestaña "Tareas" y la card de la ficha de tarea. El plan suma las
+  advertencias `tareas_sin_fecha` y `tareas_vencidas`, que nombran las tareas. Las tareas borradas
+  (rechazadas) dejan de contar para el plan (`DetectorInconsistencias`, `RevisionInicial\Index`).
+- **Fix:** las firmas viejas de tareas ya no rompen la reapertura tras un rechazo. `plan.sin_valor`
+  lleva al bloque Valor.
+- **Tareas sin fecha o vencidas a la vista:** en la lista del plan, una tarea sin fecha lleva la
+  marca "Sin fecha". El modal y la ficha de la tarea avisan qué falta. El modal trae un atajo,
+  «Cargar fecha» o «Actualizar», que abre la ficha con la edición ya abierta (`?editar=1`,
+  `FichaTarea`, `Modal/DetalleTarea`).
+- Guía de la revisión inicial y manual actualizados.
+
 ### Gestión de Riesgos — borradores visibles en su columna, con tope en la gerencia (D-090)
 - **Visibilidad de borradores y borrados:** los ven el área del elemento, sus sub-áreas y sus
   ancestros hasta la gerencia. Las sub-áreas pasan a ver lo de su coordinación y su gerencia. Lo que

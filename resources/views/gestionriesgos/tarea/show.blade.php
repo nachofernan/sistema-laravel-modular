@@ -63,14 +63,13 @@
 
     <div class="w-full max-w-7xl mx-auto space-y-5">
 
-    {{-- Qué le falta para la revisión inicial (D-048) --}}
-    @livewire('gestion-riesgos.revision-inicial.pendientes-ficha', ['tipo' => 'tarea', 'modeloId' => $tarea->id])
+    {{-- Sin card de revisión inicial: la tarea se revisa con su plan (D-091). --}}
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
         {{-- Qué es la tarea y para qué planes (y riesgos) trabaja --}}
         <div class="lg:col-span-8 space-y-5 order-2 lg:order-1">
-            @livewire('gestion-riesgos.tarea.show.ficha-tarea', ['tarea' => $tarea])
+            @livewire('gestion-riesgos.tarea.show.ficha-tarea', ['tarea' => $tarea, 'editar' => request()->boolean('editar')])
 
             {{-- Sólo lectura: la tarea se asigna desde el plan, así que no hace falta Livewire. --}}
             <x-gestionriesgos.bloque-riesgo ancla="planes" titulo="Planes de acción" :contador="$planes->count()"

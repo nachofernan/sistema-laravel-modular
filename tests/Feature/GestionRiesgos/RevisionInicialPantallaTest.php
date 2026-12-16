@@ -10,7 +10,6 @@ use App\Models\GestionRiesgos\Objetivo;
 use App\Models\GestionRiesgos\PlanAccion;
 use App\Models\GestionRiesgos\RevisionInicial;
 use App\Models\GestionRiesgos\Riesgo;
-use App\Models\GestionRiesgos\Tarea;
 use App\Models\User;
 use Database\Seeders\GestionRiesgos\EstadoRiesgoSeeder;
 use Livewire\Livewire;
@@ -107,10 +106,11 @@ class RevisionInicialPantallaTest extends TestCase
     #[Test]
     public function con_errores_la_firma_se_rechaza(): void
     {
-        $tarea = Tarea::factory()->create(['area_id' => $this->sistemas->id, 'estado_id' => Estado::aprobado()->id, 'fecha' => now()->addMonth()]);
+        // Un objetivo sin riesgos es error (D-055).
+        $objetivo = Objetivo::create(['nombre' => 'Objetivo suelto', 'area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
 
         $this->pantalla($this->gerente)
-            ->call('firmar', 'tarea', $tarea->id, $this->sistemas->id, 'Igual')
+            ->call('firmar', 'objetivo', $objetivo->id, $this->sistemas->id, 'Igual')
             ->assertHasErrors('revision');
 
         $this->assertDatabaseCount('revisiones_iniciales', 0, 'gestionriesgos');

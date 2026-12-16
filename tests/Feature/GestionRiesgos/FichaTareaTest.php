@@ -3,6 +3,7 @@
 namespace Tests\Feature\GestionRiesgos;
 
 use App\Livewire\GestionRiesgos\Actualizaciones\Conversacion;
+use App\Livewire\GestionRiesgos\Modal\DetalleTarea;
 use App\Livewire\GestionRiesgos\Tarea\Show\FichaTarea;
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Estado;
@@ -211,5 +212,37 @@ class FichaTareaTest extends TestCase
 
         $this->assertFalse($this->empleado->can('proponer', $tarea));
         $this->assertTrue($this->empleado->can('comentar', $tarea));
+    }
+
+    #[Test]
+    public function el_atajo_editar_abre_la_ficha_editando_solo_a_quien_puede_proponer(): void
+    {
+        Livewire::actingAs($this->empleado)
+            ->test(FichaTarea::class, ['tarea' => $this->tarea, 'editar' => true])
+            ->assertSet('editando', true)
+            ->assertSet('form.fecha', '2026-11-30');
+
+        $ajeno = User::factory()->responsablePrimario()->create(['area_id' => Area::factory()->gerencia()->create()->id]);
+        Livewire::actingAs($ajeno)
+            ->test(FichaTarea::class, ['tarea' => $this->tarea, 'editar' => true])
+            ->assertSet('editando', false);
+    }
+
+    #[Test]
+    public function la_ficha_y_el_modal_avisan_que_la_tarea_esta_vencida_o_sin_fecha(): void
+    {
+        // Vencida el 30/11 con 80%.
+        Livewire::actingAs($this->empleado)
+            ->test(FichaTarea::class, ['tarea' => $this->tarea])
+            ->assertSee('Venció el 30/11/2026 con 80% de avance.');
+
+        $this->tarea->update(['fecha' => null]);
+
+        Livewire::actingAs($this->empleado)
+            ->test(DetalleTarea::class)
+            ->call('abrir', $this->tarea->id)
+            ->assertSee('No tiene fecha límite.')
+            ->assertSee('Cargar fecha')
+            ->assertSee(route('gestionriesgos.tareas.show', [$this->tarea, 'editar' => 1]).'#ficha', false);
     }
 }

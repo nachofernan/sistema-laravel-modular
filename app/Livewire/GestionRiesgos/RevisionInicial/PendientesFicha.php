@@ -47,11 +47,9 @@ class PendientesFicha extends Component
         'plan' => [
             'sin_riesgos' => ['riesgos', 'Ver riesgos'],
             'sin_tareas' => ['tareas', 'Ver tareas'],
-        ],
-        'tarea' => [
-            'sin_fecha' => ['ficha', 'Ver ficha'],
-            'sin_plan' => ['planes', 'Ver planes'],
-            'vencida' => ['avance', 'Ver avance'],
+            'sin_valor' => ['valor', 'Ver valor'],
+            'tareas_sin_fecha' => ['tareas', 'Ver tareas'],
+            'tareas_vencidas' => ['tareas', 'Ver tareas'],
         ],
     ];
 

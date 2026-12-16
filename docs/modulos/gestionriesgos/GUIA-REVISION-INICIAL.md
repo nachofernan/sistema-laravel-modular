@@ -5,7 +5,9 @@ por "en régimen", cada gerencia **revisa y marca la revisión completa** de lo 
 pantalla **Revisión inicial** sirve para eso, y se retira cuando el salto se da por terminado. Las
 marcas de revisión completa quedan guardadas como registro.
 
-Se revisan uno por uno los **riesgos, controles, objetivos, planes de acción y tareas**.
+Se revisan uno por uno los **riesgos, controles, objetivos y planes de acción**. Las **tareas** no se
+revisan solas: son parte de su plan y se revisan con él. Sus problemas aparecen como advertencias del
+plan.
 
 ---
 
@@ -42,8 +44,6 @@ Para cada elemento, el sistema muestra sus inconsistencias con tres colores:
 | Riesgo | La respuesta es *Aceptar* o *Compartir* y no tiene fundamento. |
 | Riesgo | No tiene evaluación vigente: hay que **recalcular** impacto y probabilidad con el cuestionario de su tipo. Toda la carga inicial entra así. |
 | Objetivo | No tiene riesgos asociados. Los objetivos **PEIS** no lo necesitan: sus riesgos le llegan por los objetivos que le contribuyen. Los riesgos se pueden asociar desde la pantalla del objetivo. |
-| Tarea | No pertenece a ningún plan de acción. |
-| Tarea | No tiene fecha. |
 
 ### Advertencias (se aceptan con comentario)
 
@@ -58,7 +58,8 @@ Para cada elemento, el sistema muestra sus inconsistencias con tres colores:
 | Plan de acción | No tiene riesgos asociados. |
 | Plan de acción | No tiene tareas. |
 | Plan de acción | No tiene el valor estimado: no descuenta del residual de sus riesgos. |
-| Tarea | Está vencida y su avance es menor al 100%. |
+| Plan de acción | Alguna de sus tareas no tiene fecha (la fecha se carga en la ficha de la tarea). |
+| Plan de acción | Alguna de sus tareas está vencida y su avance es menor al 100%. |
 
 *Este catálogo está en revisión: falta definir qué pasa a ser obligatorio (por ejemplo, si el
 cuestionario del control o el valor del plan deben bloquear la revisión completa).*

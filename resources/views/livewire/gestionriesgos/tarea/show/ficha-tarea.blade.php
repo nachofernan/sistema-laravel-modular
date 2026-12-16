@@ -24,6 +24,7 @@
         </x-slot:accion>
 
         @if(!$editando)
+            @include('livewire.gestionriesgos.tarea.partials.aviso-fecha', ['tarea' => $tarea, 'accion' => $puedeActualizar ? 'Se corrige con «Editar».' : null])
             @if($tarea->descripcion)
                 <p class="text-[15px] leading-relaxed text-gray-700 whitespace-pre-line">{{ $tarea->descripcion }}</p>
             @else

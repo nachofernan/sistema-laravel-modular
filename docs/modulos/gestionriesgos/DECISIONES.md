@@ -3230,3 +3230,51 @@ Tests:
 - `VisibilidadSinAreaTest::una_subarea_del_responsable_ve_el_borrador_sin_area_pero_no_lo_gestiona`.
 
 Fuente: sesión 2026-12-16, con el usuario presente.
+
+---
+
+## D-091 — La tarea se revisa con su plan en la revisión inicial (2026-12-16)
+
+**Decisión.** En la revisión inicial (D-024), la tarea deja de ser un elemento con revisión y firma
+propias. Desde D-078 es parte inseparable de su plan, así que se revisa con él:
+- Sale la pestaña "Tareas" de la pantalla de revisión y la card de la ficha de la tarea.
+- El plan suma dos advertencias sobre sus tareas vigentes, y el mensaje nombra cuáles:
+  - `tareas_sin_fecha`: alguna tarea no tiene fecha.
+  - `tareas_vencidas`: alguna venció con menos de 100% de avance.
+- Las tareas borradas (rechazadas) dejan de contar para el plan. Esto vale para `sin_tareas`, para
+  las reglas nuevas y para la proyección de propuestas. Antes, un plan con todas sus tareas
+  rechazadas no recibía la advertencia `sin_tareas`.
+- Las firmas de tareas que ya existen quedan en `revisiones_iniciales` como registro. Ya no se leen
+  ni se reabren: `DetectorInconsistencias::elementosQueToca()` sólo devuelve las clases revisables
+  (`DetectorInconsistencias::CLASES`).
+- Al pasar se corrige el ancla de `plan.sin_valor`, que caía en la ficha: ahora lleva al bloque Valor.
+
+Reemplaza la parte de D-024 y D-048 que incluía a la tarea entre lo que se revisa. De paso, los
+nombres que esas entradas usan son anteriores al renombre del módulo:
+`config('auditoria.revision_inicial…')` hoy es `config('gestionriesgos.revision_inicial…')`, y
+`Livewire\Auditoria\RevisionInicial\PendientesFicha` hoy es
+`Livewire\GestionRiesgos\RevisionInicial\PendientesFicha`.
+
+**Motivo.** La revisión seguía tratando a la tarea como independiente después de D-078:
+- Un plan se podía firmar sin que sus tareas estuvieran firmadas, y al revés.
+- El error `sin_plan` ya casi no podía darse.
+- Los problemas de las tareas sólo se veían entrando a cada una.
+
+**Por qué advertencias y no errores.** La fecha de una tarea se carga en la ficha de la tarea. Una
+propuesta sobre la tarea no deja "en curso" al plan, porque la proyección sólo mira las relaciones
+del plan. Con un error, el plan quedaría bloqueado hasta que el comité aprobara la fecha.
+
+**Descartado.**
+- **Mantener la revisión por tarea y sólo corregir los desalineos:** dejaba dos firmas para lo que
+  es una sola cosa.
+- **Firmar las tareas en cascada al firmar el plan:** nada consulta la firma de una tarea, así que
+  serían filas sin uso.
+
+Tests:
+- `DetectorInconsistenciasTest`:
+  - `un_plan_con_tareas_sin_fecha_o_vencidas_recibe_advertencias`;
+  - `un_plan_cuyas_tareas_estan_todas_rechazadas_queda_sin_tareas`;
+  - `las_tareas_borradas_no_cuentan_para_el_plan`.
+- `RevisionInicialFichaTest::la_ficha_de_tarea_no_muestra_la_card`.
+
+Fuente: sesión 2026-12-16, con el usuario presente.

@@ -132,7 +132,7 @@ class RevisionInicialFichaTest extends TestCase
     }
 
     #[Test]
-    public function la_card_aparece_en_las_cinco_fichas(): void
+    public function la_card_aparece_en_las_cuatro_fichas_revisables(): void
     {
         $atributos = ['area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id];
         $fichas = [
@@ -140,7 +140,6 @@ class RevisionInicialFichaTest extends TestCase
             'gestionriesgos.controles.show' => Control::factory()->valorado()->create($atributos),
             'gestionriesgos.objetivos.show' => Objetivo::create(['nombre' => 'Objetivo', ...$atributos]),
             'gestionriesgos.planes.show' => PlanAccion::factory()->create($atributos),
-            'gestionriesgos.tareas.show' => Tarea::factory()->create($atributos),
         ];
 
         foreach ($fichas as $ruta => $elemento) {
@@ -148,6 +147,17 @@ class RevisionInicialFichaTest extends TestCase
                 ->assertOk()
                 ->assertSeeLivewire(PendientesFicha::class);
         }
+    }
+
+    #[Test]
+    public function la_ficha_de_tarea_no_muestra_la_card(): void
+    {
+        // D-091: la tarea se revisa con su plan.
+        $tarea = Tarea::factory()->create(['area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
+
+        $this->actingAs($this->gerente)->get(route('gestionriesgos.tareas.show', $tarea))
+            ->assertOk()
+            ->assertDontSeeLivewire(PendientesFicha::class);
     }
 
     #[Test]

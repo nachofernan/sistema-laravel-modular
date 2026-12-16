@@ -10,7 +10,6 @@ use App\Models\GestionRiesgos\Objetivo;
 use App\Models\GestionRiesgos\PlanAccion;
 use App\Models\GestionRiesgos\RevisionInicial;
 use App\Models\GestionRiesgos\Riesgo;
-use App\Models\GestionRiesgos\Tarea;
 use App\Models\User;
 use App\Services\GestionRiesgos\RevisionInicial\DetectorInconsistencias;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,13 +34,16 @@ class Index extends Component
 {
     use WithPagination;
 
-    /** @var array<string, array{modelo: class-string, label: string, ruta: string}> */
+    /**
+     * Sin tareas: se revisan con su plan (D-091).
+     *
+     * @var array<string, array{modelo: class-string, label: string, ruta: string}>
+     */
     public const TIPOS = [
         'riesgo' => ['modelo' => Riesgo::class, 'label' => 'Riesgos', 'ruta' => 'gestionriesgos.riesgos.show'],
         'control' => ['modelo' => Control::class, 'label' => 'Controles', 'ruta' => 'gestionriesgos.controles.show'],
         'objetivo' => ['modelo' => Objetivo::class, 'label' => 'Objetivos', 'ruta' => 'gestionriesgos.objetivos.show'],
         'plan' => ['modelo' => PlanAccion::class, 'label' => 'Planes de acción', 'ruta' => 'gestionriesgos.planes.show'],
-        'tarea' => ['modelo' => Tarea::class, 'label' => 'Tareas', 'ruta' => 'gestionriesgos.tareas.show'],
     ];
 
     public string $tipo = 'riesgo';

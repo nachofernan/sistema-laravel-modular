@@ -40,9 +40,18 @@ class FichaTarea extends Component
     #[On('tarea-actualizado')]
     public function refrescar(): void {}
 
-    public function mount(Tarea $tarea): void
+    /**
+     * Con $editar (el atajo "Cargar fecha" / "Actualizar avance" del modal de la
+     * tarea, `?editar=1`) arranca con la edición abierta, si el usuario puede
+     * proponer. Una tarea en borrador se edita en su propia pantalla, no acá.
+     */
+    public function mount(Tarea $tarea, bool $editar = false): void
     {
         $this->tareaId = $tarea->id;
+
+        if ($editar && $tarea->estado?->nombre !== 'borrador' && Auth::user()->can('proponer', $tarea)) {
+            $this->activarEdicion();
+        }
     }
 
     public function activarEdicion(): void

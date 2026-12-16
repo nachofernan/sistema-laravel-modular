@@ -975,7 +975,8 @@ transitoria y **todavía se está ajustando**: qué es obligatorio y cómo se tr
 migrados puede cambiar.
 
 - La pantalla **Revisión inicial** (menú) muestra el avance por gerencia y la lista de elementos
-  con sus inconsistencias, en pestañas por tipo de elemento.
+  con sus inconsistencias, en pestañas por tipo de elemento. Las tareas no tienen pestaña: se
+  revisan con su plan, que avisa si alguna no tiene fecha o está vencida.
 - Cada ficha muestra la card **Para la revisión inicial** con lo que le falta. Cada hallazgo tiene
   su acción: **Recalcular** para un riesgo sin evaluación, o un link al bloque donde se arregla,
   que aparece marcado en rojo o ámbar.

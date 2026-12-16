@@ -73,6 +73,12 @@ class DetectorInconsistenciasTest extends TestCase
         return Objetivo::create(['nombre' => 'Objetivo', 'area_id' => $this->area->id, 'user_id' => User::factory()->adminGestionRiesgos()->create()->id, ...$atributos]);
     }
 
+    /** Tarea al día: con fecha futura (la factory la da al azar, casi siempre pasada). */
+    private function tarea(array $atributos = []): Tarea
+    {
+        return Tarea::factory()->create(['area_id' => $this->area->id, 'fecha' => now()->addMonth(), 'porcentaje_avance' => 0, ...$atributos]);
+    }
+
     /** Propuesta de cambio pendiente sobre el elemento, en el estado dado. */
     private function proponer(Model $elemento, array $data, string $estado = 'validado'): void
     {
@@ -130,11 +136,12 @@ class DetectorInconsistenciasTest extends TestCase
     #[Test]
     public function el_arreglo_puede_venir_del_otro_lado_de_la_relacion(): void
     {
-        $tarea = Tarea::factory()->create(['area_id' => $this->area->id, 'fecha' => now()->addMonth()]);
         $plan = PlanAccion::factory()->create(['area_id' => $this->area->id]);
-        $this->proponer($plan, ['relaciones' => ['tareas' => ['agregar' => [$tarea->id => []]]]]);
+        $plan->tareas()->attach($this->tarea()->id);
+        $riesgo = Riesgo::factory()->create(['area_id' => $this->area->id]);
+        $this->proponer($riesgo, ['relaciones' => ['planesAccion' => ['agregar' => [$plan->id => []]]]]);
 
-        $this->assertSame(['sin_plan' => 'en_curso'], $this->hallazgos($tarea));
+        $this->assertSame(['sin_riesgos' => 'en_curso'], $this->hallazgos($plan));
     }
 
     #[Test]
@@ -216,7 +223,7 @@ class DetectorInconsistenciasTest extends TestCase
     {
         $plan = PlanAccion::factory()->create(['area_id' => $this->area->id, 'user_id' => null]);
         $plan->riesgos()->attach(Riesgo::factory()->create(['area_id' => $this->area->id])->id);
-        $plan->tareas()->attach(Tarea::factory()->create(['area_id' => $this->area->id])->id);
+        $plan->tareas()->attach($this->tarea()->id);
 
         $this->assertSame(['sin_responsable' => 'advertencia'], $this->hallazgos($plan));
     }
@@ -276,20 +283,47 @@ class DetectorInconsistenciasTest extends TestCase
     }
 
     #[Test]
-    public function una_tarea_sin_plan_o_sin_fecha_es_error_y_vencida_advertencia(): void
+    public function un_plan_con_tareas_sin_fecha_o_vencidas_recibe_advertencias(): void
     {
-        $sinPlan = Tarea::factory()->create(['area_id' => $this->area->id, 'fecha' => now()->addMonth()]);
-        $this->assertSame(['sin_plan' => 'error'], $this->hallazgos($sinPlan));
-
+        // D-091: la tarea no se revisa sola, sus problemas los marca su plan.
         $plan = PlanAccion::factory()->create(['area_id' => $this->area->id]);
+        $plan->riesgos()->attach(Riesgo::factory()->create(['area_id' => $this->area->id])->id);
+        $plan->tareas()->attach([
+            $this->tarea()->id,
+            $this->tarea(['nombre' => 'Sin fecha', 'fecha' => null])->id,
+            $this->tarea(['nombre' => 'Atrasada', 'fecha' => now()->subDay(), 'porcentaje_avance' => 40])->id,
+            $this->tarea(['nombre' => 'Terminada', 'fecha' => now()->subDay(), 'porcentaje_avance' => 100])->id,
+        ]);
 
-        $sinFecha = Tarea::factory()->create(['area_id' => $this->area->id, 'fecha' => null]);
-        $vencida = Tarea::factory()->create(['area_id' => $this->area->id, 'fecha' => now()->subDay(), 'porcentaje_avance' => 40]);
-        $vencidaCompleta = Tarea::factory()->create(['area_id' => $this->area->id, 'fecha' => now()->subDay(), 'porcentaje_avance' => 100]);
-        $plan->tareas()->attach([$sinFecha->id, $vencida->id, $vencidaCompleta->id]);
+        $hallazgos = (new DetectorInconsistencias)->detectar(DetectorInconsistencias::consulta(PlanAccion::class)->findOrFail($plan->id));
 
-        $this->assertSame(['sin_fecha' => 'error'], $this->hallazgos($sinFecha));
-        $this->assertSame(['vencida' => 'advertencia'], $this->hallazgos($vencida));
-        $this->assertSame([], $this->hallazgos($vencidaCompleta));
+        $this->assertSame([
+            'tareas_sin_fecha' => '1 tarea sin fecha: «Sin fecha».',
+            'tareas_vencidas' => '1 tarea vencida sin terminar: «Atrasada».',
+        ], collect($hallazgos)->where('severidad', 'advertencia')->pluck('mensaje', 'codigo')->all());
+    }
+
+    #[Test]
+    public function un_plan_cuyas_tareas_estan_todas_rechazadas_queda_sin_tareas(): void
+    {
+        $plan = PlanAccion::factory()->create(['area_id' => $this->area->id]);
+        $plan->riesgos()->attach(Riesgo::factory()->create(['area_id' => $this->area->id])->id);
+        $plan->tareas()->attach($this->tarea(['estado_id' => Estado::borrado()->id])->id);
+
+        $this->assertSame(['sin_tareas' => 'advertencia'], $this->hallazgos($plan));
+    }
+
+    #[Test]
+    public function las_tareas_borradas_no_cuentan_para_el_plan(): void
+    {
+        // Una rechazada sin fecha ni avance ya no es del plan: no lo marca.
+        $plan = PlanAccion::factory()->create(['area_id' => $this->area->id]);
+        $plan->riesgos()->attach(Riesgo::factory()->create(['area_id' => $this->area->id])->id);
+        $plan->tareas()->attach([
+            $this->tarea()->id,
+            $this->tarea(['estado_id' => Estado::borrado()->id, 'fecha' => null])->id,
+        ]);
+
+        $this->assertSame([], $this->hallazgos($plan));
     }
 }

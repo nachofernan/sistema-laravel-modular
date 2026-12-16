@@ -12,6 +12,7 @@ use App\Models\GestionRiesgos\Riesgo;
 use App\Models\GestionRiesgos\Tarea;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -33,15 +34,28 @@ class DetectorInconsistencias
     /** Resuelta por una propuesta validada que espera al comité: no bloquea. */
     public const EN_CURSO = 'en_curso';
 
-    /** Consulta base del tipo de elemento con los conteos que usa detectar(). */
+    /**
+     * Lo que se revisa y se firma. La tarea no: es parte de su plan (D-078) y
+     * se revisa con él, en las reglas de plan() (D-091).
+     */
+    public const CLASES = [Riesgo::class, Control::class, Objetivo::class, PlanAccion::class];
+
+    /**
+     * Consulta base del tipo de elemento con los conteos que usa detectar(). Del
+     * plan cuenta y carga sólo las tareas vigentes: las rechazadas pasan a
+     * borrado y ya no son del plan (GestionTareas tampoco las muestra).
+     */
     public static function consulta(string $clase): Builder
     {
+        $vigentes = fn ($q) => $q->where('tareas.estado_id', '!=', Estado::borrado()?->id);
+
         return match ($clase) {
             Riesgo::class => Riesgo::query()->with('tipoRiesgo')->withCount(['objetivos', 'planesAccion', 'controles']),
             Control::class => Control::query()->withCount('riesgos'),
             Objetivo::class => Objetivo::query()->withCount('riesgos'),
-            PlanAccion::class => PlanAccion::query()->withCount(['riesgos', 'tareas']),
-            Tarea::class => Tarea::query()->withCount('planesAccion'),
+            PlanAccion::class => PlanAccion::query()
+                ->withCount(['riesgos', 'tareas' => $vigentes])
+                ->with(['tareas' => $vigentes]),
         };
     }
 
@@ -58,7 +72,6 @@ class DetectorInconsistencias
         Control::class => ['riesgos' => [Riesgo::class, 'controles']],
         Objetivo::class => ['riesgos' => [Riesgo::class, 'objetivos']],
         PlanAccion::class => ['riesgos' => [Riesgo::class, 'planesAccion'], 'tareas' => [Tarea::class, 'planesAccion']],
-        Tarea::class => ['planesAccion' => [PlanAccion::class, 'tareas']],
     ];
 
     /** @var array{propias: array, inversas: array}|null propuestas validadas pendientes, indexadas */
@@ -138,7 +151,8 @@ class DetectorInconsistencias
 
         foreach ($actualizacion->data['relaciones'] ?? [] as $relacion => $ops) {
             [$claseInversa] = (self::RELACIONES[$clase] ?? [])[$relacion] ?? [null];
-            if (! $claseInversa) {
+            // La tarea ya no tiene revisión propia (D-091): sus firmas viejas no se reabren.
+            if (! in_array($claseInversa, self::CLASES, true)) {
                 continue;
             }
             $ids = [...self::ids($ops['sync'] ?? []), ...self::ids($ops['attach'] ?? []), ...self::ids($ops['agregar'] ?? []), ...self::ids($ops['detach'] ?? [])];
@@ -181,7 +195,10 @@ class DetectorInconsistencias
                 continue;
             }
 
-            $ids = collect($elemento->$relacion()->allRelatedIds())->map(fn ($id) => (int) $id);
+            // Del plan cuentan sólo las tareas vigentes, igual que en consulta().
+            $ids = collect($relacion === 'tareas'
+                ? $elemento->tareas()->where('tareas.estado_id', '!=', Estado::borrado()?->id)->pluck('tareas.id')
+                : $elemento->$relacion()->allRelatedIds())->map(fn ($id) => (int) $id);
 
             foreach ($propiasDeRelacion as $ops) {
                 if (isset($ops['sync'])) {
@@ -256,7 +273,6 @@ class DetectorInconsistencias
             $elemento instanceof Control => $this->control($elemento),
             $elemento instanceof Objetivo => $this->objetivo($elemento),
             $elemento instanceof PlanAccion => $this->plan($elemento),
-            $elemento instanceof Tarea => $this->tarea($elemento),
         }];
     }
 
@@ -342,23 +358,27 @@ class DetectorInconsistencias
             $hallazgos[] = $this->advertencia('sin_valor', 'No tiene el valor estimado: no descuenta del residual de sus riesgos.');
         }
 
+        // Las tareas se revisan con su plan (D-091). Son advertencias y no errores:
+        // la fecha se arregla en la ficha de cada tarea, y una propuesta sobre la
+        // tarea no deja "en curso" al plan (proyectar() sólo mira sus relaciones).
+        $sinFecha = $plan->tareas->filter(fn (Tarea $t) => ! $t->fecha);
+        if ($sinFecha->isNotEmpty()) {
+            $hallazgos[] = $this->advertencia('tareas_sin_fecha', self::listaTareas($sinFecha, 'sin fecha', 'sin fecha').'.');
+        }
+        $vencidas = $plan->tareas->filter(fn (Tarea $t) => $t->fecha && $t->fecha->isPast() && ! $t->fecha->isToday() && $t->porcentaje_avance < 100);
+        if ($vencidas->isNotEmpty()) {
+            $hallazgos[] = $this->advertencia('tareas_vencidas', self::listaTareas($vencidas, 'vencida sin terminar', 'vencidas sin terminar').'.');
+        }
+
         return $hallazgos;
     }
 
-    private function tarea(Tarea $tarea): array
+    /** "2 tareas sin fecha: «A», «B»". */
+    private static function listaTareas(Collection $tareas, string $singular, string $plural): string
     {
-        $hallazgos = [];
+        $cuantas = $tareas->count() === 1 ? "1 tarea {$singular}" : "{$tareas->count()} tareas {$plural}";
 
-        if ($tarea->planes_accion_count === 0) {
-            $hallazgos[] = $this->error('sin_plan', 'No pertenece a ningún plan de acción.');
-        }
-        if (! $tarea->fecha) {
-            $hallazgos[] = $this->error('sin_fecha', 'No tiene fecha.');
-        } elseif ($tarea->fecha->isPast() && ! $tarea->fecha->isToday() && $tarea->porcentaje_avance < 100) {
-            $hallazgos[] = $this->advertencia('vencida', "Venció el {$tarea->fecha->format('d/m/Y')} con {$tarea->porcentaje_avance}% de avance.");
-        }
-
-        return $hallazgos;
+        return "{$cuantas}: ".$tareas->map(fn (Tarea $t) => "«{$t->nombre}»")->join(', ');
     }
 
     private function error(string $codigo, string $mensaje): array

@@ -46,6 +46,17 @@
 
         {{-- Cuerpo scrollable en 2 columnas --}}
         <div class="overflow-y-auto flex-1">
+            {{-- Sin fecha o vencida: qué falta y el atajo a la edición. Una tarea en borrador se edita en su pantalla. --}}
+            @if(! $tarea->fecha || $tareaVencida)
+            <div class="px-5 pt-4">@include('livewire.gestionriesgos.tarea.partials.aviso-fecha', [
+                'tarea' => $tarea,
+                'href' => Auth::user()->can('proponer', $tarea)
+                    ? ($tarea->estado?->nombre === 'borrador'
+                        ? route('gestionriesgos.tareas.edit', $tarea)
+                        : route('gestionriesgos.tareas.show', [$tarea, 'editar' => 1]).'#ficha')
+                    : null,
+            ])</div>
+            @endif
             <div class="grid grid-cols-2 divide-x divide-gray-100 min-h-full">
 
                 {{-- Columna izquierda: Info --}}
@@ -73,14 +84,16 @@
                         </div>
 
                         <dl class="space-y-3 text-sm">
-                            @if($tarea->fecha)
-                                <div class="flex justify-between">
-                                    <dt class="text-gray-400 font-medium">Fecha límite</dt>
+                            <div class="flex justify-between">
+                                <dt class="text-gray-400 font-medium">Fecha límite</dt>
+                                @if($tarea->fecha)
                                     <dd class="font-semibold {{ $tareaVencida ? 'text-red-700' : 'text-gray-800' }}">
                                         {{ $tarea->fecha->format('d/m/Y') }}
                                     </dd>
-                                </div>
-                            @endif
+                                @else
+                                    <dd class="font-bold text-amber-700">Sin fecha</dd>
+                                @endif
+                            </div>
                             @if($tarea->user)
                                 <div class="flex justify-between">
                                     <dt class="text-gray-400 font-medium">Asignado a</dt>

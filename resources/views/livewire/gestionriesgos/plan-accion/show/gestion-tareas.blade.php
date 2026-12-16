@@ -45,6 +45,10 @@
                         @endif
                     </p>
                 </div>
+                @if(! $tarea['fecha'])
+                    <span class="text-[10px] font-bold text-amber-800 bg-amber-100 rounded-full px-2 py-0.5 whitespace-nowrap"
+                          title="Falta la fecha límite: se carga desde la tarea">Sin fecha</span>
+                @endif
                 @if($recienAgregada)
                     <span class="text-[10px] font-bold text-indigo-700">nueva</span>
                 @endif
