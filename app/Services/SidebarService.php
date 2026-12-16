@@ -15,6 +15,16 @@ class SidebarService
 
     protected $moduleStates;
 
+    /** Contadores ya calculados en este request, por ruta del ítem (null = no se muestra). */
+    protected array $contadores = [];
+
+    /** Clases de cada color de contador, de mayor a menor prioridad (el punto del módulo toma el primero). */
+    protected const COLORES_CONTADOR = [
+        'rojo' => ['pastilla' => 'bg-red-100 text-red-700', 'punto' => 'bg-red-500'],
+        'amarillo' => ['pastilla' => 'bg-amber-100 text-amber-700', 'punto' => 'bg-amber-400'],
+        'violeta' => ['pastilla' => 'bg-violet-100 text-violet-700', 'punto' => 'bg-violet-500'],
+    ];
+
     public function __construct()
     {
         $this->modules = collect(config('sidebar.modules', []))
@@ -131,6 +141,63 @@ class SidebarService
             // 'permission' admite uno o varios (alcanza con tener alguno).
             return $this->hasPermission((array) $item['permission']);
         });
+    }
+
+    /**
+     * Contador de un ítem del submenú. Se declara en config/sidebar.php con
+     * 'contador' => [Clase::class, 'metodo']: la clase se resuelve del contenedor y el método recibe
+     * el usuario y devuelve null (no se muestra) o ['valor' => int, 'color' => 'rojo'|'amarillo'|'violeta',
+     * 'titulo' => ?string]. Se calcula una sola vez por request.
+     * Tests: SidebarContadorTest.
+     */
+    public function getContador(array $item): ?array
+    {
+        if (! isset($item['contador']) || ! Auth::check()) {
+            return null;
+        }
+
+        if (! array_key_exists($item['route'], $this->contadores)) {
+            [$clase, $metodo] = $item['contador'];
+            $this->contadores[$item['route']] = app($clase)->{$metodo}(Auth::user());
+        }
+
+        return $this->contadores[$item['route']];
+    }
+
+    /** Pastilla con el contador del ítem, o '' si no tiene. */
+    public function getContadorBadge(array $item): string
+    {
+        $contador = $this->getContador($item);
+        if ($contador === null) {
+            return '';
+        }
+
+        $clases = self::COLORES_CONTADOR[$contador['color']]['pastilla'];
+        $titulo = e($contador['titulo'] ?? '');
+
+        return "<span class=\"ml-2 shrink-0 min-w-[1.25rem] px-1.5 py-0.5 rounded-full text-[11px] font-bold text-center leading-none {$clases}\" title=\"{$titulo}\">{$contador['valor']}</span>";
+    }
+
+    /**
+     * Punto junto al nombre de un módulo desplegable mientras está plegado, si algún ítem visible
+     * tiene contador: del color más urgente (rojo, amarillo, violeta). '' si ninguno.
+     * Test: el_punto_del_modulo_toma_el_color_mas_urgente.
+     */
+    public function getContadorModulo(string $moduleKey, array $moduleConfig): string
+    {
+        $colores = $this->getVisibleSubmenuItems($moduleConfig['submenu'] ?? [])
+            ->filter(fn ($item) => $this->routeExists($item['route']))
+            ->map(fn ($item) => $this->getContador($item)['color'] ?? null)
+            ->filter();
+
+        $color = collect(array_keys(self::COLORES_CONTADOR))->first(fn ($c) => $colores->contains($c));
+        if ($color === null) {
+            return '';
+        }
+
+        $clases = self::COLORES_CONTADOR[$color]['punto'];
+
+        return "<span class=\"ml-2 w-2 h-2 rounded-full {$clases}\" x-show=\"! isModuleOpen('{$moduleKey}')\"></span>";
     }
 
     /**

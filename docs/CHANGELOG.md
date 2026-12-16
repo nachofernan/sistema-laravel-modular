@@ -20,6 +20,13 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 - El bloque arranca plegado, con la cantidad en el encabezado.
 - Detalle: `docs/updates/2026-12-16_comite-mi-gerencia.md`.
 
+### Sidebar — contadores en el menú lateral (Gestión de Riesgos, D-097)
+- **Los ítems del menú pueden mostrar un número**, declarado en `config/sidebar.php` con la clave
+  `contador`.
+- **Pendientes:** violeta, con lo que hay para decidir.
+- **Vencimientos:** rojo con las tareas vencidas o amarillo con las que vencen en 30 días.
+- **Menú plegado:** punto en el título del módulo, del color más urgente.
+
 ### Gestión de Riesgos — los listados arrancan en la gerencia del usuario (D-095)
 - **Riesgos, Controles, Objetivos y Planes arrancan filtrados por la gerencia del usuario.**
   Admin, comité e Integridad arrancan en "Todas".

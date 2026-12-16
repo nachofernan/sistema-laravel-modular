@@ -1,5 +1,7 @@
 <?php
 
+use App\Services\GestionRiesgos\ContadoresMenu;
+
 return [
 
     /*
@@ -11,6 +13,9 @@ return [
     | Permite agregar, modificar o quitar módulos de forma centralizada.
     |
     | NOTA: Los módulos se ordenan por el campo 'order' en orden ascendente.
+    |
+    | NOTA: Un ítem de submenú puede llevar 'contador' => [Clase::class, 'metodo'] para mostrar una
+    | pastilla con un número (ver SidebarService::getContador()).
     |
     | NOTA: Los módulos se muestran en el sidebar si el usuario tiene permiso para ver al menos uno de sus submenús.
     |
@@ -308,9 +313,9 @@ return [
                 ['name' => 'Riesgos', 'route' => 'gestionriesgos.riesgos.index', 'permission' => 'GestionRiesgos/Riesgos/Ver', 'active_when' => 'gestionriesgos.riesgos.*'],
                 ['name' => 'Controles', 'route' => 'gestionriesgos.controles.index', 'permission' => 'GestionRiesgos/Controles/Ver', 'active_when' => 'gestionriesgos.controles.*'],
                 ['name' => 'Planes de Acción', 'route' => 'gestionriesgos.planes.index', 'permission' => 'GestionRiesgos/Planes/Ver', 'active_when' => ['gestionriesgos.planes.*', 'gestionriesgos.tareas.*']],
-                ['name' => 'Vencimientos', 'route' => 'gestionriesgos.vencimientos.index', 'permission' => 'GestionRiesgos/Tareas/Ver', 'active_when' => 'gestionriesgos.vencimientos.*'],
+                ['name' => 'Vencimientos', 'route' => 'gestionriesgos.vencimientos.index', 'permission' => 'GestionRiesgos/Tareas/Ver', 'active_when' => 'gestionriesgos.vencimientos.*', 'contador' => [ContadoresMenu::class, 'vencimientos']],
                 ['name' => 'Interno', 'route' => 'gestionriesgos.interno.index', 'permission' => 'GestionRiesgos/Riesgos/Editar', 'active_when' => 'gestionriesgos.interno.*'],
-                ['name' => 'Pendientes', 'route' => 'gestionriesgos.pendientes.index', 'permission' => ['GestionRiesgos/Riesgos/Validar', 'GestionRiesgos/Riesgos/Aprobar'], 'active_when' => 'gestionriesgos.pendientes.*'],
+                ['name' => 'Pendientes', 'route' => 'gestionriesgos.pendientes.index', 'permission' => ['GestionRiesgos/Riesgos/Validar', 'GestionRiesgos/Riesgos/Aprobar'], 'active_when' => 'gestionriesgos.pendientes.*', 'contador' => [ContadoresMenu::class, 'pendientes']],
                 ['name' => 'Reuniones de comité', 'route' => 'gestionriesgos.reuniones-comite.index', 'permission' => 'GestionRiesgos/Riesgos/Ver', 'active_when' => 'gestionriesgos.reuniones-comite.*'],
                 // La ruta existe sólo con config('gestionriesgos.revision_inicial.activa').
                 ['name' => 'Revisión inicial', 'route' => 'gestionriesgos.revision-inicial.index', 'permission' => 'GestionRiesgos/Riesgos/Ver', 'active_when' => 'gestionriesgos.revision-inicial.*'],

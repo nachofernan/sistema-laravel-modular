@@ -33,3 +33,29 @@ En **Gestión de Riesgos › Reuniones de comité**:
 
 `DECISIONES.md` (D-096), `MANUAL_USUARIO.md` («Reuniones de comité») y `modulo-gestionriesgos.md`
 (`ReunionComiteController`).
+
+---
+
+# Contadores en el menú lateral (D-097)
+
+## Qué cambió
+
+- **Pendientes:** pastilla violeta con lo mismo que lista la pantalla.
+- **Vencimientos:** pastilla roja con las tareas vencidas o, si no hay, amarilla con las que vencen en
+  30 días.
+- **Menú plegado:** «Gestión de Riesgos» lleva un punto del color más urgente.
+
+## Dónde
+
+- **Mecanismo transversal:** la clave `contador` en `config/sidebar.php`, con
+  `SidebarService::getContador()`, `getContadorBadge()` y `getContadorModulo()`. Lo pinta
+  `layouts/partials/sidebar-navigation-new`.
+- **Gestión de Riesgos:**
+  - `ContadoresMenu` (`pendientes()`, `vencimientos()`);
+  - `PendientesService::contar()`;
+  - `Tarea::scopeVencimientosDe()` y `Tarea::DIAS_POR_VENCER`, que reemplazan la consulta y la
+    constante de `VencimientoController`.
+
+## Tests
+
+`SidebarContadorTest` (transversal) y `ContadoresMenuTest`.

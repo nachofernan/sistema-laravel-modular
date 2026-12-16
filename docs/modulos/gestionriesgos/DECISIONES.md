@@ -3526,3 +3526,34 @@ Tests: `ReunionComiteTest`:
 - `el_comite_elige_gerencia_y_queda_recordada_con_los_listados`.
 
 Fuente: sesión 2026-12-16, con el usuario presente.
+
+## D-097 — Contadores de Pendientes y Vencimientos en el menú (2026-12-16)
+
+Usa el mecanismo global de contadores del sidebar (`docs/DECISIONES.md`, 2026-12-16), en
+`App\Services\GestionRiesgos\ContadoresMenu`.
+
+- **Pendientes:** violeta, con lo mismo que lista la pantalla Pendientes:
+  - como gerente, lo que tiene para enviar a comité en su subárbol;
+  - como comité, lo que tiene para aprobar;
+  - con doble rol, la suma.
+
+  `PendientesService::contar()` usa las mismas consultas que `paraUsuario()`, sin armar las filas.
+- **Vencimientos:** una sola pastilla, sobre el mismo universo que la pantalla
+  (`Tarea::scopeVencimientosDe()`, ahora compartido con `VencimientoController`).
+  - **Rojo:** la cantidad de tareas vencidas, si hay alguna.
+  - **Amarillo:** si no hay vencidas, las que vencen dentro de `Tarea::DIAS_POR_VENCER` (30) días.
+- **Menú plegado:** el título «Gestión de Riesgos» lleva un punto rojo, amarillo o violeta según
+  lo más urgente.
+
+**Motivo.** Pedido del usuario.
+
+**Descartado.**
+- Dos pastillas en Vencimientos (vencidas y por vencer): el usuario prefirió una.
+- Contar en Pendientes solo lo que espera al comité: al gerente no le dice qué le toca enviar.
+
+Tests: `ContadoresMenuTest`:
+- `el_contador_de_pendientes_cuenta_lo_mismo_que_la_pantalla`;
+- `el_contador_de_vencimientos_es_rojo_con_vencidas_y_amarillo_con_por_vencer`;
+- `el_menu_muestra_los_contadores`.
+
+Fuente: sesión 2026-12-16, con el usuario presente.

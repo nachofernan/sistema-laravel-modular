@@ -807,3 +807,25 @@ se aparta de cómo `routes/web.php` arma el archivo de rutas (`strtolower` del n
 
 **Se descartó:** ApexCharts, la primera elección. Desde la v5 exige licencia paga a organizaciones
 con más de USD 2M de facturación, aun en uso interno, y la última MIT (4.7) está congelada.
+
+## 2026-12-16 — Contadores en el menú lateral
+
+- Un ítem de submenú de `config/sidebar.php` puede declarar `'contador' => [Clase::class, 'metodo']`.
+  `SidebarService::getContador()` resuelve la clase del contenedor y llama al método con el usuario.
+  El método devuelve `null`, y entonces no se muestra nada, o `['valor', 'color', 'titulo']`, con
+  `color` en `rojo`, `amarillo` o `violeta`.
+- Se calcula **una vez por request**, y solo para los ítems visibles con ruta existente.
+- **El ítem lleva una pastilla con el número.** El título de un desplegable lleva además un punto con
+  el color más urgente, que se ve solo con el menú plegado.
+- Lo usa primero Gestión de Riesgos con Pendientes y Vencimientos (`ContadoresMenu`, ver D-097 del
+  módulo).
+- **Costo:** cada contador son consultas en cada página. Conviene que sean conteos, no que armen
+  pantallas.
+
+**Motivo:** Pedido del usuario: ver en el menú si tiene pendientes o vencimientos sin entrar a cada
+pantalla.
+
+**Se descartó:** un caso puntual en la vista del sidebar para Gestión de Riesgos. Hardcodea el módulo
+en la navegación, que se deriva de la config (axioma 3).
+
+Tests: `SidebarContadorTest`.

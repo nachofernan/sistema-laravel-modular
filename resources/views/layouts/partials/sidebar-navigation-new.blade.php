@@ -154,6 +154,7 @@ $visibleModules = $sidebarService->getVisibleModules();
                 <div class="flex items-center">
                     <span>{{ $moduleConfig['name'] }}</span>
                     {!! $sidebarService->getMaintenanceIndicator($moduleKey, $moduleConfig) !!}
+                    {!! $sidebarService->getContadorModulo($moduleKey, $moduleConfig) !!}
                 </div>
                 <svg class="w-4 h-4 transition-transform duration-200" :class="{'rotate-180': isModuleOpen('{{ $moduleKey }}')}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -166,7 +167,10 @@ $visibleModules = $sidebarService->getVisibleModules();
                         @if ($sidebarService->routeExists($item['route']))
                             <a href="{{ route($item['route']) }}" 
                                class="block px-3 py-1.5 text-sm transition-colors {{ $sidebarService->getSubmenuItemClasses($item) }}">
-                                {{ $item['name'] }}
+                                <span class="flex items-center justify-between">
+                                    <span>{{ $item['name'] }}</span>
+                                    {!! $sidebarService->getContadorBadge($item) !!}
+                                </span>
                             </a>
                         @endif
                     @endforeach

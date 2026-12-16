@@ -23,20 +23,14 @@ use Illuminate\Http\Request;
  */
 class VencimientoController extends Controller
 {
-    /** Días de anticipación con los que una tarea se marca "por vencer". */
-    private const DIAS_POR_VENCER = 30;
-
     public function index(Request $request)
     {
         $hoy = today();
-        $limite = $hoy->copy()->addDays(self::DIAS_POR_VENCER);
+        $limite = $hoy->copy()->addDays(Tarea::DIAS_POR_VENCER);
 
         $user = $request->user();
 
-        $tareas = Tarea::query()
-            ->when(! $user->veTodasLasAreas(), fn ($q) => $q->whereIn('area_id', $user->idsAreasGestionables()))
-            ->whereHas('estado', fn ($q) => $q->whereIn('nombre', ['validado', 'aprobado']))
-            ->where('porcentaje_avance', '<', 100)
+        $tareas = Tarea::vencimientosDe($user)
             ->with(['planesAccion', 'estado', 'area', 'user'])
             ->orderByRaw('fecha is null')
             ->orderBy('fecha')
@@ -50,7 +44,7 @@ class VencimientoController extends Controller
             'enPlazo' => $conFecha->filter(fn ($t) => $t->fecha->gt($limite))->values(),
             'sinFecha' => $tareas->whereNull('fecha')->values(),
             'hoy' => $hoy,
-            'diasPorVencer' => self::DIAS_POR_VENCER,
+            'diasPorVencer' => Tarea::DIAS_POR_VENCER,
         ]);
     }
 }

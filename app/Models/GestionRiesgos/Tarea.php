@@ -4,6 +4,7 @@ namespace App\Models\GestionRiesgos;
 
 use App\Models\Concerns\HasVisibilityScope;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +21,22 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  */
 class Tarea extends Model implements HasMedia
 {
+    /** Días de anticipación con los que una tarea se marca "por vencer" en Vencimientos y su contador del menú. */
+    public const DIAS_POR_VENCER = 30;
+
+    /**
+     * Las tareas de la pantalla Vencimientos: comprometidas (validado o aprobado), sin terminar y del
+     * área del usuario con sus sub-áreas (todas, para quien ve todas las áreas). La usan
+     * VencimientoController y el contador del menú (ContadoresMenu::vencimientos()).
+     */
+    public function scopeVencimientosDe(Builder $query, User $user): Builder
+    {
+        return $query
+            ->when(! $user->veTodasLasAreas(), fn ($q) => $q->whereIn('area_id', $user->idsAreasGestionables()))
+            ->whereHas('estado', fn ($q) => $q->whereIn('nombre', ['validado', 'aprobado']))
+            ->where('porcentaje_avance', '<', 100);
+    }
+
     use HasFactory, HasVisibilityScope, InteractsWithMedia, SoftDeletes;
 
     protected $connection = 'gestionriesgos';

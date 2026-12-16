@@ -58,6 +58,20 @@ class PendientesService
     }
 
     /**
+     * Cuántas filas tendría la pantalla Pendientes del usuario, sin armarlas: lo que valida como
+     * gerente más lo que aprueba como comité. Lo usa el contador del menú (ContadoresMenu).
+     * Test: el_contador_de_pendientes_cuenta_lo_mismo_que_la_pantalla.
+     */
+    public function contar(User $user): int
+    {
+        $datos = $this->datosPendientes($user, $user->esResponsablePrimario(), $user->esComite());
+
+        return collect([...$datos['paraValidar'], ...$datos['paraAprobar']])->sum(fn ($items) => $items->count())
+            + $datos['actualizacionesParaValidar']->count()
+            + $datos['actualizacionesParaAprobar']->count();
+    }
+
+    /**
      * Orden del día de una reunión de comité (D-070): la cola de aprobar, la misma
      * para cualquiera que la mire. En la próxima va en solo lectura (sin botones:
      * sólo `puede_ver` depende del usuario); en la reunión en curso ($conAcciones,
