@@ -37,7 +37,18 @@ class FichaTarea extends Component
 
     private const CAMPOS = ['nombre', 'descripcion', 'fecha', 'porcentaje_avance'];
 
+    /** Versión del modal de la tarea (D-092): sin el marco del bloque. */
+    public bool $compacto = false;
+
+    /**
+     * También con los eventos de las páginas desde donde se abre el modal: ahí las
+     * acciones de una propuesta las resuelve el GestionActualizaciones de esa
+     * página, que avisa con su propio evento.
+     */
     #[On('tarea-actualizado')]
+    #[On('plan-actualizado')]
+    #[On('riesgo-actualizado')]
+    #[On('objetivo-actualizado')]
     public function refrescar(): void {}
 
     /**
@@ -45,9 +56,10 @@ class FichaTarea extends Component
      * tarea, `?editar=1`) arranca con la edición abierta, si el usuario puede
      * proponer. Una tarea en borrador se edita en su propia pantalla, no acá.
      */
-    public function mount(Tarea $tarea, bool $editar = false): void
+    public function mount(Tarea $tarea, bool $editar = false, bool $compacto = false): void
     {
         $this->tareaId = $tarea->id;
+        $this->compacto = $compacto;
 
         if ($editar && $tarea->estado?->nombre !== 'borrador' && Auth::user()->can('proponer', $tarea)) {
             $this->activarEdicion();
@@ -173,6 +185,8 @@ class FichaTarea extends Component
             'puedeActualizar' => Auth::user()->can('proponer', $tarea),
             'modo' => $this->modoCambio(),
             'propuestas' => $propuestas,
+            // Una propuesta pendiente de fecha o avance ya es el arreglo del aviso de fecha.
+            'arreglando' => $propuestas->contains(fn ($p) => array_intersect(array_keys($p->data['diff']['campos'] ?? []), ['fecha', 'porcentaje_avance']) !== []),
             'bloqueados' => $this->camposConPropuesta($propuestas),
         ]);
     }

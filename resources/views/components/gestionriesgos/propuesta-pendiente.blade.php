@@ -7,9 +7,11 @@
     atiende GestionActualizaciones (autoriza y resuelve); las condiciones
     de estado de cada botón son las mismas que usa el historial.
     El formato de 'campos' sale de Actualizacion::diffLegible(), compartido con Pendientes.
-    Props: propuesta (Actualizacion), parte, estadoEntidad.
+    Con `compacto` (sólo 'campos', modal de la tarea, D-092) es una línea de qué
+    cambia, otra de quién/cuándo/motivo y las acciones.
+    Props: propuesta (Actualizacion), parte, estadoEntidad, compacto.
 --}}
-@props(['propuesta', 'parte', 'estadoEntidad'])
+@props(['propuesta', 'parte', 'estadoEntidad', 'compacto' => false])
 @php
     $data = $propuesta->data ?? [];
     $esCampos = $parte === 'campos';
@@ -41,7 +43,28 @@
     $btn = 'px-2 py-1 text-[11px] font-bold rounded-md transition-colors';
 @endphp
 
-@if(!$esCampos)
+@if($esCampos && $compacto)
+    <div wire:key="propuesta-{{ $propuesta->id }}" class="flex items-start gap-3 rounded-lg px-3 py-2 {{ $esperaComite ? 'bg-blue-50/60' : 'bg-amber-50/70' }}">
+        <div class="flex-1 min-w-0">
+            <p class="text-[13px] text-gray-800">
+                <span class="font-semibold {{ $esperaComite ? 'text-blue-700' : 'text-amber-800' }}">Propuesto:</span>
+                @foreach($camposLegibles as $fila)
+                    {{ $fila['etiqueta'] }}
+                    @if($fila['antes'] !== '—')<span class="text-gray-400 line-through">{{ \Illuminate\Support\Str::limit($fila['antes'], 40) }}</span>@endif
+                    → <strong class="font-bold">{{ \Illuminate\Support\Str::limit($fila['despues'], 60) }}</strong>@if(!$loop->last) · @endif
+                @endforeach
+            </p>
+            <p class="text-[11px] text-gray-500 truncate">
+                {{ $propuesta->user?->realname ?? '—' }} · {{ $propuesta->created_at?->diffForHumans() }}
+                · <span class="font-semibold {{ $esperaComite ? 'text-blue-600' : 'text-amber-700' }}">{{ $situacion }}</span>
+                @if($propuesta->mensaje) · <span class="italic">«{{ \Illuminate\Support\Str::limit($propuesta->mensaje, 60) }}»</span>@endif
+            </p>
+        </div>
+        @if($hayAcciones)
+            <div class="flex items-center gap-0.5 shrink-0">@include('gestionriesgos.partials.propuesta-acciones')</div>
+        @endif
+    </div>
+@elseif(!$esCampos)
     <div wire:key="propuesta-{{ $propuesta->id }}" class="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-white px-3 py-2">
         <div class="flex-1 min-w-0 space-y-0.5">
             @forelse($items as [$op, $item])

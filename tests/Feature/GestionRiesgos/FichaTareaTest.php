@@ -4,6 +4,7 @@ namespace Tests\Feature\GestionRiesgos;
 
 use App\Livewire\GestionRiesgos\Actualizaciones\Conversacion;
 use App\Livewire\GestionRiesgos\Modal\DetalleTarea;
+use App\Livewire\GestionRiesgos\PlanAccion\Show\GestionTareas;
 use App\Livewire\GestionRiesgos\Tarea\Show\FichaTarea;
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Estado;
@@ -36,6 +37,8 @@ class FichaTareaTest extends TestCase
 
     private Riesgo $riesgo;
 
+    private PlanAccion $plan;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -54,7 +57,7 @@ class FichaTareaTest extends TestCase
             'estado_id' => Estado::aprobado()->id,
             'area_id' => $this->gerencia->id,
         ]);
-        $plan = PlanAccion::factory()->valorado(6, 0)->create(['estado_id' => Estado::aprobado()->id, 'area_id' => $this->gerencia->id]);
+        $this->plan = $plan = PlanAccion::factory()->valorado(6, 0)->create(['estado_id' => Estado::aprobado()->id, 'area_id' => $this->gerencia->id]);
         $plan->tareas()->attach($this->tarea->id);
         $this->riesgo->planesAccion()->attach($plan->id);
     }
@@ -234,15 +237,85 @@ class FichaTareaTest extends TestCase
         // Vencida el 30/11 con 80%.
         Livewire::actingAs($this->empleado)
             ->test(FichaTarea::class, ['tarea' => $this->tarea])
-            ->assertSee('Venció el 30/11/2026 con 80% de avance.');
+            ->assertSee('Venció el 30/11/2026 con 80% de avance.')
+            ->assertSee('Actualizar');
 
         $this->tarea->update(['fecha' => null]);
 
+        // El modal embebe la ficha (D-092): el aviso y su botón vienen con ella.
+        Livewire::actingAs($this->empleado)
+            ->test(FichaTarea::class, ['tarea' => $this->tarea])
+            ->assertSee('No tiene fecha límite.')
+            ->assertSee('Cargar fecha')
+            ->call('activarEdicion')
+            ->assertSet('editando', true);
+    }
+
+    #[Test]
+    public function el_modal_de_la_tarea_embebe_la_ficha_compacta(): void
+    {
         Livewire::actingAs($this->empleado)
             ->test(DetalleTarea::class)
             ->call('abrir', $this->tarea->id)
-            ->assertSee('No tiene fecha límite.')
-            ->assertSee('Cargar fecha')
-            ->assertSee(route('gestionriesgos.tareas.show', [$this->tarea, 'editar' => 1]).'#ficha', false);
+            ->assertSeeLivewire(FichaTarea::class)
+            ->assertDontSeeLivewire(Conversacion::class)
+            ->assertDontSee('Ficha de la tarea')
+            ->assertDontSee('Motivo de la propuesta');
+    }
+
+    #[Test]
+    public function con_una_fecha_propuesta_el_aviso_no_insiste_y_se_ve_la_propuesta(): void
+    {
+        $this->tarea->update(['fecha' => null]);
+
+        Livewire::actingAs($this->empleado)
+            ->test(FichaTarea::class, ['tarea' => $this->tarea, 'compacto' => true])
+            ->call('activarEdicion')
+            ->set('form.fecha', '2030-10-30')
+            ->set('mensaje', 'Se reprogramó')
+            ->call('guardar');
+
+        Livewire::actingAs($this->empleado)
+            ->test(FichaTarea::class, ['tarea' => $this->tarea, 'compacto' => true])
+            ->assertDontSee('No tiene fecha límite.')
+            ->assertSee('Propuesto:')
+            ->assertSee('30/10/2030')
+            ->assertSee('Se reprogramó');
+    }
+
+    #[Test]
+    public function el_foco_editar_abre_la_ficha_editando(): void
+    {
+        Livewire::actingAs($this->empleado)
+            ->test(DetalleTarea::class)
+            ->call('abrir', $this->tarea->id, 'editar')
+            ->assertSet('foco', 'editar')
+            ->assertSee('Motivo de la propuesta');
+    }
+
+    #[Test]
+    public function la_tarjeta_de_la_tarea_muestra_su_propuesta_y_su_ultima_novedad(): void
+    {
+        Livewire::actingAs($this->empleado)
+            ->test(FichaTarea::class, ['tarea' => $this->tarea])
+            ->call('activarEdicion')
+            ->set('form.porcentaje_avance', 100)
+            ->set('mensaje', 'Relevamiento terminado')
+            ->call('guardar');
+
+        Livewire::actingAs($this->empleado)
+            ->test(GestionTareas::class, ['plan' => $this->plan])
+            ->assertSee('Propuesto: Avance 80% → 100% · sin enviar a comité')
+            ->assertSee('Relevamiento terminado')
+            ->assertSee('Actualizar avance');
+    }
+
+    #[Test]
+    public function un_cambio_en_una_tarea_refresca_el_plan(): void
+    {
+        Livewire::actingAs($this->empleado)
+            ->test(GestionTareas::class, ['plan' => $this->plan])
+            ->dispatch('tarea-actualizado')
+            ->assertDispatched('plan-actualizado');
     }
 }

@@ -3278,3 +3278,60 @@ Tests:
 - `RevisionInicialFichaTest::la_ficha_de_tarea_no_muestra_la_card`.
 
 Fuente: sesión 2026-12-16, con el usuario presente.
+
+---
+
+## D-092 — Las tareas se trabajan desde el plan: tarjetas y modal de trabajo (2026-12-16)
+
+**Decisión.** Dentro del plan, la tarea deja de ser un renglón de lista y se trabaja sin salir de
+ahí.
+- **Tarjeta de tarea en el bloque Tareas del plan.** Además de estado, responsable, fecha y avance,
+  muestra:
+  - la marca "Sin fecha";
+  - las propuestas de campos pendientes de la tarea, en texto: "Propuesto: Avance 40% → 80% ·
+    enviado a comité / sin enviar a comité";
+  - la última actualización (nota, cambio o propuesta), con su autor y cuándo;
+  - la acción **Cargar fecha / Actualizar avance**, para quien puede proponer.
+
+  Son dos consultas para toda la lista (`GestionTareas::detallesTareas()`).
+- **El modal de la tarea (`Modal/DetalleTarea`) pasa de visor a modal de trabajo, en una sola
+  columna.**
+  - Arriba, el nombre; la descripción sólo si es distinta del nombre, porque en la carga inicial
+    muchas la repiten.
+  - Una línea de datos: estado · área · responsable · fecha · avance.
+  - Debajo, la `FichaTarea` embebida en modo **compacto**: el mismo componente de la página, sin
+    el marco del bloque. Muestra el aviso de fecha o vencimiento y cada propuesta pendiente en una
+    línea, con sus acciones (enviar a comité, rechazar, retirar). El formulario aparece sólo al
+    editar.
+  - La acción de la tarjeta abre el modal con la ficha editando (foco `editar`).
+  - Notas, documentos, área, envío a comité del estado e historial siguen en la página de la
+    tarea ("Ver tarea completa").
+- **El aviso de fecha no insiste si ya hay un arreglo propuesto.** Si hay una propuesta pendiente
+  de fecha o de avance, el aviso "No tiene fecha límite" / "Venció…" no se muestra, porque la
+  propuesta ya se ve. Vale también en la página de la tarea.
+- **Refrescos.** Un cambio guardado en la ficha embebida (`tarea-actualizado`) recarga la lista y
+  emite `plan-actualizado`, para que se actualicen el avance y la revisión inicial. Las acciones
+  sobre una propuesta las resuelve el `GestionActualizaciones` de la página de fondo, que emite su
+  propio evento (`plan-`, `riesgo-` u `objetivo-actualizado`): la ficha y el modal escuchan también
+  esos.
+
+**Motivo.** Con D-078 la tarea pasó a ser parte del plan, pero el plan la mostraba como una lista
+sin acciones. Las propuestas sobre una tarea, como un cambio de avance, no se veían desde el plan.
+Arreglar una tarea sin fecha obligaba a salir del plan.
+
+**Descartado.**
+- **Editar en el modal con un formulario propio:** duplicaba la lógica de `FichaTarea` (campos
+  bloqueados por una propuesta pendiente, elección de comité).
+- **La página entera de la tarea en el modal:** lo cargaba demasiado y sumaba eventos cruzados,
+  como validar o la cascada.
+- **La conversación en el modal, al lado de la ficha:** se probó y quedó muy recargado. Las notas
+  se escriben en la página de la tarea.
+
+Tests (`FichaTareaTest`):
+- `la_tarjeta_de_la_tarea_muestra_su_propuesta_y_su_ultima_novedad`;
+- `el_modal_de_la_tarea_embebe_la_ficha_compacta`;
+- `con_una_fecha_propuesta_el_aviso_no_insiste_y_se_ve_la_propuesta`;
+- `el_foco_editar_abre_la_ficha_editando`;
+- `un_cambio_en_una_tarea_refresca_el_plan`.
+
+Fuente: sesión 2026-12-16, con el usuario presente.

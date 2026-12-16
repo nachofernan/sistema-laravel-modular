@@ -11,6 +11,15 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-16
 
+### Gestión de Riesgos — las tareas se trabajan desde el plan (D-092)
+- **Tarjetas de tarea en el plan:** muestran las propuestas pendientes de la tarea (por ejemplo
+  "Avance 40% → 80% · enviado a comité"), su última novedad y la acción Cargar fecha /
+  Actualizar avance (`GestionTareas`).
+- **Modal de la tarea:** una columna con los datos en una línea y la ficha compacta embebida (aviso,
+  propuestas en una línea con sus acciones, edición). Las notas quedan en la página de la tarea
+  (`Modal/DetalleTarea`, `FichaTarea` compacto, `propuesta-pendiente` compacto).
+- El aviso "Sin fecha" o "Vencida" no se muestra si ya hay una propuesta de fecha o avance.
+
 ### Gestión de Riesgos — la tarea se revisa con su plan en la revisión inicial (D-091)
 - **Revisión inicial:** se van la pestaña "Tareas" y la card de la ficha de tarea. El plan suma las
   advertencias `tareas_sin_fecha` y `tareas_vencidas`, que nombran las tareas. Las tareas borradas

@@ -91,6 +91,17 @@ class GestionTareas extends Component
         }
     }
 
+    /**
+     * Una tarea cambió desde su modal (DetalleTarea embebe FichaTarea): se
+     * recarga la lista y se avisa al resto del plan (avance, revisión inicial).
+     */
+    #[On('tarea-actualizado')]
+    public function tareaActualizada(): void
+    {
+        $this->refrescar();
+        $this->dispatch('plan-actualizado');
+    }
+
     public function activarEdicion(): void
     {
         $this->authorize('proponer', PlanAccion::findOrFail($this->planId));
@@ -297,6 +308,7 @@ class GestionTareas extends Component
             'area' => $tarea->area?->nombre,
             'user' => $tarea->user?->realname,
             'puede_ver' => Auth::user()->can('view', $tarea),
+            'puede_proponer' => Auth::user()->can('proponer', $tarea),
             'url' => route('gestionriesgos.tareas.show', $tarea->id),
         ];
 
@@ -466,6 +478,7 @@ class GestionTareas extends Component
                 'area' => $t->area?->nombre,
                 'user' => $t->user?->realname,
                 'puede_ver' => $user->can('view', $t),
+                'puede_proponer' => $user->can('proponer', $t),
                 'url' => route('gestionriesgos.tareas.show', $t->id),
             ])->values()->toArray();
     }
@@ -499,6 +512,7 @@ class GestionTareas extends Component
             'bloqueados' => $bloqueados,
             'propuestas' => $propuestas,
             'marcas' => $this->marcasDe($propuestas, 'tareas'),
+            'detalles' => $this->detallesTareas(),
             'diffEnCurso' => $diffEnCurso,
             'quedanBorradas' => $this->quedanBorradas($diffEnCurso),
             'resultados' => $resultados,
@@ -508,5 +522,40 @@ class GestionTareas extends Component
                 ? User::whereIn('id', $this->idsResponsables($this->nueva['area_id']))->orderBy('realname')->get(['id', 'realname'])
                 : collect(),
         ]);
+    }
+
+    /**
+     * Para cada tarea de la lista: sus propuestas de campos pendientes, ya en
+     * texto («Avance 40% → 80%», y si está enviada a comité o sin enviar), y
+     * la última actualización (nota, cambio o propuesta). Dos consultas para
+     * toda la lista. Test: la_tarjeta_de_la_tarea_muestra_su_propuesta_y_su_ultima_novedad.
+     *
+     * @return array<int, array{propuestas: list<array{texto: string, enviada: bool}>, novedad: ?Actualizacion}>
+     */
+    private function detallesTareas(): array
+    {
+        $ids = collect($this->seleccionados)->pluck('id');
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        $deLasTareas = fn () => Actualizacion::query()
+            ->where('actualizable_type', (new Tarea)->getMorphClass())
+            ->whereIn('actualizable_id', $ids);
+
+        $pendientes = $deLasTareas()->propuestasPendientes('campos')->get()->groupBy('actualizable_id');
+        $ultimas = Actualizacion::query()->with('user')
+            ->whereIn('id', $deLasTareas()->selectRaw('max(id)')->groupBy('actualizable_id'))
+            ->get()->keyBy('actualizable_id');
+        $validado = Estado::validado()->id;
+
+        return $ids->mapWithKeys(fn ($id) => [$id => [
+            'propuestas' => collect($pendientes[$id] ?? [])
+                ->flatMap(fn (Actualizacion $a) => collect($a->diffLegible()['campos'])->map(fn ($f) => [
+                    'texto' => "{$f['etiqueta']} {$f['antes']} → {$f['despues']}",
+                    'enviada' => $a->estado_id === $validado,
+                ]))->values()->all(),
+            'novedad' => $ultimas[$id] ?? null,
+        ]])->all();
     }
 }

@@ -2,156 +2,67 @@
 @if($abierto && $tarea)
 @php
     $tareaVencida = $tarea->fecha && $tarea->fecha->lt(now()->startOfDay()) && $tarea->porcentaje_avance < 100;
+    // En la carga inicial muchas tareas repiten el nombre como descripción: no se muestra dos veces.
+    $descripcion = trim((string) $tarea->descripcion) !== trim($tarea->nombre) ? $tarea->descripcion : null;
 @endphp
 <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
      wire:click.self="cerrar"
      @keydown.escape.window="$wire.cerrar()">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
 
-        {{-- Header --}}
-        <div class="px-6 py-4 border-b border-gray-100 flex items-start justify-between gap-4 shrink-0">
+        {{-- Encabezado: qué es y cómo está, en dos líneas. --}}
+        <div class="px-6 pt-5 pb-4 border-b border-gray-100 flex items-start gap-4 shrink-0">
             <div class="flex-1 min-w-0">
                 <p class="text-[11px] text-gray-400 font-medium uppercase tracking-wide mb-0.5">Tarea</p>
-                <h3 class="text-lg font-extrabold leading-tight {{ $tareaVencida ? 'text-red-700' : 'text-gray-900' }}">{{ $tarea->nombre }}</h3>
-                <div class="flex items-center gap-2 mt-1.5 flex-wrap">
-                    <x-gestionriesgos.estado-badge :estado="$tarea->estado" size="sm" />
-                    <x-gestionriesgos.interno-badge :activo="$tarea->interno ?? false" size="sm" />
-                    @if($tareaVencida)
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Vencida</span>
-                    @endif
-                    @if($tarea->area)
-                        <span class="text-[10px] text-gray-400 font-medium">{{ $tarea->area->nombre }}</span>
-                    @endif
-                </div>
-                @if($tarea->descripcion)
-                    <p class="text-xs text-gray-400 italic mt-1.5 line-clamp-2">{{ $tarea->descripcion }}</p>
+                <h3 class="text-base font-extrabold leading-snug line-clamp-3 {{ $tareaVencida ? 'text-red-700' : 'text-gray-900' }}">{{ $tarea->nombre }}</h3>
+                @if($descripcion)
+                    <p class="text-xs text-gray-500 mt-1 line-clamp-2">{{ $descripcion }}</p>
                 @endif
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <div class="mt-4 grid grid-cols-1 gap-2">
-                    <div class="{{ $tarea->porcentaje_avance === 100 ? 'bg-green-50' : ($tareaVencida ? 'bg-red-50' : 'bg-amber-50') }} rounded-xl px-4 py-2 text-center">
-                        <div class="text-xl font-extrabold {{ $tarea->porcentaje_avance === 100 ? 'text-green-700' : ($tareaVencida ? 'text-red-700' : 'text-amber-700') }}">
-                            {{ $tarea->porcentaje_avance }}%
-                        </div>
-                        <div class="text-[9px] {{ $tarea->porcentaje_avance === 100 ? 'text-green-500' : ($tareaVencida ? 'text-red-500' : 'text-amber-500') }} uppercase font-bold tracking-wider mt-0.5">Avance</div>
-                    </div>
+                <div class="flex items-center gap-x-2 gap-y-1 mt-2 flex-wrap text-[12px] text-gray-500">
+                    <x-gestionriesgos.estado-badge :estado="$tarea->estado" size="xs" />
+                    <x-gestionriesgos.interno-badge :activo="$tarea->interno ?? false" size="xs" />
+                    @if($tarea->area) <span>{{ $tarea->area->nombre }}</span> @endif
+                    @if($tarea->user) <span>· {{ $tarea->user->realname }}</span> @endif
+                    <span>·
+                        @if($tarea->fecha)
+                            <span class="{{ $tareaVencida ? 'font-bold text-red-600' : 'text-gray-700' }}">{{ $tarea->fecha->format('d/m/Y') }}{{ $tareaVencida ? ' · vencida' : '' }}</span>
+                        @else
+                            <span class="font-bold text-amber-700">Sin fecha</span>
+                        @endif
+                    </span>
+                    <span>· Avance <strong class="{{ $tarea->porcentaje_avance === 100 ? 'text-green-700' : 'text-gray-800' }}">{{ $tarea->porcentaje_avance }}%</strong></span>
                 </div>
-                <button wire:click="cerrar" class="text-gray-400 hover:text-gray-600 transition-colors ml-1">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
             </div>
+            <button wire:click="cerrar" class="text-gray-400 hover:text-gray-600 transition-colors shrink-0">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
         </div>
 
-        {{-- Cuerpo scrollable en 2 columnas --}}
-        <div class="overflow-y-auto flex-1">
-            {{-- Sin fecha o vencida: qué falta y el atajo a la edición. Una tarea en borrador se edita en su pantalla. --}}
-            @if(! $tarea->fecha || $tareaVencida)
-            <div class="px-5 pt-4">@include('livewire.gestionriesgos.tarea.partials.aviso-fecha', [
-                'tarea' => $tarea,
-                'href' => Auth::user()->can('proponer', $tarea)
-                    ? ($tarea->estado?->nombre === 'borrador'
-                        ? route('gestionriesgos.tareas.edit', $tarea)
-                        : route('gestionriesgos.tareas.show', [$tarea, 'editar' => 1]).'#ficha')
-                    : null,
-            ])</div>
+        {{-- Lo que está pasando y qué hacer: la FichaTarea compacta (D-092), el mismo
+             componente de la página, con su aviso, sus propuestas y la edición. La clave
+             cambia en cada apertura para que el foco 'editar' se aplique de nuevo. --}}
+        <div class="overflow-y-auto flex-1 px-6 py-4 space-y-4">
+            @livewire('gestion-riesgos.tarea.show.ficha-tarea', ['tarea' => $tarea, 'editar' => $foco === 'editar', 'compacto' => true], key('modal-ficha-'.$tarea->id.'-'.$apertura))
+
+            @if($tarea->planesAccion->isNotEmpty())
+                <div class="text-[12px] text-gray-500 space-y-1">
+                    @foreach($tarea->planesAccion as $plan)
+                        <p class="flex items-center gap-1.5 min-w-0">
+                            <span class="shrink-0">Plan:</span>
+                            <x-gestionriesgos.estado-punto :estado="$plan->estado" soloPunto size="sm" />
+                            <span class="truncate text-gray-700">{{ $plan->nombre }}</span>
+                        </p>
+                    @endforeach
+                </div>
             @endif
-            <div class="grid grid-cols-2 divide-x divide-gray-100 min-h-full">
-
-                {{-- Columna izquierda: Info --}}
-                <div class="col p-5 space-y-5">
-                    <div>
-                        <h4 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5 flex items-center gap-1.5">
-                            <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                            Información
-                        </h4>
-
-                        {{-- Barra de avance --}}
-                        <div class="mb-4">
-                            <div class="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
-                                <div class="h-2 rounded-full {{ $tarea->porcentaje_avance === 100 ? 'bg-green-500' : ($tareaVencida ? 'bg-red-400' : 'bg-amber-500') }}"
-                                     style="width: {{ $tarea->porcentaje_avance }}%"></div>
-                            </div>
-                            <p class="text-center text-[10px] font-extrabold uppercase mt-1 {{ $tarea->porcentaje_avance === 100 ? 'text-green-600' : ($tareaVencida ? 'text-red-600' : 'text-amber-600') }}">
-                                @if($tarea->porcentaje_avance === 100) Completada
-                                @elseif($tareaVencida) Vencida
-                                @else En Progreso
-                                @endif
-                            </p>
-                        </div>
-
-                        <dl class="space-y-3 text-sm">
-                            <div class="flex justify-between">
-                                <dt class="text-gray-400 font-medium">Fecha límite</dt>
-                                @if($tarea->fecha)
-                                    <dd class="font-semibold {{ $tareaVencida ? 'text-red-700' : 'text-gray-800' }}">
-                                        {{ $tarea->fecha->format('d/m/Y') }}
-                                    </dd>
-                                @else
-                                    <dd class="font-bold text-amber-700">Sin fecha</dd>
-                                @endif
-                            </div>
-                            @if($tarea->user)
-                                <div class="flex justify-between">
-                                    <dt class="text-gray-400 font-medium">Asignado a</dt>
-                                    <dd class="text-gray-700">{{ $tarea->user->realname }}</dd>
-                                </div>
-                            @endif
-                            @if($tarea->area)
-                                <div class="flex justify-between">
-                                    <dt class="text-gray-400 font-medium">Área</dt>
-                                    <dd class="text-gray-700">{{ $tarea->area->nombre }}</dd>
-                                </div>
-                            @endif
-                            <div class="flex justify-between">
-                                <dt class="text-gray-400 font-medium">Planes de acción</dt>
-                                <dd class="text-gray-700">{{ $tarea->planesAccion->count() }}</dd>
-                            </div>
-                        </dl>
-                    </div>
-                </div>
-
-                {{-- Columna derecha: Planes de Acción --}}
-                <div class="col p-5">
-                    <h4 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5 flex items-center gap-1.5">
-                        <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                        </svg>
-                        Planes de Acción
-                        <span class="ml-auto text-gray-300 font-normal">{{ $tarea->planesAccion->count() }}</span>
-                    </h4>
-                    @forelse($tarea->planesAccion as $plan)
-                        <div class="mb-3 last:mb-0 p-2.5 rounded-xl border border-gray-100 bg-gray-50/40">
-                            <div class="flex items-center gap-2 mb-1.5">
-                                <x-gestionriesgos.estado-punto :estado="$plan->estado" soloPunto size="sm" />
-                                <span class="flex-1 text-xs font-semibold text-gray-800 truncate">{{ $plan->nombre }}</span>
-                            </div>
-                            @if($plan->riesgos->count())
-                                <div class="flex flex-wrap gap-1">
-                                    @foreach($plan->riesgos as $riesgo)
-                                        <span class="text-[9px] font-medium bg-orange-50 text-orange-700 border border-orange-100 px-1.5 py-0.5 rounded-full truncate max-w-[120px]">
-                                            {{ $riesgo->nombre }}
-                                        </span>
-                                    @endforeach
-                                </div>
-                            @endif
-                        </div>
-                    @empty
-                        <p class="text-xs text-gray-400 italic">Sin planes asociados.</p>
-                    @endforelse
-                </div>
-
-            </div>
         </div>
 
-        {{-- Footer --}}
         @can('view', $tarea)
-        <div class="px-6 py-3 border-t border-gray-100 flex justify-end shrink-0 bg-gray-50/30">
+        <div class="px-6 py-3 border-t border-gray-100 flex justify-end shrink-0">
             <a href="{{ route('gestionriesgos.tareas.show', $tarea) }}"
-               class="inline-flex items-center gap-1.5 px-4 py-2 bg-teal-600 text-white text-sm font-bold rounded-xl hover:bg-teal-700 transition-colors">
+               class="inline-flex items-center gap-1.5 text-sm font-bold text-teal-700 hover:text-teal-800">
                 Ver tarea completa
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>

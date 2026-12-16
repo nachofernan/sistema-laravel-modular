@@ -30,44 +30,82 @@
                 $vencida = $tarea['fecha'] && \Carbon\Carbon::parse($tarea['fecha'])->lt($hoy) && $avance < 100;
                 $cuenta = ($tarea['estado'] ?? null) === 'aprobado';
             @endphp
+            @php
+                $det = $detalles[$tarea['id']] ?? ['propuestas' => [], 'novedad' => null];
+                $abrir = fn (?string $foco = null) => "Livewire.dispatch('ver-tarea', {id: {$tarea['id']}".($foco ? ", foco: '{$foco}'" : '').'})';
+            @endphp
             <div wire:key="tarea-{{ $tarea['id'] }}"
-                 class="flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-colors
+                 class="px-3 py-2.5 rounded-xl border transition-colors
                      {{ $recienAgregada ? 'border-dashed border-indigo-300 bg-indigo-50/50' : ($vencida ? 'border-red-100 bg-red-50/40' : 'border-gray-100 bg-gray-50/60') }}
                      {{ !$editando ? 'cursor-pointer hover:border-indigo-200 hover:bg-white' : '' }}"
-                 @if(!$editando) onclick="Livewire.dispatch('ver-tarea', {id: {{ $tarea['id'] }}})" @endif>
-                <x-gestionriesgos.estado-punto :color="$tarea['estado_color']" :nombre="$tarea['estado'] ?? 'borrador'" soloPunto />
-                <div class="flex-1 min-w-0">
-                    <p class="text-sm font-semibold truncate {{ $vencida ? 'text-red-700' : 'text-gray-800' }}">{{ $tarea['nombre'] }}</p>
-                    <p class="text-[11px] text-gray-500 truncate">
-                        {{ collect([$tarea['user'] ?? null, $tarea['area'] ?? null])->filter()->join(' · ') ?: '—' }}
-                        @if($tarea['fecha'])
-                            · <span class="{{ $vencida ? 'font-bold text-red-600' : '' }}">{{ \Carbon\Carbon::parse($tarea['fecha'])->format('d/m/Y') }}{{ $vencida ? ' · vencida' : '' }}</span>
-                        @endif
-                    </p>
-                </div>
-                @if(! $tarea['fecha'])
-                    <span class="text-[10px] font-bold text-amber-800 bg-amber-100 rounded-full px-2 py-0.5 whitespace-nowrap"
-                          title="Falta la fecha límite: se carga desde la tarea">Sin fecha</span>
-                @endif
-                @if($recienAgregada)
-                    <span class="text-[10px] font-bold text-indigo-700">nueva</span>
-                @endif
-                @foreach($marcas[$tarea['id']] ?? [] as $marca)
-                    <span class="text-[10px] font-bold text-amber-800 bg-amber-100 rounded-full px-2 py-0.5 whitespace-nowrap">{{ $marca }}</span>
-                @endforeach
+                 @if(!$editando) onclick="{{ $abrir() }}" @endif>
+                <div class="flex items-center gap-3">
+                    <x-gestionriesgos.estado-punto :color="$tarea['estado_color']" :nombre="$tarea['estado'] ?? 'borrador'" soloPunto />
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-semibold truncate {{ $vencida ? 'text-red-700' : 'text-gray-800' }}">{{ $tarea['nombre'] }}</p>
+                        <p class="text-[11px] text-gray-500 truncate">
+                            {{ collect([$tarea['user'] ?? null, $tarea['area'] ?? null])->filter()->join(' · ') ?: '—' }}
+                            @if($tarea['fecha'])
+                                · <span class="{{ $vencida ? 'font-bold text-red-600' : '' }}">{{ \Carbon\Carbon::parse($tarea['fecha'])->format('d/m/Y') }}{{ $vencida ? ' · vencida' : '' }}</span>
+                            @endif
+                        </p>
+                    </div>
+                    @if(! $tarea['fecha'])
+                        <span class="text-[10px] font-bold text-amber-800 bg-amber-100 rounded-full px-2 py-0.5 whitespace-nowrap"
+                              title="Falta la fecha límite: se carga desde la tarea">Sin fecha</span>
+                    @endif
+                    @if($recienAgregada)
+                        <span class="text-[10px] font-bold text-indigo-700">nueva</span>
+                    @endif
+                    @foreach($marcas[$tarea['id']] ?? [] as $marca)
+                        <span class="text-[10px] font-bold text-amber-800 bg-amber-100 rounded-full px-2 py-0.5 whitespace-nowrap">{{ $marca }}</span>
+                    @endforeach
 
-                @if($editando)
-                    <button type="button" wire:click="quitar({{ $tarea['id'] }})" title="Quitar" @disabled($bloqueada)
-                        class="text-gray-300 hover:text-red-500 transition-colors shrink-0 disabled:opacity-30 disabled:hover:text-gray-300 disabled:cursor-not-allowed">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                    </button>
-                @else
-                    <div class="shrink-0 flex items-center gap-1.5"
-                         title="{{ $cuenta ? 'Cuenta para el avance del plan' : 'No cuenta para el avance hasta que la tarea esté aprobada' }}">
-                        <div class="w-14 h-1.5 rounded-full bg-gray-200 overflow-hidden {{ $cuenta ? '' : 'opacity-50' }}">
-                            <div class="h-full rounded-full {{ $avance === 100 ? 'bg-green-500' : ($vencida ? 'bg-red-400' : 'bg-amber-500') }}" style="width: {{ $avance }}%"></div>
+                    @if($editando)
+                        <button type="button" wire:click="quitar({{ $tarea['id'] }})" title="Quitar" @disabled($bloqueada)
+                            class="text-gray-300 hover:text-red-500 transition-colors shrink-0 disabled:opacity-30 disabled:hover:text-gray-300 disabled:cursor-not-allowed">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    @else
+                        <div class="shrink-0 flex items-center gap-1.5"
+                             title="{{ $cuenta ? 'Cuenta para el avance del plan' : 'No cuenta para el avance hasta que la tarea esté aprobada' }}">
+                            <div class="w-14 h-1.5 rounded-full bg-gray-200 overflow-hidden {{ $cuenta ? '' : 'opacity-50' }}">
+                                <div class="h-full rounded-full {{ $avance === 100 ? 'bg-green-500' : ($vencida ? 'bg-red-400' : 'bg-amber-500') }}" style="width: {{ $avance }}%"></div>
+                            </div>
+                            <span class="w-9 text-right text-[11px] font-bold tabular-nums {{ !$cuenta ? 'text-gray-400' : ($avance === 100 ? 'text-green-700' : 'text-gray-700') }}">{{ $avance }}%</span>
                         </div>
-                        <span class="w-9 text-right text-[11px] font-bold tabular-nums {{ !$cuenta ? 'text-gray-400' : ($avance === 100 ? 'text-green-700' : 'text-gray-700') }}">{{ $avance }}%</span>
+                    @endif
+                </div>
+
+                @if(!$editando)
+                    {{-- Propuestas de la tarea que esperan: se ven desde el plan sin entrar a la tarea. --}}
+                    @if($det['propuestas'])
+                        <div class="mt-2 ml-5 flex flex-wrap gap-1.5">
+                            @foreach($det['propuestas'] as $prop)
+                                <span class="text-[10px] font-bold rounded-full px-2 py-0.5 {{ $prop['enviada'] ? 'bg-indigo-50 text-indigo-700' : 'bg-amber-50 text-amber-800' }}">
+                                    Propuesto: {{ $prop['texto'] }} · {{ $prop['enviada'] ? 'enviado a comité' : 'sin enviar a comité' }}
+                                </span>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <div class="mt-2 ml-5 flex flex-wrap items-center justify-between gap-2">
+                        <p class="min-w-0 flex-1 truncate text-[11px] text-gray-400">
+                            @if($det['novedad'])
+                                {{ $det['novedad']->user?->realname ?? '—' }} · {{ $det['novedad']->created_at->diffForHumans() }}:
+                                <span class="italic">«{{ \Illuminate\Support\Str::limit($det['novedad']->mensaje, 70) }}»</span>
+                            @else
+                                Sin actividad todavía.
+                            @endif
+                        </p>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            @if($tarea['puede_proponer'])
+                                <button type="button" onclick="event.stopPropagation(); {{ $abrir('editar') }}"
+                                    class="text-[11px] font-bold rounded-lg px-2 py-1 {{ ! $tarea['fecha'] ? 'text-amber-800 bg-amber-100 hover:bg-amber-200' : ($vencida ? 'text-red-700 bg-red-100 hover:bg-red-200' : 'text-gray-600 bg-white border border-gray-200 hover:bg-gray-50') }}">
+                                    {{ ! $tarea['fecha'] ? 'Cargar fecha' : 'Actualizar avance' }}
+                                </button>
+                            @endif
+                        </div>
                     </div>
                 @endif
             </div>

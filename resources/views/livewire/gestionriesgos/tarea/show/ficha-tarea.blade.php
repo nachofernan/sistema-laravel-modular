@@ -4,8 +4,38 @@
         $label = 'block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1';
         $esPropuesta = $modo !== 'directo';
         $bloq = fn ($c) => in_array($c, $bloqueados, true);
+        $aviso = [
+            'tarea' => $tarea,
+            // Con un arreglo propuesto no se insiste: la propuesta ya se ve (D-092).
+            'arreglando' => $arreglando,
+            'editar' => ! $puedeActualizar ? null : ($estadoModelo === 'borrador' ? route('gestionriesgos.tareas.edit', $tarea) : true),
+        ];
     @endphp
 
+    @if($compacto)
+        {{-- Versión del modal de la tarea (D-092): sin marco ni título; lo que está
+             pasando en pocas líneas y el formulario sólo al editar. --}}
+        <div class="space-y-3">
+            @if(!$editando)
+                @include('livewire.gestionriesgos.tarea.partials.aviso-fecha', $aviso)
+                @foreach($propuestas as $propuesta)
+                    <x-gestionriesgos.propuesta-pendiente :propuesta="$propuesta" parte="campos" :estadoEntidad="$estadoModelo" compacto />
+                @endforeach
+                @if($puedeActualizar)
+                    <div>
+                        @if($estadoModelo === 'borrador')
+                            <a href="{{ route('gestionriesgos.tareas.edit', $tarea) }}" class="text-[11px] font-bold text-indigo-700 hover:underline">Editar la tarea →</a>
+                        @else
+                            @include('livewire.gestionriesgos.riesgo.show.partials.boton-editar', ['modo' => $modo])
+                        @endif
+                    </div>
+                @endif
+            @else
+                @include('livewire.gestionriesgos.tarea.show.partials.ficha-campos')
+                @include('livewire.gestionriesgos.tarea.show.partials.ficha-pie')
+            @endif
+        </div>
+    @else
     <x-gestionriesgos.bloque-riesgo ancla="ficha" titulo="Ficha de la tarea" sujeto="tarea"
         :modo="$modo" :editando="$editando" :hayPropuestas="$propuestas->isNotEmpty()">
 
@@ -24,57 +54,18 @@
         </x-slot:accion>
 
         @if(!$editando)
-            @include('livewire.gestionriesgos.tarea.partials.aviso-fecha', ['tarea' => $tarea, 'accion' => $puedeActualizar ? 'Se corrige con «Editar».' : null])
+            @include('livewire.gestionriesgos.tarea.partials.aviso-fecha', $aviso)
             @if($tarea->descripcion)
                 <p class="text-[15px] leading-relaxed text-gray-700 whitespace-pre-line">{{ $tarea->descripcion }}</p>
             @else
                 <p class="text-sm text-gray-400 italic">Sin descripción.</p>
             @endif
         @else
-            <div class="grid grid-cols-6 gap-x-4 gap-y-3">
-                <div class="col-span-6">
-                    <label class="{{ $label }}">Nombre</label>
-                    <input type="text" wire:model="form.nombre" class="{{ $input }}" @disabled($bloq('nombre'))>
-                    @error('form.nombre') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
-                </div>
-                <div class="col-span-6">
-                    <label class="{{ $label }}">Descripción</label>
-                    <textarea wire:model="form.descripcion" rows="3" class="{{ $input }}" @disabled($bloq('descripcion'))></textarea>
-                </div>
-                <div class="col-span-2">
-                    <label class="{{ $label }}">Fecha límite *</label>
-                    <input type="date" wire:model="form.fecha" class="{{ $input }}" @disabled($bloq('fecha'))>
-                    @error('form.fecha') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
-                </div>
-                <div class="col-span-2">
-                    <label class="{{ $label }}">Avance (%)</label>
-                    <input type="number" min="0" max="100" step="5" wire:model="form.porcentaje_avance" class="{{ $input }}" @disabled($bloq('porcentaje_avance'))>
-                    @error('form.porcentaje_avance') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
-                </div>
-                <p class="col-span-2 self-end pb-2.5 text-[11px] text-gray-400">Suma al avance del plan sólo si la tarea está aprobada.</p>
-                @if(!empty($bloqueados))
-                    <p class="col-span-6 text-[11px] text-amber-700">Los campos grisados ya tienen una propuesta pendiente: se pueden volver a tocar cuando se resuelva.</p>
-                @endif
-            </div>
+            @include('livewire.gestionriesgos.tarea.show.partials.ficha-campos')
         @endif
 
         <x-slot:pie>
-            <div class="space-y-2">
-                <div>
-                    <label class="{{ $label }}">{{ $esPropuesta ? 'Motivo de la propuesta' : 'Motivo del cambio' }}</label>
-                    <input type="text" wire:model="mensaje" placeholder="Queda registrado en la actividad de la tarea" class="{{ $input }}">
-                    @error('mensaje') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
-                    @error('form') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
-                </div>
-                <div class="flex items-center justify-end gap-2">
-                    <button type="button" wire:click="cancelarEdicion" class="px-3 py-2 text-xs font-semibold text-gray-500 hover:text-gray-800">Cancelar</button>
-                    <button type="button" wire:click="pedirGuardar" wire:loading.attr="disabled" wire:target="guardar,pedirGuardar"
-                        class="inline-flex items-center gap-1.5 disabled:opacity-60 px-4 py-2 text-xs font-bold rounded-lg text-white transition-colors {{ $esPropuesta ? 'bg-amber-600 hover:bg-amber-700' : 'bg-indigo-600 hover:bg-indigo-700' }}">
-                        <x-gestionriesgos.spinner class="h-3.5 w-3.5" wire:loading wire:target="guardar,pedirGuardar" />
-                        {{ $this->requiereElegirRol() ? 'Guardar…' : ($esPropuesta ? 'Enviar propuesta' : 'Guardar') }}
-                    </button>
-                </div>
-            </div>
+            @include('livewire.gestionriesgos.tarea.show.partials.ficha-pie')
         </x-slot:pie>
 
         <x-slot:propuestas>
@@ -83,5 +74,6 @@
             @endforeach
         </x-slot:propuestas>
     </x-gestionriesgos.bloque-riesgo>
+    @endif
     @include('gestionriesgos.partials.elegir-rol-modal')
 </div>
