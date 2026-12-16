@@ -150,6 +150,20 @@ class VisibilidadSinAreaTest extends TestCase
         $this->assertContains($o->id, Objetivo::visiblePara($this->lucia)->pluck('id')->toArray());
     }
 
+    #[Test]
+    public function una_subarea_del_responsable_ve_el_borrador_sin_area_pero_no_lo_gestiona(): void
+    {
+        // D-090: la columna también baja. sub cuelga de sectA1, donde está el responsable.
+        $sub = Area::factory()->create(['nombre' => 'Sub A1', 'area_id' => $this->sectA1->id]);
+        $deSub = User::factory()->colaborador()->create(['area_id' => $sub->id]);
+        $o = $this->objetivo($this->borradorId, $this->nacho);
+
+        $this->assertContains($o->id, Objetivo::visiblePara($deSub)->pluck('id')->toArray());
+        $this->assertTrue($this->policy()->view($deSub, $o));
+        $this->assertFalse($this->policy()->update($deSub, $o));
+        $this->assertNotContains($o->id, Objetivo::visiblePara($this->tito)->pluck('id')->toArray());
+    }
+
     // -------------------------------------------------------
     // Regresión: mismo patrón en Control, PlanAccion y Tarea
     // -------------------------------------------------------

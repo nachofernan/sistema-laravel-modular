@@ -9,6 +9,16 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-12-16
+
+### Gestión de Riesgos — borradores visibles en su columna, con tope en la gerencia (D-090)
+- **Visibilidad de borradores y borrados:** los ven el área del elemento, sus sub-áreas y sus
+  ancestros hasta la gerencia. Las sub-áreas pasan a ver lo de su coordinación y su gerencia. Lo que
+  está por encima de una gerencia deja de ver sus borradores. Ver no habilita editar (`Area`,
+  `UsuarioGestionRiesgos`, `HasVisibilityScope`, `view()` de las cinco Policies de entidad).
+- **Manual:** tabla de visibilidad actualizada. Se corrige «Enviado a comité», que ya era público.
+- Detalle: [updates/2026-12-16_columna-borradores.md](updates/2026-12-16_columna-borradores.md).
+
 ## 2026-12-15
 
 ### Gestión de Riesgos — dónde se ve cada escalón del valor (D-089, etapa 2 de D-088)

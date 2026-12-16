@@ -27,7 +27,11 @@ use Tests\TestCase;
  *
  * Reglas:
  *   aprobado/validado → todos lo ven
- *   borrador → comité=nadie, gerente=su subtree, empleado=solo su área propia
+ *   borrador/borrado → la columna del área del elemento (D-090): ella, sus sub-áreas y sus
+ *     ancestros hasta la gerencia inclusive. Hermanos no; por encima de la gerencia no;
+ *     comité (sin doble rol) nadie. Ver no habilita gestionar.
+ *   Los casos de columna (casosColumna()) agregan Coordinación → Área A/B dentro de gerAdmin,
+ *   una gerencia anidada y un usuario en el área raíz.
  */
 #[Group('gestionriesgos-acceso')]
 class VisibilidadTest extends TestCase
@@ -292,6 +296,92 @@ class VisibilidadTest extends TestCase
         $this->assertNotContains($r->id, $this->idsVisibles($this->tito));
         $this->assertFalse($this->policy()->view($this->tito, $r));
         $this->assertFalse($this->policy()->update($this->tito, $r));
+    }
+
+    // -------------------------------------------------------
+    // Columna de borradores con tope en la gerencia (D-090)
+    // -------------------------------------------------------
+
+    /**
+     * Arma Gerencia → Coordinación → Área dentro de gerAdmin, una gerencia anidada y un usuario
+     * en el área raíz sin rol de comité, y devuelve los casos [usuario, área del borrador, ve].
+     *
+     * @return array<string, array{0: User, 1: Area, 2: bool}>
+     */
+    private function casosColumna(): array
+    {
+        $coord = Area::factory()->create(['nombre' => 'Coordinación', 'area_id' => $this->gerAdmin->id]);
+        $areaA = Area::factory()->create(['nombre' => 'Área A', 'area_id' => $coord->id]);
+        $areaB = Area::factory()->create(['nombre' => 'Área B', 'area_id' => $coord->id]);
+        $anidada = Area::factory()->gerencia()->create(['nombre' => 'Ger. anidada', 'area_id' => $this->gerAdmin->id]);
+
+        $deCoord = User::factory()->colaborador()->create(['area_id' => $coord->id]);
+        $deA = User::factory()->colaborador()->create(['area_id' => $areaA->id]);
+        $deB = User::factory()->colaborador()->create(['area_id' => $areaB->id]);
+        $deAnidada = User::factory()->colaborador()->create(['area_id' => $anidada->id]);
+        $deRaiz = User::factory()->responsablePrimario()->create(['area_id' => $this->comite->id]);
+
+        return [
+            'área ve el borrador de su coordinación' => [$deA, $coord, true],
+            'área ve el borrador de su gerencia' => [$deA, $this->gerAdmin, true],
+            'área ve su propio borrador' => [$deA, $areaA, true],
+            'área no ve el borrador del área hermana' => [$deB, $areaA, false],
+            'área no ve el borrador de otro sector de la gerencia' => [$deA, $this->sectA, false],
+            'coordinación ve el borrador de sus áreas' => [$deCoord, $areaA, true],
+            'coordinación ve el borrador de su gerencia' => [$deCoord, $this->gerAdmin, true],
+            'gerencia ve el borrador de un área de la columna' => [$this->canela, $areaA, true],
+            'gerencia no ve el borrador de una gerencia anidada' => [$this->canela, $anidada, false],
+            'gerencia anidada no ve el borrador de la gerencia de arriba' => [$deAnidada, $this->gerAdmin, false],
+            'por encima de la gerencia no se ve el borrador de la gerencia' => [$deRaiz, $this->gerAdmin, false],
+            'por encima de la gerencia no se ve el borrador de un área' => [$deRaiz, $areaA, false],
+            'área no ve el borrador de otra gerencia' => [$deA, $this->sectC, false],
+        ];
+    }
+
+    #[Test]
+    public function el_scope_respeta_la_columna_de_borradores_con_tope_en_la_gerencia(): void
+    {
+        foreach ($this->casosColumna() as $nombre => [$usuario, $area, $esperado]) {
+            $borrador = $this->riesgo($this->borradorId, $area);
+            $borrado = $this->riesgo($this->borradoId, $area);
+            $this->assertSame($esperado, in_array($borrador->id, $this->idsVisibles($usuario)), "borrador: $nombre");
+            $this->assertSame($esperado, in_array($borrado->id, $this->idsVisibles($usuario)), "borrado: $nombre");
+        }
+    }
+
+    #[Test]
+    public function la_policy_view_respeta_la_columna_de_borradores(): void
+    {
+        foreach ($this->casosColumna() as $nombre => [$usuario, $area, $esperado]) {
+            $this->assertSame($esperado, $this->policy()->view($usuario, $this->riesgo($this->borradorId, $area)), $nombre);
+        }
+    }
+
+    #[Test]
+    public function por_encima_de_la_gerencia_no_se_ven_borradores(): void
+    {
+        $deRaiz = User::factory()->responsablePrimario()->create(['area_id' => $this->comite->id]);
+        $borrador = $this->riesgo($this->borradorId, $this->sectA);
+        $aprobado = $this->riesgo($this->aprobadoId, $this->sectA);
+
+        $this->assertNotContains($borrador->id, $this->idsVisibles($deRaiz));
+        $this->assertContains($aprobado->id, $this->idsVisibles($deRaiz));
+        $this->assertSame(403, $this->actingAs($deRaiz)->get(route('gestionriesgos.riesgos.show', $borrador))->status());
+    }
+
+    #[Test]
+    public function ver_el_borrador_de_la_coordinacion_no_habilita_editarlo(): void
+    {
+        $coord = Area::factory()->create(['nombre' => 'Coordinación', 'area_id' => $this->gerAdmin->id]);
+        $areaA = Area::factory()->create(['nombre' => 'Área A', 'area_id' => $coord->id]);
+        $deA = User::factory()->responsablePrimario()->create(['area_id' => $areaA->id]);
+        $r = $this->riesgo($this->borradorId, $coord);
+
+        $this->assertTrue($this->policy()->view($deA, $r));
+        $this->assertSame(200, $this->actingAs($deA)->get(route('gestionriesgos.riesgos.show', $r))->status());
+        $this->assertFalse($this->policy()->update($deA, $r));
+        $this->assertFalse($this->policy()->validar($deA, $r));
+        $this->assertFalse($this->policy()->rechazar($deA, $r));
     }
 
     // -------------------------------------------------------

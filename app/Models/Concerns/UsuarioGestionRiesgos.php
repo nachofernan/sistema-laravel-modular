@@ -181,6 +181,28 @@ trait UsuarioGestionRiesgos
         return $this->areaGestionRiesgos?->obtenerIdsSubarbol() ?? [];
     }
 
+    /** Áreas cuyos borradores ve (D-090, Area::idsColumnaBorrador()); vacío si no tiene área. */
+    public function idsColumnaBorradorPropia(): array
+    {
+        return $this->areaGestionRiesgos?->idsColumnaBorrador() ?? [];
+    }
+
+    /**
+     * Si ve un borrador/borrado del área dada (D-090): la columna de su área propia, con tope en
+     * la gerencia. Ver no habilita gestionar: eso sigue en puedeGestionarArea(). Admin: cualquiera.
+     * Entidad sin área efectiva: cualquiera, como puedeGestionarArea().
+     * Tests: la_policy_view_respeta_la_columna_de_borradores,
+     * ver_el_borrador_de_la_coordinacion_no_habilita_editarlo.
+     */
+    public function puedeVerBorradorDeArea(mixed $areaId): bool
+    {
+        if ($this->esAdminGestionRiesgos() || ! $areaId) {
+            return true;
+        }
+
+        return in_array((int) $areaId, $this->idsColumnaBorradorPropia(), true);
+    }
+
     /**
      * IDs de las áreas que puede elegir al asignar un área a una entidad: la propia y sus
      * descendientes (lo mismo que puedeGestionarArea() uno a uno). Admin: todas. El comité no:

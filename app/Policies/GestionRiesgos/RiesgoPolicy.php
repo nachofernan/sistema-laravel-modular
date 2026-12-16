@@ -20,7 +20,8 @@ class RiesgoPolicy
     /**
      * Visibilidad: sin el permiso Ver no se ve nada; aprobado y validado son
      * públicos; GestionRiesgos/Admin ve todo; comité no ve borrador/borrado ajenos;
-     * cualquier otro caso requiere gestionar el área del riesgo.
+     * cualquier otro caso requiere que el área del riesgo caiga en su columna
+     * (D-090, puedeVerBorradorDeArea()): ver no es gestionar.
      */
     public function view(User $user, Riesgo $riesgo): bool
     {
@@ -38,7 +39,7 @@ class RiesgoPolicy
             return false;
         }
 
-        return $user->puedeGestionarArea($riesgo->area_id);
+        return $user->puedeVerBorradorDeArea($riesgo->area_id);
     }
 
     public function create(User $user, mixed $areaId = null): bool

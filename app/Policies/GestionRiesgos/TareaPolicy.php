@@ -19,7 +19,8 @@ class TareaPolicy
      * Visibilidad: aprobado y validado son públicos; comité no ve borrador/borrado
      * ajenos (su área es la raíz del árbol, así que puedeGestionarArea() la
      * trataría como ancestro de cualquier otra — hay que cortar antes de llegar
-     * ahí); cualquier otro caso requiere gestionar el área efectiva de la entidad
+     * ahí); cualquier otro caso requiere que el área efectiva de la entidad caiga en
+     * su columna (D-090, puedeVerBorradorDeArea())
      * (ver areaEfectiva()) o gestionar un plan que la contiene: quien crea desde
      * su plan una tarea de otra área la sigue viendo mientras está en borrador
      * (D-030). Ver no habilita editar ni validar.
@@ -42,7 +43,7 @@ class TareaPolicy
             return false;
         }
 
-        return $user->puedeGestionarArea($this->areaEfectiva($tarea))
+        return $user->puedeVerBorradorDeArea($this->areaEfectiva($tarea))
             || $this->gestionaAlgunPlanDe($user, $tarea);
     }
 

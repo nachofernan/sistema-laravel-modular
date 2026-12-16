@@ -10,11 +10,13 @@ trait HasVisibilityScope
 {
     /**
      * Aprobado y validado son públicos para cualquiera; borrador/borrado se ve si
-     * el área propia cae en la entidad, o si la entidad no tiene área (area_id
-     * null) pero su responsable (user_id) sí cae en el área que este usuario
-     * gestiona — "sin área" no es "público", manda el responsable y su cadena de
-     * mando (ver VisibilidadSinAreaTest). GestionRiesgos/Admin ve todo. Los responsables se
+     * el área de la entidad cae en la columna del usuario (D-090: su área, sus
+     * sub-áreas y sus ancestros hasta la gerencia, User::idsColumnaBorradorPropia()),
+     * o si la entidad no tiene área (area_id null) pero su responsable (user_id) sí
+     * cae en esa columna — "sin área" no es "público", manda el responsable (ver
+     * VisibilidadSinAreaTest). GestionRiesgos/Admin ve todo. Los responsables se
      * resuelven aparte (whereIn de ids): viven en otra base, no hay whereHas cross-base.
+     * Tests: el_scope_respeta_la_columna_de_borradores_con_tope_en_la_gerencia.
      */
     public function scopeVisiblePara(Builder $query, User $user): Builder
     {
@@ -28,7 +30,7 @@ trait HasVisibilityScope
             return $query->whereIn('estado_id', $publicoIds);
         }
 
-        $propiaIds = $user->idsSubarbolPropio();
+        $propiaIds = $user->idsColumnaBorradorPropia();
 
         return $query->where(fn ($q) => $q->whereIn('estado_id', $publicoIds)
             ->orWhereIn('area_id', $propiaIds)

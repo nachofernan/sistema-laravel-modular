@@ -100,15 +100,23 @@ posición en el árbol de áreas:
 
 | Estado | Quién lo ve |
 |---|---|
-| **Borrador** | Quien lo creó, y el gerente de esa cascada de áreas. Nadie más, ni siquiera el comité. |
-| **Enviado a comité** | Todos dentro de esa misma gerencia (el gerente y sus sub-áreas), más el comité y los auditores. |
+| **Borrador** | Su **columna**: el área del elemento, todas las áreas que cuelgan de ella y las que están por encima hasta la gerencia. Las áreas hermanas no lo ven, lo que está por encima de la gerencia tampoco, y el comité tampoco. |
+| **Enviado a comité** | Toda la organización: lo enviado a comité se trata en las reuniones de comité, que son públicas. |
 | **Aprobado** | Toda la organización. |
-| **Borrado** | Igual que un borrador: solo quien lo creó y su gerente. |
+| **Borrado** | Igual que un borrador: su columna. |
 
-Ejemplo concreto: creás un riesgo en Contabilidad. Mientras esté en **borrador**, solo vos y el
-gerente de Administración lo ven, ni el gerente de Producción ni el comité. Cuando el gerente
-lo **envía a comité**, lo empieza a ver también tu compañero de Recursos Humanos (misma gerencia), el
-comité y los auditores. Cuando el comité lo **aprueba**, lo ve toda la organización.
+Ejemplo concreto, con una gerencia que tiene coordinaciones y áreas debajo:
+
+- un borrador creado en la **gerencia** lo ve toda la gerencia;
+- uno creado en la **Coordinación A** lo ven la gerencia, la Coordinación A y todas sus áreas;
+- uno creado en el **Área A** lo ven el Área A, su coordinación y la gerencia, pero no el Área B.
+
+Ni otra gerencia ni el comité ven esos borradores. Cuando el gerente lo **envía a comité**, y
+después cuando el comité lo **aprueba**, lo ve toda la organización.
+
+Ver un borrador no es poder cambiarlo: lo edita y lo envía a comité quien gestiona su área, de
+arriba hacia abajo. Por ejemplo, alguien del Área A ve el borrador de su coordinación, pero no lo
+puede editar.
 
 Hay una excepción: quien gestiona un plan de acción ve **todas las tareas de ese plan**, en
 cualquier estado y de cualquier área, y puede comentarlas (ver 9.6).

@@ -19,7 +19,8 @@ class ObjetivoPolicy
      * Visibilidad: aprobado y validado son públicos; comité no ve borrador/borrado
      * ajenos (su área es la raíz del árbol, así que puedeGestionarArea() la
      * trataría como ancestro de cualquier otra — hay que cortar antes de llegar
-     * ahí); cualquier otro caso requiere gestionar el área efectiva de la entidad
+     * ahí); cualquier otro caso requiere que el área efectiva de la entidad caiga en
+     * su columna (D-090, puedeVerBorradorDeArea())
      * (ver areaEfectiva()).
      */
     public function view(User $user, Objetivo $objetivo): bool
@@ -38,7 +39,7 @@ class ObjetivoPolicy
             return false;
         }
 
-        return $user->puedeGestionarArea($this->areaEfectiva($objetivo));
+        return $user->puedeVerBorradorDeArea($this->areaEfectiva($objetivo));
     }
 
     public function create(User $user, mixed $areaId = null): bool

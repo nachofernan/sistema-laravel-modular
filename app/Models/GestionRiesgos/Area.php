@@ -81,6 +81,41 @@ class Area extends AreaPlataforma
         return $ids;
     }
 
+    /**
+     * Áreas cuyos borradores ve un usuario de esta área (D-090): la columna que la contiene.
+     * Hacia abajo, ella y su subárbol, podado en las gerencias que cuelgan más abajo (son otra
+     * columna). Hacia arriba, sus ancestros hasta la primera gerencia inclusive; por encima de la
+     * gerencia no se ve. Sin ninguna gerencia arriba llega a la raíz, como idsAreasDeResponsables().
+     * Tests: el_scope_respeta_la_columna_de_borradores_con_tope_en_la_gerencia,
+     * por_encima_de_la_gerencia_no_se_ven_borradores.
+     */
+    public function idsColumnaBorrador(): array
+    {
+        $gerencias = Gerencia::pluck('area_id')->all();
+
+        $ids = $this->idsSubarbolHastaGerencias($gerencias);
+        $area = $this;
+        while (! in_array($area->id, $gerencias) && $area->area_id) {
+            $area = static::find($area->area_id);
+            $ids[] = $area->id;
+        }
+
+        return $ids;
+    }
+
+    /** Esta área y sus descendientes, sin entrar en las gerencias que cuelgan de ella. */
+    private function idsSubarbolHastaGerencias(array $gerencias): array
+    {
+        $ids = [$this->id];
+        foreach ($this->hijos as $hijo) {
+            if (! in_array($hijo->id, $gerencias)) {
+                $ids = array_merge($ids, $hijo->idsSubarbolHastaGerencias($gerencias));
+            }
+        }
+
+        return $ids;
+    }
+
     /** true si $this es igual o ancestro del área con $areaId (recorre hacia arriba). */
     public function esAncestroOIgual(int $areaId): bool
     {

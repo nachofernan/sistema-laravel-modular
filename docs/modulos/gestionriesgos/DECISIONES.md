@@ -3169,3 +3169,64 @@ Tests:
 - `RiesgoGestionadoTest::lo_que_muestra_un_plan_por_riesgo_respeta_lo_que_dejaron_los_controles`.
 
 Fuente: sesión 2026-12-15, con el usuario presente.
+
+---
+
+## D-090 — Borradores visibles en su columna, con tope en la gerencia (2026-12-16)
+
+**Decisión.** Un borrador o borrado del área X lo ven los usuarios de:
+- X;
+- todas las sub-áreas de X;
+- los ancestros de X hasta la primera gerencia inclusive (marca de la tabla `gerencias`).
+
+Los hermanos no lo ven. Por encima de la gerencia **se corta**: un área superior (Dirección, la raíz)
+no ve borradores, salvo el Admin. Una gerencia anidada es otra columna.
+
+Ejemplo con Gerencia → Coordinación → Área:
+- lo creado en la gerencia lo ve toda la gerencia;
+- lo creado en la Coordinación A lo ven la gerencia, la coordinación y sus áreas;
+- lo creado en el Área A lo ven el Área A, su coordinación y la gerencia, pero no el Área B.
+
+Siguen igual:
+- **Ver no es gestionar.** Editar, proponer, validar, rechazar y cancelar el envío siguen con
+  `puedeGestionarArea()`, de arriba hacia abajo. Alguien del Área A ve el borrador de su
+  coordinación pero no lo toca.
+- `validado` y `aprobado` siguen públicos para todos. Lo enviado a comité va a las reuniones de
+  comité, que son públicas (D-070).
+- El solo-comité no ve borradores, el Admin ve todo, y quien gestiona un plan ve sus tareas (D-030).
+- Vale para las cinco entidades que comparten `HasVisibilityScope`.
+
+**Motivo.** Revisión de la visibilidad con el usuario. Antes, un borrador lo veía quien estuviera en
+su área o **por encima**, hasta la raíz. Eso tenía dos problemas:
+- las sub-áreas no veían lo de su coordinación o su gerencia;
+- un área por encima de las gerencias veía todos los borradores de la empresa.
+
+**Descartado.**
+- **Que la columna también edite:** se quiere que vean, no que gestionen.
+- **Tope en el primer responsable primario:** el tope es la marca de gerencia, el mismo que D-023
+  usa para los responsables.
+- **Sólo para riesgos:** dejaba reglas desparejas entre entidades que comparten el scope.
+
+**Efecto en cascada anotado (núcleo: permisos).**
+- `Area::idsColumnaBorrador()`: la columna vista desde quien mira, con el subárbol podado en las
+  gerencias de abajo y la subida hasta la gerencia.
+- `User::idsColumnaBorradorPropia()` y `User::puedeVerBorradorDeArea()`.
+- `HasVisibilityScope::scopeVisiblePara()` usa la columna en las dos ramas: el `area_id` y la rama
+  sin área por responsable.
+- El `view()` de `RiesgoPolicy`, `ControlPolicy`, `ObjetivoPolicy`, `PlanAccionPolicy` y `TareaPolicy`
+  pasa a `puedeVerBorradorDeArea()`. No se tocó ningún otro método.
+- No cambian, porque son sesgo gerencial o bandejas de trabajo y no visibilidad general:
+  `Riesgo::scopeDeCascadaArea`, `PanelRiesgos`, `PendientesService`, `RevisionInicial` y
+  `FiltrosReporte`.
+- `MANUAL_USUARIO.md` §2: las filas de Borrador y Borrado. También se corrige la de Enviado a comité,
+  que decía "la gerencia, el comité y los auditores" cuando el sistema lo trata como público.
+
+Tests:
+- `VisibilidadTest`:
+  - `el_scope_respeta_la_columna_de_borradores_con_tope_en_la_gerencia`;
+  - `la_policy_view_respeta_la_columna_de_borradores`;
+  - `por_encima_de_la_gerencia_no_se_ven_borradores`;
+  - `ver_el_borrador_de_la_coordinacion_no_habilita_editarlo`.
+- `VisibilidadSinAreaTest::una_subarea_del_responsable_ve_el_borrador_sin_area_pero_no_lo_gestiona`.
+
+Fuente: sesión 2026-12-16, con el usuario presente.
