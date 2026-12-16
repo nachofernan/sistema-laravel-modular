@@ -259,6 +259,13 @@ pinta.
   es la próxima (`ReunionComite::proxima()`), el orden del día (`PendientesService::ordenDelDia()`, la
   cola de aprobar sin flags de acción). Vista `reunion-comite/show` + `partials/fila`; la vista rápida
   del orden del día reutiliza el modal de Pendientes.
+- **Gerencia vigente (D-096)**: `gerenciaVigente()` da la gerencia contra la que se marca "lo mío".
+  Para quien tiene área propia es su `areaGerencia()`. Para quien `veTodasLasAreas()`, sale de
+  `?gerencia=` o de la sesión `Gerencia::SESION_LISTADOS`, compartida con los listados.
+  - En el `index`, alimenta el bloque `enviado` (la cola de aprobar filtrada con
+    `PendientesService::deGerencia()`) y el chip del historial (`conteosGerencia`).
+  - En el `show`, alimenta `de_mi_gerencia` en cada fila y el toggle «Solo \<gerencia\>».
+  - Una propuesta cuenta por `areaQueValida()` (`esDeGerencia()`).
 - **`ordenDelDia`**: PDF del orden del día, sólo para la próxima (si no, 404).
 - La fecha puede ser futura. `ReunionComite::opciones()` y `Actualizacion::reglasComite()` sólo
   aceptan reuniones de hoy o pasadas. Ver: `GestionRiesgos/Riesgos/Ver`; ABM:

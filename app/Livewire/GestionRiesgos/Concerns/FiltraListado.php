@@ -29,9 +29,6 @@ trait FiltraListado
 {
     use WithPagination;
 
-    /** Gerencia elegida en los listados, en la sesión; 'todas' = sin filtro. */
-    private const SESION_GERENCIA = 'gestionriesgos.listados.gerencia';
-
     #[Url(except: '')]
     public string $search = '';
 
@@ -76,7 +73,7 @@ trait FiltraListado
             return;
         }
 
-        $recordada = session(self::SESION_GERENCIA);
+        $recordada = session(Gerencia::SESION_LISTADOS);
         if ($recordada !== null) {
             $this->filtroGerencia = $recordada === 'todas' ? '' : $recordada;
 
@@ -89,7 +86,7 @@ trait FiltraListado
 
     private function recordarGerencia(): void
     {
-        session([self::SESION_GERENCIA => $this->filtroGerencia === '' ? 'todas' : $this->filtroGerencia]);
+        session([Gerencia::SESION_LISTADOS => $this->filtroGerencia === '' ? 'todas' : $this->filtroGerencia]);
     }
 
     public function updated(string $propiedad): void

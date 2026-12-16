@@ -7,10 +7,13 @@
     Con $conAcciones (orden del día de la reunión en curso, D-084) suma los botones de
     Pendientes, con $reunionId preseleccionada. En lo resuelto, un rechazo (D-083) muestra quién,
     el motivo y si volvió a borrador o se borró.
-    Vive dentro del x-data de la ficha: usa `tipo` y `procesados`.
+    Con una gerencia vigente (D-096), las filas suyas (`de_mi_gerencia`) llevan su nombre y el
+    toggle `soloMia` deja solo esas.
+    Vive dentro del x-data de la ficha: usa `tipo`, `soloMia` y `procesados`.
 --}}
 @php
     $conAcciones = $conAcciones ?? false;
+    $deMiGerencia = $fila['de_mi_gerencia'] ?? false;
     $rechazo = $origen === 'resuelto' ? ($fila['rechazo'] ?? null) : null;
     $esBaja = $naturaleza === 'baja';
     $lineas = collect($fila['lineas'] ?? []);
@@ -20,7 +23,7 @@
         : collect();
     $transicion = $origen === 'orden' && $esBaja ? collect($fila['diff']['campos'])->firstWhere('campo', 'estado') : null;
 @endphp
-<li x-show="tipo === '' || tipo === '{{ $fila['tipo'] }}'"
+<li x-show="(tipo === '' || tipo === '{{ $fila['tipo'] }}') && (! soloMia || @js($deMiGerencia))"
     class="group px-5 py-3.5 flex items-start gap-3 hover:bg-gray-50/70 transition-colors {{ $fila['junto_con'] ? 'pl-12 bg-rose-50/30' : '' }}">
 
     <span class="mt-1.5 w-2 h-2 rounded-full shrink-0 {{ match ($naturaleza) { 'alta' => 'bg-emerald-400', 'cambio' => 'bg-indigo-400', 'rechazo' => 'bg-orange-400', default => 'bg-rose-500' } }}"></span>
@@ -43,6 +46,9 @@
                 <span class="text-sm font-semibold {{ $esBaja ? 'text-gray-500 line-through decoration-rose-300' : 'text-gray-700' }}">{{ $fila['nombre'] }}</span>
             @endif
 
+            @if($deMiGerencia && ($gerenciaVigente ?? null))
+                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-700">{{ $gerenciaVigente->nombre }}</span>
+            @endif
             @if($fila['peis'] ?? false)
                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700">PEIS</span>
             @endif

@@ -6,6 +6,7 @@ use App\Models\GestionRiesgos\Actualizacion;
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Control;
 use App\Models\GestionRiesgos\Estado;
+use App\Models\GestionRiesgos\Gerencia;
 use App\Models\GestionRiesgos\ReunionComite;
 use App\Models\User;
 use Database\Seeders\GestionRiesgos\EstadoRiesgoSeeder;
@@ -18,6 +19,7 @@ use Tests\TestCase;
  * Reuniones del comité (D-061, D-070): ABM sólo para coordinación del comité y admin del módulo
  * (permiso GestionRiesgos/Comites/Gestionar); verlas es de todo el módulo. La ficha separa lo
  * resuelto en altas / cambios / bajas y la próxima reunión muestra el orden del día de Pendientes.
+ * D-096: el panel muestra lo que la gerencia de quien mira mandó al comité y lo que se le resolvió.
  */
 #[Group('gestionriesgos-flujo')]
 class ReunionComiteTest extends TestCase
@@ -295,5 +297,155 @@ class ReunionComiteTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
         $this->actingAs($colaborador)->get(route('gestionriesgos.reuniones-comite.orden-del-dia', $pasada))
             ->assertNotFound();
+    }
+
+    // --- D-096: lo que mandó mi gerencia ---
+
+    private function otraGerencia(): Area
+    {
+        return Area::factory()->gerencia()->create(['nombre' => 'Gerencia Compras', 'area_id' => $this->gerencia->area_id]);
+    }
+
+    /** Propuesta de cambio, en el estado dado, sobre un elemento aprobado. */
+    private function propuesta($entidad, string $estado, array $campos = [], array $extra = []): Actualizacion
+    {
+        return $entidad->actualizaciones()->create([
+            'user_id' => $this->usuario('responsablePrimario')->id,
+            'mensaje' => 'Propuesta',
+            'estado_id' => Estado::{$estado}()->id,
+            'data' => ['tipo' => 'cambio', 'campos' => $campos, 'diff' => ['campos' => ['nombre' => ['antes' => 'A', 'despues' => 'B']]]],
+        ] + $extra);
+    }
+
+    /** Claves de lo enviado por la gerencia, en el index. */
+    private function clavesEnviadas($respuesta): array
+    {
+        return collect($respuesta->viewData('enviado'))->flatten(1)->pluck('clave')->sort()->values()->all();
+    }
+
+    #[Test]
+    public function el_gerente_ve_lo_que_su_gerencia_mando_al_comite_aunque_no_haya_reunion_programada(): void
+    {
+        $compras = $this->otraGerencia();
+        $subarea = Area::factory()->create(['nombre' => 'Contratos', 'area_id' => $this->gerencia->id]);
+
+        $mio = Control::factory()->valorado()->create(['nombre' => 'Control de Legales', 'area_id' => $this->gerencia->id, 'estado_id' => Estado::validado()->id]);
+        $deSubarea = Control::factory()->valorado()->create(['nombre' => 'Control de Contratos', 'area_id' => $subarea->id, 'estado_id' => Estado::validado()->id]);
+        Control::factory()->valorado()->create(['nombre' => 'Control en borrador', 'area_id' => $this->gerencia->id, 'estado_id' => Estado::borrador()->id]);
+        Control::factory()->valorado()->create(['nombre' => 'Control de Compras', 'area_id' => $compras->id, 'estado_id' => Estado::validado()->id]);
+
+        $respuesta = $this->actingAs($this->usuario('responsablePrimario'))->get(route('gestionriesgos.reuniones-comite.index'))
+            ->assertOk()
+            ->assertViewHas('ordenDelDia', null)
+            ->assertViewHas('opcionesGerencia', null)
+            ->assertViewHas('gerenciaVigente', fn ($g) => $g->is($this->gerencia))
+            ->assertSee('Lo que Gerencia Legales mandó al comité')
+            ->assertSee('Control de Legales')
+            ->assertDontSee('Control de Compras')
+            ->assertDontSee('Control en borrador');
+
+        $this->assertSame(collect(["control-{$mio->id}", "control-{$deSubarea->id}"])->sort()->values()->all(), $this->clavesEnviadas($respuesta));
+    }
+
+    #[Test]
+    public function una_propuesta_de_cambio_de_area_cuenta_para_la_gerencia_que_la_envio(): void
+    {
+        $compras = $this->otraGerencia();
+        $control = Control::factory()->create(['area_id' => $compras->id, 'estado_id' => Estado::aprobado()->id]);
+        // Lleva el control de Compras a Legales: la valida y la manda Legales (D-068).
+        $propuesta = $this->propuesta($control, 'validado', ['area_id' => $this->gerencia->id]);
+
+        $legales = $this->actingAs($this->usuario('responsablePrimario'))->get(route('gestionriesgos.reuniones-comite.index'));
+        $this->assertSame(["actualizacion-{$propuesta->id}"], $this->clavesEnviadas($legales));
+
+        $gerenteCompras = User::factory()->responsablePrimario()->create(['area_id' => $compras->id]);
+        $this->assertSame([], $this->clavesEnviadas($this->actingAs($gerenteCompras)->get(route('gestionriesgos.reuniones-comite.index'))));
+    }
+
+    #[Test]
+    public function el_historial_cuenta_lo_resuelto_de_la_gerencia_del_usuario(): void
+    {
+        $compras = $this->otraGerencia();
+        $comite = $this->usuario('comite');
+        $reunion = ReunionComite::create(['numero' => '50', 'fecha' => '2026-10-01']);
+
+        foreach ([$this->gerencia, $this->gerencia, $compras] as $area) {
+            $control = Control::factory()->valorado()->create(['area_id' => $area->id, 'estado_id' => Estado::validado()->id]);
+            $this->actingAs($comite)->post(route('gestionriesgos.controles.aprobar', $control), ['comite' => ['reunion_id' => $reunion->id]]);
+        }
+        // Un cambio de Compras dado de baja después: cuenta igual para Compras, no para Legales.
+        $eliminado = Control::factory()->create(['area_id' => $compras->id, 'estado_id' => Estado::aprobado()->id]);
+        $this->resueltoEn($reunion, $eliminado, $comite, ['tipo' => 'cambio', 'eliminacion' => true, 'diff' => ['campos' => []]], 'Baja');
+        $eliminado->delete();
+
+        $this->actingAs($this->usuario('responsablePrimario'))->get(route('gestionriesgos.reuniones-comite.index'))
+            ->assertViewHas('conteos', fn ($c) => array_sum($c[$reunion->id]) === 4)
+            ->assertViewHas('conteosGerencia', [$reunion->id => 2])
+            ->assertSee('2 de Gerencia Legales');
+
+        $gerenteCompras = User::factory()->responsablePrimario()->create(['area_id' => $compras->id]);
+        $this->actingAs($gerenteCompras)->get(route('gestionriesgos.reuniones-comite.index'))
+            ->assertViewHas('conteosGerencia', [$reunion->id => 2]);
+    }
+
+    #[Test]
+    public function la_ficha_marca_lo_resuelto_de_mi_gerencia(): void
+    {
+        $compras = $this->otraGerencia();
+        $comite = $this->usuario('comite');
+        $reunion = ReunionComite::create(['numero' => '51', 'fecha' => '2026-10-01']);
+
+        $mio = Control::factory()->valorado()->create(['nombre' => 'Control de Legales', 'area_id' => $this->gerencia->id, 'estado_id' => Estado::validado()->id]);
+        $ajeno = Control::factory()->valorado()->create(['nombre' => 'Control de Compras', 'area_id' => $compras->id, 'estado_id' => Estado::validado()->id]);
+        $this->actingAs($comite)->post(route('gestionriesgos.controles.aprobar', $mio), ['comite' => ['reunion_id' => $reunion->id]]);
+        $this->actingAs($comite)->post(route('gestionriesgos.controles.aprobar', $ajeno), ['comite' => ['reunion_id' => $reunion->id]]);
+
+        // Una propuesta de Legales rechazada en la reunión.
+        $aprobado = Control::factory()->create(['area_id' => $this->gerencia->id, 'estado_id' => Estado::aprobado()->id]);
+        $rechazada = $this->propuesta($aprobado, 'validado', [], [
+            'rechazado_por_id' => $comite->id, 'rechazado_en' => now(), 'motivo_rechazo' => 'No', 'reunion_comite_id' => $reunion->id,
+        ]);
+
+        $this->actingAs($this->usuario('responsablePrimario'))->get(route('gestionriesgos.reuniones-comite.show', $reunion))
+            ->assertOk()
+            ->assertViewHas('resuelto', fn ($r) => collect($r['alta'])->mapWithKeys(fn ($f) => [$f['nombre'] => $f['de_mi_gerencia']])->all()
+                    === ['Control de Legales' => true, 'Control de Compras' => false]
+                && $r['rechazo'][0]['clave'] === "resuelto-{$rechazada->id}"
+                && $r['rechazo'][0]['de_mi_gerencia'] === true)
+            ->assertSee('Solo Gerencia Legales');
+
+        // Quien ve todo, con "Todas", no tiene marca ni toggle.
+        $this->actingAs($comite)->get(route('gestionriesgos.reuniones-comite.show', $reunion))
+            ->assertViewHas('gerenciaVigente', null)
+            ->assertViewHas('resuelto', fn ($r) => collect($r)->flatten(1)->every(fn ($f) => $f['de_mi_gerencia'] === false))
+            ->assertDontSee('Solo Gerencia');
+    }
+
+    #[Test]
+    public function el_comite_elige_gerencia_y_queda_recordada_con_los_listados(): void
+    {
+        $compras = $this->otraGerencia();
+        $comite = $this->usuario('comite');
+        $deLegales = Control::factory()->valorado()->create(['area_id' => $this->gerencia->id, 'estado_id' => Estado::validado()->id]);
+        $deCompras = Control::factory()->valorado()->create(['area_id' => $compras->id, 'estado_id' => Estado::validado()->id]);
+
+        // Arranca en "Todas": ve todo lo enviado y puede elegir.
+        $todas = $this->actingAs($comite)->get(route('gestionriesgos.reuniones-comite.index'))
+            ->assertViewHas('gerenciaVigente', null)
+            ->assertViewHas('opcionesGerencia', fn ($o) => $o->pluck('id')->contains($compras->id));
+        $this->assertSame(collect(["control-{$deLegales->id}", "control-{$deCompras->id}"])->sort()->values()->all(), $this->clavesEnviadas($todas));
+
+        $elegida = $this->actingAs($comite)->get(route('gestionriesgos.reuniones-comite.index', ['gerencia' => $compras->id]))
+            ->assertSessionHas(Gerencia::SESION_LISTADOS, (string) $compras->id);
+        $this->assertSame(["control-{$deCompras->id}"], $this->clavesEnviadas($elegida));
+
+        // Sin parámetro, sigue en la recordada.
+        $recordada = $this->actingAs($comite)->get(route('gestionriesgos.reuniones-comite.index'))
+            ->assertViewHas('gerenciaVigente', fn ($g) => $g->is($compras));
+        $this->assertSame(["control-{$deCompras->id}"], $this->clavesEnviadas($recordada));
+
+        $this->actingAs($comite)->get(route('gestionriesgos.reuniones-comite.index', ['gerencia' => 'todas']))
+            ->assertSessionHas(Gerencia::SESION_LISTADOS, 'todas')
+            ->assertViewHas('gerenciaVigente', null);
     }
 }

@@ -4,6 +4,8 @@
 {{--
     Listado de reuniones (D-070): arriba la próxima con su orden del día (lo que espera al comité
     en Pendientes); abajo las demás, con lo resuelto en cada una en altas / cambios / bajas / rechazos.
+    D-096: entre las dos, lo que la gerencia vigente mandó al comité (haya o no reunión programada),
+    y en el historial cuánto de lo resuelto es de esa gerencia. Quien ve todas las áreas la elige.
 --}}
 @php
     $chips = [
@@ -103,6 +105,77 @@
         </div>
     @endif
 
+    {{-- Lo que la gerencia mandó al comité (D-096) --}}
+    @if($enviado !== null)
+        @php $totalEnviado = array_sum(array_map('count', $enviado)); @endphp
+        {{-- Colapsado por defecto: con muchos envíos empujaría el historial hacia abajo. --}}
+        <div x-data="{ abierto: false }" class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div x-on:click="abierto = ! abierto" class="px-5 py-3 flex flex-wrap items-center justify-between gap-3 cursor-pointer hover:bg-gray-50 transition-colors"
+                 :class="abierto ? 'border-b border-gray-100' : ''">
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-gray-400 transition-transform" :class="abierto ? 'rotate-90' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    <div>
+                    <h3 class="text-sm font-bold text-gray-700">
+                        {{ $gerenciaVigente ? 'Lo que '.$gerenciaVigente->nombre.' mandó al comité' : 'Lo que las gerencias mandaron al comité' }}
+                    </h3>
+                    <p class="text-xs text-gray-400">Enviado a comité y esperando su decisión, esté o no programada la reunión.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    @if($opcionesGerencia !== null)
+                        <form x-on:click.stop method="GET" action="{{ route('gestionriesgos.reuniones-comite.index') }}">
+                            <select name="gerencia" onchange="this.form.submit()"
+                                    class="text-sm border-gray-300 rounded-md py-1 pr-8 focus:border-indigo-400 focus:ring-indigo-400">
+                                <option value="todas">Todas las gerencias</option>
+                                @foreach($opcionesGerencia as $opcion)
+                                    <option value="{{ $opcion->id }}" @selected($gerenciaVigente?->id === $opcion->id)>{{ $opcion->nombre }}</option>
+                                @endforeach
+                            </select>
+                        </form>
+                    @endif
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap {{ $totalEnviado > 0 ? 'bg-violet-100 text-violet-700' : 'bg-gray-100 text-gray-400' }}">{{ $totalEnviado }} {{ $totalEnviado === 1 ? 'elemento' : 'elementos' }}</span>
+                </div>
+            </div>
+            <div x-show="abierto" x-collapse x-cloak>
+            @if($totalEnviado > 0)
+                <ul class="divide-y divide-gray-100">
+                    @foreach($enviado as $naturaleza => $filas)
+                        @foreach($filas as $fila)
+                            <li class="flex items-start gap-3 px-5 py-3">
+                                <span class="shrink-0 mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $chips[$naturaleza][1] }}">
+                                    {{ ['alta' => 'Alta', 'cambio' => 'Cambio', 'baja' => 'Baja'][$naturaleza] }}
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="text-[10px] font-bold text-gray-400 uppercase">{{ $fila['tipo_label'] }}</span>
+                                        @if($fila['puede_ver'] && $fila['url'])
+                                            <a href="{{ $fila['url'] }}" class="text-sm font-semibold text-gray-800 hover:text-indigo-600">{{ $fila['nombre'] }}</a>
+                                        @else
+                                            <span class="text-sm font-semibold text-gray-700">{{ $fila['nombre'] }}</span>
+                                        @endif
+                                    </div>
+                                    <p class="text-xs text-gray-400 mt-0.5">
+                                        {{ $fila['area'] }}
+                                        @if($fila['propietario']) &middot; {{ $fila['propietario'] }} @endif
+                                        @if($fila['fecha'] ?? null) &middot; <span title="{{ $fila['fecha_completa'] }}">{{ $fila['fecha'] }}</span> @endif
+                                    </p>
+                                    @if($naturaleza === 'cambio' && ! empty($fila['lineas']))
+                                        <p class="text-xs text-gray-600 mt-0.5 truncate">{{ $fila['lineas'][0] }}@if(count($fila['lineas']) > 1) <span class="text-gray-400">y {{ count($fila['lineas']) - 1 }} más…</span>@endif</p>
+                                    @endif
+                                </div>
+                            </li>
+                        @endforeach
+                    @endforeach
+                </ul>
+            @else
+                <p class="px-5 py-6 text-center text-sm text-gray-400 italic">
+                    {{ $gerenciaVigente ? 'La gerencia no tiene nada esperando al comité.' : 'No hay nada esperando al comité.' }}
+                </p>
+            @endif
+            </div>
+        </div>
+    @endif
+
     {{-- Resto de las reuniones --}}
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
@@ -124,6 +197,12 @@
                                 <span class="text-sm font-bold text-gray-800 group-hover:text-indigo-600">Reunión N° {{ $reunion->numero }}</span>
                                 @if($reunion->situacion !== 'realizada')
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $badges[$reunion->situacion][1] }}">{{ $badges[$reunion->situacion][0] }}</span>
+                                @endif
+                                @if(($conteosGerencia[$reunion->id] ?? 0) > 0)
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 text-violet-700"
+                                          title="Resoluciones de {{ $gerenciaVigente->nombre }}">
+                                        {{ $conteosGerencia[$reunion->id] }} de {{ $gerenciaVigente->nombre }}
+                                    </span>
                                 @endif
                             </div>
                             <p class="text-xs text-gray-400 mt-0.5">

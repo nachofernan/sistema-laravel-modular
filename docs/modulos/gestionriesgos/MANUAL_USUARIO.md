@@ -225,6 +225,12 @@ editarlas o borrarlas es de la coordinación del comité.
     se entra a Pendientes.
   - **Resuelto en la reunión**: lo que se aprobó o estableció con esa reunión elegida, también en
     Altas, Cambios y Bajas.
+- **Lo que tu gerencia mandó al comité** aparece en un bloque propio, debajo de la próxima reunión,
+  aunque no haya ninguna programada. Muestra lo enviado a comité por tu gerencia y sus áreas que
+  todavía espera la decisión. El bloque arranca plegado con la cantidad; se despliega con un clic. Admin, comité e Integridad eligen la gerencia en un selector, que
+  arranca en "Todas" y se recuerda igual que en los listados.
+- **En el historial**, cada reunión indica cuántas resoluciones fueron de tu gerencia. En su ficha,
+  esas filas llevan el nombre de la gerencia y el botón «Solo \<gerencia\>» deja solo esas.
 - **Las reuniones pasadas** muestran solo lo resuelto. Los rechazos todavía no quedan asociados a
   una reunión.
 

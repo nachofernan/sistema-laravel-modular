@@ -18,6 +18,12 @@ class Gerencia extends Model
 
     protected $fillable = ['area_id'];
 
+    /**
+     * Gerencia elegida en los listados y en el panel de reuniones de comité, en la sesión
+     * (D-095, D-096); 'todas' = sin filtro.
+     */
+    public const SESION_LISTADOS = 'gestionriesgos.listados.gerencia';
+
     /** Relación cross-base resuelta en Eloquent (sin FK). */
     public function area(): BelongsTo
     {

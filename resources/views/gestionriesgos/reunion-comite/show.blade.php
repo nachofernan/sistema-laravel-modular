@@ -8,6 +8,8 @@
       En la próxima, en solo lectura. En la en curso (D-084: la de hoy, o una futura marcada
       realizada) con los botones de Pendientes y la reunión preseleccionada.
     - Lo resuelto suma los rechazos del comité en la reunión (D-083).
+    - D-096: con una gerencia vigente ($gerenciaVigente), las filas suyas llevan su marca, la cabecera
+      cuenta cuántas son y un toggle deja solo esas.
     Todo se pinta en Blade; Alpine sólo elige vista, pestaña y tipo (en la query string).
 --}}
 @php
@@ -26,6 +28,9 @@
         )] + $secciones;
     }
     $conteos = array_map(fn ($porNaturaleza) => array_map('count', $porNaturaleza), $secciones);
+    $conteosMia = array_map(fn ($porNaturaleza) => array_map(
+        fn ($filas) => count(array_filter($filas, fn ($f) => $f['de_mi_gerencia'] ?? false)), $porNaturaleza,
+    ), $secciones);
     $totales = array_map('array_sum', $conteos);
 
     $tiposPresentes = collect($secciones)->flatMap(fn ($s) => collect($s)->flatten(1)->pluck('tipo'))->filter()->unique();
@@ -51,15 +56,16 @@
 <div class="space-y-6"
      x-data="{
         conteos: @js($conteos),
-        vista: null, tab: null, tipo: '',
+        vista: null, tab: null, tipo: '', soloMia: false,
         procesados: [],
         init() {
             const p = new URLSearchParams(location.search);
             const vistas = Object.keys(this.conteos);
             this.vista = vistas.includes(p.get('vista')) ? p.get('vista') : vistas[0];
             this.tipo = p.get('tipo') ?? '';
+            this.soloMia = @js((bool) $gerenciaVigente) && p.get('mia') === '1';
             this.tab = Object.keys(this.conteos[this.vista]).includes(p.get('tab')) ? p.get('tab') : this.primeraPestana();
-            ['vista', 'tab', 'tipo'].forEach(k => this.$watch(k, () => this.sincronizar()));
+            ['vista', 'tab', 'tipo', 'soloMia'].forEach(k => this.$watch(k, () => this.sincronizar()));
         },
         primeraPestana() {
             return Object.keys(this.conteos[this.vista]).find(n => this.conteos[this.vista][n] > 0) ?? 'alta';
@@ -70,6 +76,7 @@
             p.set('vista', this.vista);
             p.set('tab', this.tab);
             if (this.tipo) p.set('tipo', this.tipo);
+            if (this.soloMia) p.set('mia', '1');
             history.replaceState(null, '', location.pathname + '?' + p.toString());
         },
      }"
@@ -159,6 +166,9 @@
                                     <span class="ml-auto text-xs font-semibold text-violet-700">{{ $conteos['orden'][$naturaleza] }} por tratar</span>
                                 @endif
                             </p>
+                            @if($gerenciaVigente && $conteosMia['resuelto'][$naturaleza] > 0)
+                                <p class="text-[11px] font-semibold text-violet-700">{{ $conteosMia['resuelto'][$naturaleza] }} de {{ $gerenciaVigente->nombre }}</p>
+                            @endif
                         </div>
                     @endforeach
                 </div>
@@ -219,9 +229,10 @@
                     @endforeach
                 </div>
 
-                {{-- Filtro por tipo de elemento --}}
-                @if($tiposPresentes->count() > 1)
+                {{-- Filtro por tipo de elemento y por gerencia (D-096) --}}
+                @if($tiposPresentes->count() > 1 || $gerenciaVigente)
                     <div class="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center gap-2">
+                        @if($tiposPresentes->count() > 1)
                         <button type="button" x-on:click="tipo = ''"
                                 class="px-2.5 py-1 rounded-full text-xs font-semibold transition-colors"
                                 :class="tipo === '' ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'">Todos</button>
@@ -230,6 +241,15 @@
                                     class="px-2.5 py-1 rounded-full text-xs font-semibold transition-colors"
                                     :class="tipo === '{{ $clave }}' ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'">{{ $cfg['label'] }}</button>
                         @endforeach
+                        @endif
+                        @if($gerenciaVigente)
+                            <button type="button" x-on:click="soloMia = ! soloMia"
+                                    class="ml-auto px-2.5 py-1 rounded-full text-xs font-semibold transition-colors"
+                                    :class="soloMia ? 'bg-violet-600 text-white' : 'bg-violet-50 text-violet-700 hover:bg-violet-100'">
+                                Solo {{ $gerenciaVigente->nombre }}
+                                <span class="opacity-70">({{ array_sum($conteosMia[$vista]) }})</span>
+                            </button>
+                        @endif
                     </div>
                 @endif
 
@@ -238,7 +258,7 @@
                         @if(count($filas))
                             <ul class="divide-y divide-gray-100">
                                 @foreach($filas as $fila)
-                                    @include('gestionriesgos.reunion-comite.partials.fila', ['fila' => $fila, 'origen' => $vista, 'naturaleza' => $naturaleza, 'conAcciones' => $vista === 'orden' && $enCurso, 'reunionId' => $reunion->id])
+                                    @include('gestionriesgos.reunion-comite.partials.fila', ['fila' => $fila, 'origen' => $vista, 'naturaleza' => $naturaleza, 'conAcciones' => $vista === 'orden' && $enCurso, 'reunionId' => $reunion->id, 'gerenciaVigente' => $gerenciaVigente])
                                 @endforeach
                             </ul>
                         @else

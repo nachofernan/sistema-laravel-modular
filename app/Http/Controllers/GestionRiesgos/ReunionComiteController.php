@@ -4,6 +4,8 @@ namespace App\Http\Controllers\GestionRiesgos;
 
 use App\Http\Controllers\Controller;
 use App\Models\GestionRiesgos\Actualizacion;
+use App\Models\GestionRiesgos\Area;
+use App\Models\GestionRiesgos\Gerencia;
 use App\Models\GestionRiesgos\ReunionComite;
 use App\Models\User;
 use App\Services\GestionRiesgos\PendientesService;
@@ -20,16 +22,32 @@ use PhpOffice\PhpWord\Settings;
  * cada una separado en altas, cambios y bajas y, en la próxima, el orden del día (lo que espera
  * al comité en Pendientes). Acceso: ver ReunionComitePolicy (ver, todo el módulo; gestionar,
  * coordinación del comité y admin).
+ *
+ * D-096: el panel muestra además lo que la gerencia de quien mira mandó al comité y lo que se le
+ * resolvió en cada reunión (ver gerenciaVigente()).
  */
 class ReunionComiteController extends Controller
 {
+    /**
+     * Listado: la próxima reunión, lo que la gerencia vigente mandó al comité (D-096: haya o no
+     * reunión programada; la cola de aprobar filtrada por gerencia) y el historial, con lo
+     * resuelto en cada reunión y cuánto de eso es de la gerencia.
+     * Tests: el_gerente_ve_lo_que_su_gerencia_mando_al_comite_aunque_no_haya_reunion_programada,
+     * el_historial_cuenta_lo_resuelto_de_la_gerencia_del_usuario.
+     */
     public function index(Request $request, PendientesService $pendientes)
     {
         $this->authorize('viewAny', ReunionComite::class);
 
+        $user = $request->user();
         $proxima = ReunionComite::proxima();
+        $filtro = $this->gerenciaVigente($request);
+        $conBorrados = $this->conBorrados();
 
-        $reuniones = ReunionComite::with(['actualizaciones' => fn ($q) => $q->with(['registrosComite', 'aprobacionOriginal.registrosComite'])])
+        $reuniones = ReunionComite::with(['actualizaciones' => fn ($q) => $q->with([
+            'actualizable' => fn (MorphTo $morph) => $morph->constrain($conBorrados),
+            'registrosComite', 'aprobacionOriginal.registrosComite',
+        ])])
             ->when($proxima, fn ($q) => $q->whereKeyNot($proxima->id))
             ->orderByDesc('fecha')
             ->orderByDesc('id')
@@ -39,11 +57,25 @@ class ReunionComiteController extends Controller
             $r->id => array_map(fn ($items) => $items->count(), $r->resueltoPorNaturaleza()),
         ]);
 
-        $ordenDelDia = $proxima
-            ? array_map('count', $pendientes->ordenDelDia($request->user())['colas'])
+        $conteosGerencia = $filtro['ids'] === null ? [] : $reuniones->getCollection()->mapWithKeys(fn (ReunionComite $r) => [
+            $r->id => collect($r->resueltoPorNaturaleza())->flatten(1)
+                ->filter(fn (Actualizacion $a) => $this->esDeGerencia($a, $filtro['ids']))->count(),
+        ])->all();
+
+        $orden = $pendientes->ordenDelDia($user);
+        $ordenDelDia = $proxima ? array_map('count', $orden['colas']) : null;
+
+        // Lo enviado por la gerencia: con "Todas" (quien ve todo), la cola entera.
+        $enviado = $filtro['gerencia'] || $filtro['opciones'] !== null
+            ? array_map(fn ($claves) => collect($claves)->map(fn ($clave) => $orden['detalles'][$clave])
+                ->filter(fn ($d) => $filtro['ids'] === null || PendientesService::deGerencia($d, $filtro['ids']))
+                ->values()->all(), $orden['colas'])
             : null;
 
-        return view('gestionriesgos.reunion-comite.index', compact('reuniones', 'conteos', 'proxima', 'ordenDelDia'));
+        return view('gestionriesgos.reunion-comite.index', compact('reuniones', 'conteos', 'proxima', 'ordenDelDia', 'enviado', 'conteosGerencia') + [
+            'gerenciaVigente' => $filtro['gerencia'],
+            'opcionesGerencia' => $filtro['opciones'],
+        ]);
     }
 
     public function create()
@@ -77,15 +109,22 @@ class ReunionComiteController extends Controller
 
         $user = $request->user();
         $this->cargarResuelto($reunion);
+        ['gerencia' => $gerencia, 'ids' => $ids] = $this->gerenciaVigente($request);
 
         $resuelto = array_map(
-            fn ($items) => $items->map(fn (Actualizacion $a) => $this->filaResuelta($user, $a))
+            fn ($items) => $items->map(fn (Actualizacion $a) => $this->filaResuelta($user, $a, $ids))
                 ->sortBy([['orden_tipo', 'asc'], ['fecha_orden', 'asc']])->values()->all(),
             $reunion->resueltoPorNaturaleza(),
         );
 
         $enCurso = $reunion->estaEnCurso();
         $ordenDelDia = $reunion->tieneOrdenDelDia() ? $pendientes->ordenDelDia($user, conAcciones: $enCurso) : null;
+        if ($ordenDelDia) {
+            $ordenDelDia['detalles'] = array_map(
+                fn (array $d) => $d + ['de_mi_gerencia' => $ids !== null && PendientesService::deGerencia($d, $ids)],
+                $ordenDelDia['detalles'],
+            );
+        }
 
         return view('gestionriesgos.reunion-comite.show', [
             'reunion' => $reunion,
@@ -93,6 +132,7 @@ class ReunionComiteController extends Controller
             'ordenDelDia' => $ordenDelDia,
             'enCurso' => $enCurso,
             'tipos' => PendientesService::TIPOS,
+            'gerenciaVigente' => $gerencia,
         ]);
     }
 
@@ -273,15 +313,78 @@ class ReunionComiteController extends Controller
     }
 
     /**
+     * Gerencia contra la que el panel marca "lo mío" (D-096). Quien tiene área propia ve fija la
+     * de su área. Quien ve todas las áreas (comité, admin, UI) la elige: viene en ?gerencia= o,
+     * si no, la recordada en la sesión que comparte con los listados (D-095), y arranca en
+     * "Todas". ids null = sin filtro; opciones null = no elige.
+     * Test: el_comite_elige_gerencia_y_queda_recordada_con_los_listados.
+     *
+     * @return array{gerencia: ?Area, ids: ?list<int>, opciones: ?\Illuminate\Support\Collection}
+     */
+    private function gerenciaVigente(Request $request): array
+    {
+        $user = $request->user();
+
+        if (! $user->veTodasLasAreas()) {
+            $gerencia = $user->areaGerencia();
+
+            return ['gerencia' => $gerencia, 'ids' => $gerencia?->obtenerIdsSubarbol(), 'opciones' => null];
+        }
+
+        $opciones = Area::whereIn('id', Gerencia::pluck('area_id'))->orderBy('nombre')->get(['id', 'nombre']);
+
+        if ($request->query->has('gerencia')) {
+            $elegida = $opciones->firstWhere('id', (int) $request->query('gerencia'));
+            session([Gerencia::SESION_LISTADOS => $elegida ? (string) $elegida->id : 'todas']);
+        } else {
+            $recordada = session(Gerencia::SESION_LISTADOS);
+            $elegida = $recordada && $recordada !== 'todas' ? $opciones->firstWhere('id', (int) $recordada) : null;
+        }
+
+        // Las opciones vienen recortadas (id, nombre): el subárbol se pide al modelo completo.
+        $gerencia = $elegida ? Area::find($elegida->id) : null;
+
+        return ['gerencia' => $gerencia, 'ids' => $gerencia?->obtenerIdsSubarbol(), 'opciones' => $opciones];
+    }
+
+    /**
+     * Si un registro resuelto en una reunión es de la gerencia (D-096). Una propuesta cuenta para
+     * el área que la mandó (Actualizacion::areaQueValida(), D-068); lo demás, para el área del
+     * elemento, borrado o no.
+     * Tests: el_historial_cuenta_lo_resuelto_de_la_gerencia_del_usuario, la_ficha_marca_lo_resuelto_de_mi_gerencia.
+     *
+     * @param  list<int>  $ids
+     */
+    private function esDeGerencia(Actualizacion $registro, array $ids): bool
+    {
+        $aprobacion = ($registro->data['tipo'] ?? null) === 'comite' ? ($registro->aprobacionOriginal ?? $registro) : $registro;
+
+        if (($aprobacion->data['tipo'] ?? null) === 'cambio') {
+            // Misma entidad, ya cargada (con borrados) en el registro.
+            $aprobacion->setRelation('actualizable', $registro->actualizable);
+
+            return in_array($aprobacion->areaQueValida(), $ids);
+        }
+
+        return in_array($registro->actualizable?->area_id, $ids);
+    }
+
+    /** Constraint del morph para traer los elementos dados de baja (soft delete) con su área. */
+    private function conBorrados(): array
+    {
+        return array_fill_keys(
+            array_column(PendientesService::TIPOS, 'modelo'),
+            fn ($q) => $q->withTrashed()->with('area'),
+        );
+    }
+
+    /**
      * Lo que la ficha necesita de cada registro de la reunión. Los elementos dados de baja están
      * borrados (soft delete): se traen igual para poder nombrarlos.
      */
     private function cargarResuelto(ReunionComite $reunion): void
     {
-        $conBorrados = array_fill_keys(
-            array_column(PendientesService::TIPOS, 'modelo'),
-            fn ($q) => $q->withTrashed()->with('area'),
-        );
+        $conBorrados = $this->conBorrados();
 
         $reunion->load(['actualizaciones' => fn ($q) => $q->with([
             'actualizable' => fn (MorphTo $morph) => $morph->constrain($conBorrados),
@@ -294,9 +397,9 @@ class ReunionComiteController extends Controller
      * Una fila de lo resuelto, con la misma forma que usan las filas de Pendientes donde se
      * puede (tipo, nombre, área, líneas de cambio, motivo). $registro es el asociado a la reunión;
      * si es una carga de comité posterior, los datos de la decisión salen de la aprobación que
-     * completa.
+     * completa. $idsGerencia marca si es de la gerencia vigente (D-096); null = sin filtro.
      */
-    private function filaResuelta(User $user, Actualizacion $registro): array
+    private function filaResuelta(User $user, Actualizacion $registro, ?array $idsGerencia = null): array
     {
         $esCargaPosterior = ($registro->data['tipo'] ?? null) === 'comite';
         $esRechazo = $registro->rechazado_por_id !== null;
@@ -326,6 +429,7 @@ class ReunionComiteController extends Controller
             'mensaje' => $esPropuesta ? $aprobacion->mensaje : null,
             'junto_con' => $juntoConId ? true : false,
             'carga_posterior' => $esCargaPosterior ? $registro->user?->realname : null,
+            'de_mi_gerencia' => $idsGerencia !== null && $this->esDeGerencia($registro, $idsGerencia),
             'rechazo' => $esRechazo ? [
                 'por' => $registro->rechazadoPor?->realname,
                 'motivo' => $registro->motivo_rechazo,

@@ -85,6 +85,18 @@ class PendientesService
     }
 
     /**
+     * Si una fila de Pendientes / orden del día es de la gerencia cuyos ids se pasan (D-096): una
+     * propuesta cuenta para el área que la mandó (área de envío), una entidad para la suya.
+     * Test: una_propuesta_de_cambio_de_area_cuenta_para_la_gerencia_que_la_envio.
+     *
+     * @param  list<int>  $idsGerencia
+     */
+    public static function deGerencia(array $detalle, array $idsGerencia): bool
+    {
+        return in_array($detalle['area_envio_id'] ?? $detalle['area_id'], $idsGerencia);
+    }
+
+    /**
      * Las filas de la pantalla ordenadas en colas (validar con rol de gerente,
      * aprobar con rol de comité: con doble rol no se mezclan, D-052) y, dentro de
      * cada cola, por naturaleza: alta, cambio o baja (D-059). Cada fila es la clave
@@ -329,6 +341,8 @@ class PendientesService
             'tipo_label' => $tipo ? self::TIPOS[$tipo]['singular'] : 'Elemento',
             'nombre' => $entidad?->nombre ?? '(elemento eliminado)',
             'area_id' => $entidad?->area_id,
+            // La gerencia que la mandó al comité: la de destino si la lleva a otra (D-068, D-096).
+            'area_envio_id' => $actualizacion->areaQueValida(),
             'area' => $entidad?->area?->nombre ?? 'Sin área',
             'propietario' => $actualizacion->user?->realname,
             'fecha' => $actualizacion->created_at?->diffForHumans(),

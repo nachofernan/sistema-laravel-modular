@@ -3484,3 +3484,45 @@ Tests: `ListadosTest`:
 - `los_peis_de_otra_area_se_ven_y_se_filtran_por_clasificacion`.
 
 Fuente: sesión 2026-12-16, con el usuario presente.
+
+## D-096 — Reuniones de comité: lo que mandó mi gerencia y lo que se le resolvió (2026-12-16)
+
+Amplía D-070 (el panel de reuniones). No cambia el esquema ni los permisos: es visibilidad dentro
+de una pantalla que ya ve todo el módulo.
+
+- **"Lo mío" es lo de la gerencia, no lo de la persona.** Cuenta lo que tiene el área en el subárbol
+  de la gerencia, la haya enviado quien la haya enviado. Una propuesta de cambio cuenta para el área
+  que la mandó (`Actualizacion::areaQueValida()`): si lleva el elemento a otra gerencia, es la de
+  destino (D-068).
+- **Index: bloque «Lo que \<gerencia\> mandó al comité».** Es la cola de aprobar
+  (`PendientesService::ordenDelDia()`) filtrada por la gerencia, y aparece haya o no una próxima
+  reunión programada. Lo enviado no queda asociado a ninguna reunión hasta que el comité lo resuelve.
+  Arranca **plegado**: el encabezado muestra cuántos elementos son y el listado se despliega al hacer
+  clic, para que el historial no quede muy abajo.
+- **Historial:** cada reunión lleva un chip «N de \<gerencia\>» con cuánto de lo resuelto es de la
+  gerencia. Los elementos dados de baja cuentan igual.
+- **Ficha de la reunión:** las filas de la gerencia llevan su nombre, la cabecera cuenta cuántas son
+  y un toggle «Solo \<gerencia\>» deja solo esas. Aplica a lo resuelto, rechazos incluidos, y al orden
+  del día.
+- **Quién ve qué gerencia:** quien tiene área propia ve fija su gerencia (`areaGerencia()`). Quien ve
+  todas las áreas (admin, comité, Integridad) la elige en un selector del index. Arranca en "Todas" y
+  se recuerda en la misma sesión que los listados (D-095). La clave pasa a
+  `Gerencia::SESION_LISTADOS`. Con "Todas" el bloque muestra todo lo enviado, sin chips ni toggle.
+
+**Motivo.** Pedido del usuario, en el rol de gerente de Legales: ver en el panel lo que su gerencia
+tiene en el comité, aunque no haya reunión programada, y qué se le resolvió en cada reunión pasada.
+
+**Descartado.**
+- "Solo lo que envié yo": para Control, Objetivo, Plan y Tarea, el emisor queda solo en el historial,
+  y para un gerente lo relevante es su gerencia.
+- Ocultarle el bloque al comité: con el selector puede mirar el panel como lo ve una gerencia.
+- Guardar `gerencia_id` en el envío: se deduce del área sin migración.
+
+Tests: `ReunionComiteTest`:
+- `el_gerente_ve_lo_que_su_gerencia_mando_al_comite_aunque_no_haya_reunion_programada`;
+- `una_propuesta_de_cambio_de_area_cuenta_para_la_gerencia_que_la_envio`;
+- `el_historial_cuenta_lo_resuelto_de_la_gerencia_del_usuario`;
+- `la_ficha_marca_lo_resuelto_de_mi_gerencia`;
+- `el_comite_elige_gerencia_y_queda_recordada_con_los_listados`.
+
+Fuente: sesión 2026-12-16, con el usuario presente.

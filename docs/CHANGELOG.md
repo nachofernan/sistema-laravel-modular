@@ -11,6 +11,15 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-16
 
+### Gestión de Riesgos — reuniones de comité: lo que mandó mi gerencia (D-096)
+- **Bloque «Lo que \<gerencia\> mandó al comité» en el panel de reuniones:** lo enviado que espera
+  decisión, haya o no una reunión programada.
+- **Cada reunión del historial cuenta cuántas resoluciones fueron de la gerencia.** En la ficha, esas
+  filas se marcan y se pueden dejar solas con «Solo \<gerencia\>».
+- **Admin, comité e Integridad eligen la gerencia.** Se recuerda junto con la de los listados.
+- El bloque arranca plegado, con la cantidad en el encabezado.
+- Detalle: `docs/updates/2026-12-16_comite-mi-gerencia.md`.
+
 ### Gestión de Riesgos — los listados arrancan en la gerencia del usuario (D-095)
 - **Riesgos, Controles, Objetivos y Planes arrancan filtrados por la gerencia del usuario.**
   Admin, comité e Integridad arrancan en "Todas".
