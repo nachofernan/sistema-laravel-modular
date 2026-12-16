@@ -3397,3 +3397,58 @@ Tests:
 - Los tests de firma y de marcar revisado desde la ficha pasan por el panel.
 
 Fuente: sesión 2026-12-16, con el usuario presente.
+
+---
+
+## D-094 — Revisión inicial: cuestionario y eje del control, valor del plan y fecha de las tareas son obligatorios (2026-12-16)
+
+**Decisión.** Cambia la severidad de estas reglas del catálogo de la revisión inicial (D-024):
+- **Control sin cuestionario** (`sin_cuestionario`): de advertencia a **error**.
+- **Control sin eje** (`sin_eje`): de advertencia a **error**.
+- **Plan sin valor estimado** (`sin_valor`): de advertencia a **error**.
+- **Plan con tareas sin fecha** (`tareas_sin_fecha`, D-091): de advertencia a **error**.
+  - La fecha se carga en la ficha de cada tarea. Si la tarea tiene una propuesta de fecha enviada
+    a comité, el ítem del plan queda **en curso** y no bloquea
+    (`DetectorInconsistencias::tieneFechaPropuesta()`). En borrador no cuenta (D-024); en la
+    vista previa de "Validar y firmar", sí.
+  - Si el comité rechaza esa fecha, se anula la firma del plan que se apoyaba en ella:
+    `elementosQueToca()` devuelve los planes de la tarea.
+- **Se elimina** la advertencia `mitigacion_en_cero`: el valor del control sale del cuestionario,
+  así que un 0 es lo que contestó el área, no un dato faltante.
+
+**Checklist con la eliminación propuesta** (ajuste de D-093). Proponer el borrado no arregla los
+temas: hace que dejen de importar. Con la eliminación propuesta, ya sea en borrador o enviada,
+el panel lo muestra así:
+- dice "Se propone eliminarlo", con una leyenda que explica qué pasa si el comité la aprueba o la
+  rechaza;
+- los ítems quedan grises (estado `eliminacion`), sin contar como resueltos y sin barra de
+  progreso;
+- deja de ofrecer "Proponer eliminación".
+
+Además, errores y advertencias se cuentan por el estado del checklist: lo propuesto en borrador
+ya no deshabilita «Enviar a comité y completar». `firmar()` igual vuelve a chequear del lado del
+servidor.
+
+Sin cambios: el control sin riesgos, el plan sin riesgos o sin tareas y las tareas vencidas
+siguen como advertencia. En el riesgo, "impacto o probabilidad en 0" ya no existía en el detector
+(lo reemplazó el recálculo obligatorio, D-046): se saca de la guía, donde había quedado.
+
+**Motivo.** Decisión del usuario: el cuestionario del control y el del plan son la forma de
+valorarlos, y una tarea sin fecha no se puede seguir. Esto cierra el "catálogo en revisión" que
+dejaba abierta la guía.
+
+**Efecto.** Las firmas ya hechas no se tocan (la firma no se anula por cambios posteriores, D-024).
+Los elementos sin firmar que estaban en esta situación pasan a tener errores.
+
+Tests:
+- `DetectorInconsistenciasTest`:
+  - `un_control_sin_cuestionario_es_error_y_sin_riesgos_advertencia`;
+  - `un_control_sin_eje_es_error`;
+  - `un_plan_sin_riesgos_ni_tareas_es_advertencia_y_sin_valor_error`;
+  - `un_plan_con_tareas_sin_fecha_es_error_y_con_vencidas_advertencia`;
+  - `una_fecha_propuesta_en_la_tarea_deja_al_plan_en_curso`.
+- `RevisionInicialEliminacionTest`:
+  - `si_el_comite_rechaza_la_fecha_de_una_tarea_se_anula_la_firma_del_plan`;
+  - `con_la_eliminacion_propuesta_el_checklist_no_da_los_temas_por_resueltos`.
+
+Fuente: sesión 2026-12-16, con el usuario presente.

@@ -11,6 +11,17 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-16
 
+### Gestión de Riesgos — revisión inicial: lo que pasa a ser obligatorio (D-094)
+- **Pasan a error (bloquean completar):** control sin cuestionario, control sin eje, plan sin
+  valor estimado y plan con tareas sin fecha.
+- **Una fecha propuesta en la tarea, enviada a comité, deja al plan en curso.** Si el comité la
+  rechaza, se anula la firma del plan (`DetectorInconsistencias`).
+- **Se quita la advertencia "el control mitiga 0":** el valor sale del cuestionario.
+- **Con la eliminación propuesta, el checklist ya no da los temas por resueltos.** Muestra "Se
+  propone eliminarlo", en borrador o enviada a comité. Un arreglo en borrador ya no deshabilita
+  «Enviar a comité y completar».
+- Guía de la revisión inicial actualizada.
+
 ### Gestión de Riesgos — la revisión inicial de cada ficha es un checklist lateral (D-093)
 - **El aviso de la ficha queda en una línea,** con el botón «Ver qué falta».
 - **Panel lateral con todos los ítems:**

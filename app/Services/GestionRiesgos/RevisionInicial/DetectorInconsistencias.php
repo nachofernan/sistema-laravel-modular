@@ -147,6 +147,13 @@ class DetectorInconsistencias
     public static function elementosQueToca(Actualizacion $actualizacion): array
     {
         $clase = $actualizacion->actualizable_type;
+
+        // La tarea no se revisa sola (D-091): su fecha propuesta es un arreglo de sus planes (D-094).
+        if ($clase === (new Tarea)->getMorphClass()) {
+            return Tarea::find($actualizacion->actualizable_id)?->planesAccion
+                ->map(fn (PlanAccion $plan) => [PlanAccion::class, $plan->id])->values()->all() ?? [];
+        }
+
         $elementos = [[$clase, (int) $actualizacion->actualizable_id]];
 
         foreach ($actualizacion->data['relaciones'] ?? [] as $relacion => $ops) {
@@ -312,15 +319,14 @@ class DetectorInconsistencias
         $hallazgos = [];
 
         // D-051: sin cuestionario conserva su número viejo, pero no se puede validar.
+        // Obligatorio desde D-094: el valor del control sale del cuestionario (por eso
+        // tampoco se advierte un control que mitiga 0: es lo que dio el cuestionario).
         if ($control->evaluacion === null) {
-            $hallazgos[] = $this->advertencia('sin_cuestionario', 'Falta contestar el cuestionario del control.');
+            $hallazgos[] = $this->error('sin_cuestionario', 'Falta contestar el cuestionario del control.');
         }
-        // D-060: sin eje cuenta como «ambos»; se marca para que el área lo defina.
+        // D-060: sin eje cuenta como «ambos»; obligatorio desde D-094.
         if ($control->eje === null) {
-            $hallazgos[] = $this->advertencia('sin_eje', 'Falta definir qué eje del riesgo mitiga el control.');
-        }
-        if ((int) $control->mitigacion_default === 0) {
-            $hallazgos[] = $this->advertencia('mitigacion_en_cero', 'El control mitiga 0.');
+            $hallazgos[] = $this->error('sin_eje', 'Falta definir qué eje del riesgo mitiga el control.');
         }
         if ($control->riesgos_count === 0) {
             $hallazgos[] = $this->advertencia('sin_riesgos', 'No mitiga ningún riesgo.');
@@ -353,17 +359,22 @@ class DetectorInconsistencias
             $hallazgos[] = $this->advertencia('sin_tareas', 'No tiene tareas.');
         }
         // Sin estimación el plan no mitiga nada (D-050): así se ven los planes
-        // anteriores a la valoración, que pasaron a descontar 0.
+        // anteriores a la valoración, que pasaron a descontar 0. Obligatorio desde D-094.
         if ($plan->evaluacion_estimada === null) {
-            $hallazgos[] = $this->advertencia('sin_valor', 'No tiene el valor estimado: no descuenta del residual de sus riesgos.');
+            $hallazgos[] = $this->error('sin_valor', 'No tiene el valor estimado: no descuenta del residual de sus riesgos.');
         }
 
-        // Las tareas se revisan con su plan (D-091). Son advertencias y no errores:
-        // la fecha se arregla en la ficha de cada tarea, y una propuesta sobre la
-        // tarea no deja "en curso" al plan (proyectar() sólo mira sus relaciones).
+        // Las tareas se revisan con su plan (D-091). La fecha es obligatoria (D-094):
+        // se carga en la ficha de cada tarea, así que una tarea con una fecha propuesta
+        // pendiente cuenta como arreglo en curso del plan (proyectar() no la ve: sólo
+        // mira los campos y relaciones del plan).
         $sinFecha = $plan->tareas->filter(fn (Tarea $t) => ! $t->fecha);
-        if ($sinFecha->isNotEmpty()) {
-            $hallazgos[] = $this->advertencia('tareas_sin_fecha', self::listaTareas($sinFecha, 'sin fecha', 'sin fecha').'.');
+        [$conFechaPropuesta, $faltan] = $sinFecha->partition(fn (Tarea $t) => $this->tieneFechaPropuesta($t));
+        if ($faltan->isNotEmpty()) {
+            $hallazgos[] = $this->error('tareas_sin_fecha', self::listaTareas($faltan, 'sin fecha', 'sin fecha').'.');
+        } elseif ($conFechaPropuesta->isNotEmpty()) {
+            $hallazgos[] = ['codigo' => 'tareas_sin_fecha', 'severidad' => self::EN_CURSO,
+                'mensaje' => self::listaTareas($conFechaPropuesta, 'sin fecha', 'sin fecha').'. Tienen una fecha propuesta que espera al comité.'];
         }
         $vencidas = $plan->tareas->filter(fn (Tarea $t) => $t->fecha && $t->fecha->isPast() && ! $t->fecha->isToday() && $t->porcentaje_avance < 100);
         if ($vencidas->isNotEmpty()) {
@@ -371,6 +382,19 @@ class DetectorInconsistencias
         }
 
         return $hallazgos;
+    }
+
+    /**
+     * Si la tarea tiene una propuesta de fecha pendiente (validada, o también en
+     * borrador en la vista previa de "Validar y firmar").
+     * Test: una_fecha_propuesta_en_la_tarea_deja_al_plan_en_curso.
+     */
+    private function tieneFechaPropuesta(Tarea $tarea): bool
+    {
+        $this->propuestas ??= $this->cargarPropuestas();
+
+        return collect($this->propuestas['propias'][$tarea->getMorphClass().'#'.$tarea->getKey()] ?? [])
+            ->contains(fn ($data) => filled($data['diff']['campos']['fecha']['despues'] ?? null));
     }
 
     /** "2 tareas sin fecha: «A», «B»". */

@@ -44,25 +44,24 @@ Para cada elemento, el sistema muestra sus inconsistencias con tres colores:
 | Riesgo | La respuesta es *Aceptar* o *Compartir* y no tiene fundamento. |
 | Riesgo | No tiene evaluación vigente: hay que **recalcular** impacto y probabilidad con el cuestionario de su tipo. Toda la carga inicial entra así. |
 | Objetivo | No tiene riesgos asociados. Los objetivos **PEIS** no lo necesitan: sus riesgos le llegan por los objetivos que le contribuyen. Los riesgos se pueden asociar desde la pantalla del objetivo. |
+| Control | Falta contestar el cuestionario del control. Mientras tanto conserva su número anterior, pero no se puede enviar a comité ni aprobar. |
+| Control | Falta definir qué eje del riesgo mitiga (probabilidad, impacto o ambos). |
+| Plan de acción | No tiene el valor estimado: no descuenta del residual de sus riesgos. |
+| Plan de acción | Alguna de sus tareas no tiene fecha. La fecha se carga en la ficha de la tarea; con una fecha **enviada a comité** queda en curso y no bloquea. |
 
 ### Advertencias (se aceptan con comentario)
 
 | Elemento | Advertencia |
 |---|---|
 | Cualquiera | No tiene responsable. |
-| Riesgo | El impacto o la probabilidad están en 0. |
 | Riesgo | No tiene controles asociados. |
-| Control | Falta contestar el cuestionario del control. Mientras tanto conserva su número anterior, pero no se puede enviar a comité ni aprobar. |
-| Control | El control mitiga 0. |
 | Control | No mitiga ningún riesgo. |
 | Plan de acción | No tiene riesgos asociados. |
 | Plan de acción | No tiene tareas. |
-| Plan de acción | No tiene el valor estimado: no descuenta del residual de sus riesgos. |
-| Plan de acción | Alguna de sus tareas no tiene fecha (la fecha se carga en la ficha de la tarea). |
 | Plan de acción | Alguna de sus tareas está vencida y su avance es menor al 100%. |
 
-*Este catálogo está en revisión: falta definir qué pasa a ser obligatorio (por ejemplo, si el
-cuestionario del control o el valor del plan deben bloquear la revisión completa).*
+*El cuestionario del control, su eje, el valor del plan y la fecha de las tareas son obligatorios
+(D-094). Un control que mitiga 0 ya no se advierte: su valor sale del cuestionario.*
 
 ---
 

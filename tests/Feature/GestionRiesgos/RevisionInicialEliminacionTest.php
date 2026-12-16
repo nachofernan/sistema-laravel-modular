@@ -8,8 +8,10 @@ use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Control;
 use App\Models\GestionRiesgos\Estado;
 use App\Models\GestionRiesgos\Objetivo;
+use App\Models\GestionRiesgos\PlanAccion;
 use App\Models\GestionRiesgos\RevisionInicial;
 use App\Models\GestionRiesgos\Riesgo;
+use App\Models\GestionRiesgos\Tarea;
 use App\Models\User;
 use App\Services\GestionRiesgos\RevisionInicial\DetectorInconsistencias;
 use Database\Seeders\GestionRiesgos\EstadoRiesgoSeeder;
@@ -176,6 +178,30 @@ class RevisionInicialEliminacionTest extends TestCase
     }
 
     #[Test]
+    public function si_el_comite_rechaza_la_fecha_de_una_tarea_se_anula_la_firma_del_plan(): void
+    {
+        // D-094: la fecha de la tarea es obligatoria y se revisa en su plan.
+        $plan = PlanAccion::factory()->create(['area_id' => $this->gerencia->id, 'user_id' => $this->empleado->id, 'estado_id' => Estado::aprobado()->id]);
+        $plan->riesgos()->attach($this->riesgoInconsistente()->id);
+        $tarea = Tarea::factory()->create(['area_id' => $this->gerencia->id, 'fecha' => null, 'porcentaje_avance' => 0, 'estado_id' => Estado::aprobado()->id]);
+        $plan->tareas()->attach($tarea->id);
+        $propuesta = $tarea->actualizaciones()->create([
+            'user_id' => $this->gerente->id,
+            'mensaje' => 'Fecha de la tarea.',
+            'estado_id' => Estado::validado()->id,
+            'data' => ['tipo' => 'cambio', 'campos' => ['fecha' => '2030-10-30'], 'diff' => ['campos' => ['fecha' => ['antes' => null, 'despues' => '2030-10-30']]]],
+        ]);
+
+        $this->assertFalse(DetectorInconsistencias::tieneErrores($this->hallazgos($plan)));
+        RevisionInicial::validarYFirmar($plan, $this->gerencia, $this->gerente);
+        $this->assertNotNull($this->firma($plan)->firmado_en);
+
+        $propuesta->marcarRechazada($this->comite, 'La fecha no es realista.');
+
+        $this->assertNull($this->firma($plan)->firmado_en);
+    }
+
+    #[Test]
     public function un_rechazo_que_no_toca_los_arreglos_no_anula_la_firma(): void
     {
         $riesgo = $this->riesgoInconsistente();
@@ -216,5 +242,30 @@ class RevisionInicialEliminacionTest extends TestCase
         $this->actingAs($this->gerente)->get(route('gestionriesgos.controles.show', $control))
             ->assertOk()
             ->assertSee(route('gestionriesgos.controles.eliminacion', $control), false);
+    }
+
+    #[Test]
+    public function con_la_eliminacion_propuesta_el_checklist_no_da_los_temas_por_resueltos(): void
+    {
+        $riesgo = $this->riesgoInconsistente();
+        $propuesta = $this->proponerEliminacion($this->empleado, $riesgo);
+        $panel = fn () => Livewire::actingAs($this->gerente)->test(PendientesFicha::class, ['tipo' => 'riesgo', 'modeloId' => $riesgo->id])->call('abrirPanel');
+
+        // En borrador: los temas no se ven arreglados uno por uno, se ve la eliminación.
+        $prueba = $panel();
+        $this->assertSame('borrador', $prueba->viewData('eliminacion'));
+        $this->assertTrue($prueba->viewData('items')->every(fn ($i) => $i['estado'] === 'eliminacion'));
+        $this->assertSame(0, $prueba->viewData('errores'));
+        $prueba->assertSee('Se propone eliminarlo')
+            ->assertSee('Eliminación propuesta, todavía en borrador')
+            ->assertDontSee('resueltos')
+            ->assertDontSee('Proponer eliminación');
+
+        // Enviada a comité: igual, con su leyenda.
+        $propuesta->update(['estado_id' => Estado::validado()->id]);
+        $prueba = $panel();
+        $this->assertSame('enviada', $prueba->viewData('eliminacion'));
+        $this->assertTrue($prueba->viewData('items')->every(fn ($i) => $i['estado'] === 'eliminacion'));
+        $prueba->assertSee('Propuesta de eliminación enviada a comité')->assertDontSee('resueltos');
     }
 }

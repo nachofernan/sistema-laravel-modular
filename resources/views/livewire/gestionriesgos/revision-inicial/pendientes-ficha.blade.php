@@ -11,11 +11,14 @@
     @else
         @php
             $tono = match (true) {
+                $eliminacion !== null => ['caja' => 'border-gray-300 bg-gray-50', 'titulo' => 'text-gray-800', 'boton' => 'bg-gray-700 hover:bg-gray-800'],
                 $errores > 0 => ['caja' => 'border-red-200 bg-red-50/70', 'titulo' => 'text-red-800', 'boton' => 'bg-red-600 hover:bg-red-700'],
                 $pendientes > 0 => ['caja' => 'border-amber-200 bg-amber-50/70', 'titulo' => 'text-amber-900', 'boton' => 'bg-amber-600 hover:bg-amber-700'],
                 default => ['caja' => 'border-green-200 bg-green-50/70', 'titulo' => 'text-green-800', 'boton' => 'bg-green-600 hover:bg-green-700'],
             };
             $resumen = match (true) {
+                $eliminacion === 'enviada' => 'Propuesta de eliminación enviada a comité',
+                $eliminacion === 'borrador' => 'Eliminación propuesta, todavía en borrador',
                 $errores > 0 => $errores === 1 ? '1 cosa impide completarla' : "{$errores} cosas impiden completarla",
                 $pendientes > 0 => $pendientes === 1 ? '1 advertencia para revisar' : "{$pendientes} advertencias para revisar",
                 default => 'Lista para completar',
@@ -28,6 +31,7 @@
                 'borrador' => ['✎', 'bg-indigo-100 text-indigo-700', null],
                 'en_curso' => ['⧗', 'bg-sky-100 text-sky-700', 'El arreglo ya está enviado a comité: no bloquea.'],
                 'listo' => ['✓', 'bg-green-100 text-green-700', null],
+                'eliminacion' => ['–', 'bg-gray-200 text-gray-500', null],
             ];
             $resueltos = $items->whereIn('estado', ['borrador', 'en_curso', 'listo'])->count();
             $etiquetaFirma = $cambiosAValidar > 0
@@ -70,7 +74,9 @@
                         <div>
                             <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Revisión inicial</p>
                             <h3 class="text-base font-extrabold text-gray-900">
-                                @if($items->isEmpty())
+                                @if($eliminacion)
+                                    Se propone eliminarlo
+                                @elseif($items->isEmpty())
                                     No falta nada
                                 @else
                                     {{ $resueltos }} de {{ $items->count() }} resueltos
@@ -81,7 +87,18 @@
                             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                         </button>
                     </div>
-                    @if($items->isNotEmpty())
+                    @if($eliminacion)
+                        <div class="mt-3 rounded-lg bg-gray-100 px-3 py-2 text-[12px] leading-snug text-gray-700">
+                            @if($eliminacion === 'enviada')
+                                La propuesta espera al comité. Si la aprueba, el elemento se elimina y estos temas
+                                dejan de importar; si la rechaza, hay que arreglarlos. Mientras tanto, la revisión se puede completar.
+                            @else
+                                La propuesta está en borrador.
+                                {{ $puedeFirmar ? 'Se envía a comité cuando completes la revisión.' : 'La envía a comité el gerente al completar la revisión.' }}
+                                Estos temas no se arreglan: dejan de importar si el elemento se elimina.
+                            @endif
+                        </div>
+                    @elseif($items->isNotEmpty())
                         <div class="mt-3 h-1.5 rounded-full bg-gray-100 overflow-hidden">
                             <div class="h-full rounded-full bg-green-500 transition-all" style="width: {{ round($resueltos / $items->count() * 100) }}%"></div>
                         </div>
@@ -99,7 +116,7 @@
                             <div class="flex items-start gap-3">
                                 <span class="mt-0.5 h-5 w-5 shrink-0 inline-flex items-center justify-center rounded-full text-[11px] font-extrabold {{ $claseIcono }}">{{ $icono }}</span>
                                 <div class="min-w-0 flex-1">
-                                    <p class="text-sm font-bold {{ $item['estado'] === 'listo' ? 'text-gray-400 line-through' : 'text-gray-900' }}">
+                                    <p class="text-sm font-bold {{ match ($item['estado']) { 'listo' => 'text-gray-400 line-through', 'eliminacion' => 'text-gray-500', default => 'text-gray-900' } }}">
                                         {{ $titulo }}
                                         @if($item['estado'] === 'advertencia')
                                             <span class="ml-1 text-[10px] font-semibold text-amber-700">opcional</span>

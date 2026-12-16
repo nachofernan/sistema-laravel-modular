@@ -229,32 +229,30 @@ class DetectorInconsistenciasTest extends TestCase
     }
 
     #[Test]
-    public function un_control_sin_cuestionario_en_cero_o_sin_riesgos_es_advertencia(): void
+    public function un_control_sin_cuestionario_es_error_y_sin_riesgos_advertencia(): void
     {
         $completo = Control::factory()->valorado(3)->create(['area_id' => $this->area->id]);
         $completo->riesgos()->attach(Riesgo::factory()->create(['area_id' => $this->area->id])->id);
         $this->assertSame([], $this->hallazgos($completo));
 
+        // Mitigar 0 ya no se advierte (D-094): es lo que dio el cuestionario.
         $enCero = Control::factory()->valorado(8, operativo: false)->create(['area_id' => $this->area->id]);
-        $this->assertSame([
-            'mitigacion_en_cero' => 'advertencia',
-            'sin_riesgos' => 'advertencia',
-        ], $this->hallazgos($enCero));
+        $this->assertSame(['sin_riesgos' => 'advertencia'], $this->hallazgos($enCero));
 
-        // Uno de antes del cuestionario conserva su número, pero falta contestarlo.
+        // Uno de antes del cuestionario conserva su número, pero contestarlo es obligatorio (D-094).
         $viejo = Control::factory()->create(['area_id' => $this->area->id, 'mitigacion_default' => 4]);
         $viejo->riesgos()->attach(Riesgo::factory()->create(['area_id' => $this->area->id])->id);
-        $this->assertSame(['sin_cuestionario' => 'advertencia'], $this->hallazgos($viejo));
+        $this->assertSame(['sin_cuestionario' => 'error'], $this->hallazgos($viejo));
     }
 
     #[Test]
-    public function un_control_sin_eje_es_advertencia(): void
+    public function un_control_sin_eje_es_error(): void
     {
         // D-060: sin eje cuenta como «ambos», pero el área tiene que definirlo.
         $control = Control::factory()->valorado(5)->sinEje()->create(['area_id' => $this->area->id]);
         $control->riesgos()->attach(Riesgo::factory()->create(['area_id' => $this->area->id])->id);
 
-        $this->assertSame(['sin_eje' => 'advertencia'], $this->hallazgos($control));
+        $this->assertSame(['sin_eje' => 'error'], $this->hallazgos($control));
     }
 
     #[Test]
@@ -275,15 +273,15 @@ class DetectorInconsistenciasTest extends TestCase
     }
 
     #[Test]
-    public function un_plan_sin_riesgos_ni_tareas_son_advertencias(): void
+    public function un_plan_sin_riesgos_ni_tareas_es_advertencia_y_sin_valor_error(): void
     {
         $plan = PlanAccion::factory()->sinValorar()->create(['area_id' => $this->area->id]);
 
-        $this->assertSame(['sin_riesgos' => 'advertencia', 'sin_tareas' => 'advertencia', 'sin_valor' => 'advertencia'], $this->hallazgos($plan));
+        $this->assertSame(['sin_riesgos' => 'advertencia', 'sin_tareas' => 'advertencia', 'sin_valor' => 'error'], $this->hallazgos($plan));
     }
 
     #[Test]
-    public function un_plan_con_tareas_sin_fecha_o_vencidas_recibe_advertencias(): void
+    public function un_plan_con_tareas_sin_fecha_es_error_y_con_vencidas_advertencia(): void
     {
         // D-091: la tarea no se revisa sola, sus problemas los marca su plan.
         $plan = PlanAccion::factory()->create(['area_id' => $this->area->id]);
@@ -298,9 +296,9 @@ class DetectorInconsistenciasTest extends TestCase
         $hallazgos = (new DetectorInconsistencias)->detectar(DetectorInconsistencias::consulta(PlanAccion::class)->findOrFail($plan->id));
 
         $this->assertSame([
-            'tareas_sin_fecha' => '1 tarea sin fecha: «Sin fecha».',
-            'tareas_vencidas' => '1 tarea vencida sin terminar: «Atrasada».',
-        ], collect($hallazgos)->where('severidad', 'advertencia')->pluck('mensaje', 'codigo')->all());
+            'tareas_sin_fecha' => ['error', '1 tarea sin fecha: «Sin fecha».'],
+            'tareas_vencidas' => ['advertencia', '1 tarea vencida sin terminar: «Atrasada».'],
+        ], collect($hallazgos)->mapWithKeys(fn ($h) => [$h['codigo'] => [$h['severidad'], $h['mensaje']]])->all());
     }
 
     #[Test]
@@ -325,5 +323,24 @@ class DetectorInconsistenciasTest extends TestCase
         ]);
 
         $this->assertSame([], $this->hallazgos($plan));
+    }
+
+    #[Test]
+    public function una_fecha_propuesta_en_la_tarea_deja_al_plan_en_curso(): void
+    {
+        $plan = PlanAccion::factory()->create(['area_id' => $this->area->id]);
+        $plan->riesgos()->attach(Riesgo::factory()->create(['area_id' => $this->area->id])->id);
+        $tarea = $this->tarea(['fecha' => null]);
+        $plan->tareas()->attach($tarea->id);
+
+        $this->assertSame(['tareas_sin_fecha' => 'error'], $this->hallazgos($plan));
+
+        // En borrador no cuenta (D-024)...
+        $this->proponer($tarea, ['diff' => ['campos' => ['fecha' => ['antes' => null, 'despues' => '2030-10-30']]]], 'borrador');
+        $this->assertSame(['tareas_sin_fecha' => 'error'], $this->hallazgos($plan));
+
+        // ...enviada a comité, sí.
+        $this->proponer($tarea, ['diff' => ['campos' => ['fecha' => ['antes' => null, 'despues' => '2030-10-30']]]]);
+        $this->assertSame(['tareas_sin_fecha' => 'en_curso'], $this->hallazgos($plan));
     }
 }

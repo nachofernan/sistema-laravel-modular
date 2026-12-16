@@ -44,9 +44,8 @@ class PendientesFicha extends Component
             'sin_evaluacion' => ['valor', 'Recalcular', 'El valor que vino de la carga inicial no sale del cuestionario vigente. Hay que contestarlo para tener impacto y probabilidad actuales.', 'Evaluación vigente'],
         ],
         'control' => [
-            'sin_cuestionario' => ['valor', 'Contestar el cuestionario', 'El control conserva su número anterior, pero sin el cuestionario no se puede enviar a comité ni aprobar.', 'Cuestionario del control'],
-            'mitigacion_en_cero' => ['valor', 'Revisar el valor', 'Un control que mitiga 0 no mueve el valor de sus riesgos. Revisá las respuestas del cuestionario.', 'Valor del control'],
-            'sin_eje' => ['ficha', 'Definir el eje', 'Indica si el control baja la probabilidad, el impacto o ambos. Mientras no se defina, cuenta como «ambos».', 'Eje que mitiga'],
+            'sin_cuestionario' => ['valor', 'Contestar el cuestionario', 'El valor del control sale del cuestionario. Sin contestarlo conserva su número anterior, pero no se puede enviar a comité ni aprobar.', 'Cuestionario del control'],
+            'sin_eje' => ['ficha', 'Definir el eje', 'Indica si el control baja la probabilidad, el impacto o ambos: de eso depende cómo descuenta del riesgo.', 'Eje que mitiga'],
             'sin_riesgos' => ['riesgos', 'Asociar riesgos', 'Un control que no mitiga ningún riesgo no aporta a la matriz. Asociale los riesgos que cubre.', 'Riesgos que mitiga'],
         ],
         'objetivo' => [
@@ -68,7 +67,7 @@ class PendientesFicha extends Component
     ];
 
     /** Estado de un ítem del checklist, de lo que falta a lo resuelto. */
-    private const ORDEN_ESTADOS = ['error' => 0, 'advertencia' => 1, 'borrador' => 2, 'en_curso' => 3, 'listo' => 4];
+    private const ORDEN_ESTADOS = ['error' => 0, 'advertencia' => 1, 'borrador' => 2, 'en_curso' => 3, 'listo' => 4, 'eliminacion' => 5];
 
     public string $tipo;
 
@@ -246,22 +245,36 @@ class PendientesFicha extends Component
             return view('livewire.gestionriesgos.revision-inicial.pendientes-ficha', ['visible' => true, 'firma' => $revision]);
         }
 
-        $hallazgos = collect((new DetectorInconsistencias)->detectar($elemento));
+        $detector = new DetectorInconsistencias;
+        $detectorPrevio = new DetectorInconsistencias(contarBorradores: true);
+        $hallazgos = collect($detector->detectar($elemento));
 
         // Lo que ya se propuso y espera en borrador: con la vista previa de "Validar y
         // firmar" sale en curso. En la revisión todavía no cuenta (D-024), pero el
         // checklist lo muestra como propuesto para que no parezca que no pasó nada.
-        $previa = collect((new DetectorInconsistencias(contarBorradores: true))->detectar($elemento))
+        $previa = collect($detectorPrevio->detectar($elemento))
             ->where('severidad', DetectorInconsistencias::EN_CURSO)->pluck('codigo');
+
+        // Con la eliminación propuesta los temas no se arreglaron: dejan de importar
+        // porque el elemento se va. El checklist lo dice así, no como resueltos.
+        $eliminacion = match (true) {
+            $detector->tieneEliminacionPropuesta($elemento) => 'enviada',
+            $detectorPrevio->tieneEliminacionPropuesta($elemento) => 'borrador',
+            default => null,
+        };
 
         $items = $hallazgos->map(fn ($h) => [
             ...$h,
-            'estado' => $h['severidad'] !== DetectorInconsistencias::EN_CURSO && $previa->contains($h['codigo']) ? 'borrador' : $h['severidad'],
+            'estado' => match (true) {
+                $eliminacion !== null => 'eliminacion',
+                $h['severidad'] !== DetectorInconsistencias::EN_CURSO && $previa->contains($h['codigo']) => 'borrador',
+                default => $h['severidad'],
+            },
             'paso' => $this->pasoDe($h['codigo']),
         ]);
 
         // Lo que se vio con el panel abierto y ya no aparece: resuelto.
-        if ($this->panelAbierto) {
+        if ($this->panelAbierto && $eliminacion === null) {
             $this->vistos = array_values(array_unique([...$this->vistos, ...$hallazgos->pluck('codigo')]));
             foreach (array_diff($this->vistos, $hallazgos->pluck('codigo')->all()) as $codigo) {
                 $items->push(['codigo' => $codigo, 'severidad' => null, 'mensaje' => null, 'estado' => 'listo', 'paso' => $this->pasoDe($codigo)]);
@@ -283,8 +296,11 @@ class PendientesFicha extends Component
             'firma' => null,
             'revision' => $revision,
             'items' => $items,
-            'errores' => $hallazgos->where('severidad', DetectorInconsistencias::ERROR)->count(),
-            'advertencias' => $hallazgos->where('severidad', DetectorInconsistencias::ADVERTENCIA)->count(),
+            'eliminacion' => $eliminacion,
+            // Por estado del checklist: lo propuesto en borrador no bloquea el botón, porque
+            // "Enviar a comité y completar" lo valida primero (y firmar() vuelve a chequear).
+            'errores' => $items->where('estado', DetectorInconsistencias::ERROR)->count(),
+            'advertencias' => $items->where('estado', DetectorInconsistencias::ADVERTENCIA)->count(),
             'pendientes' => $abiertos->count(),
             'marcas' => $marcas,
             'faltaRecalcular' => $items->contains(fn ($i) => $i['codigo'] === 'sin_evaluacion' && $i['estado'] === DetectorInconsistencias::ERROR),
@@ -295,7 +311,7 @@ class PendientesFicha extends Component
             'puedeRevisar' => $gerencia && ! $revision?->revisado_en && $user->can('revisar', [RevisionInicial::class, $elemento, $gerencia]),
             'puedeFirmar' => $puedeFirmar,
             // Sólo si queda algo abierto: con la eliminación ya propuesta, todo está en curso.
-            'puedeProponerEliminacion' => $hallazgos->contains(fn ($h) => $h['severidad'] !== DetectorInconsistencias::EN_CURSO)
+            'puedeProponerEliminacion' => $eliminacion === null && $hallazgos->contains(fn ($h) => $h['severidad'] !== DetectorInconsistencias::EN_CURSO)
                 && $user->can($elemento instanceof Riesgo ? 'delete' : 'proponerEliminacion', $elemento),
             'cambiosAValidar' => $puedeFirmar ? RevisionInicial::cambiosAValidar($elemento, $user)->count() : 0,
             'elemento' => $elemento,
