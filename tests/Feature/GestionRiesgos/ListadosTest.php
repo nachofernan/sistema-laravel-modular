@@ -24,9 +24,10 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Listados de Gestión de Riesgos (D-065, trait FiltraListado): arrancan sin filtro de área
- * (se ve todo lo visible, también los PEIS de otra área), filtran por gerencia, área y
- * responsable, y sólo ordenan por las columnas de su lista blanca.
+ * Listados de Gestión de Riesgos (D-065, trait FiltraListado): arrancan en la gerencia del
+ * usuario y la recuerdan entre listados (D-095; quien ve todo arranca en «Todas»), filtran por
+ * gerencia, área y responsable (los PEIS pasan cualquier gerencia), y sólo ordenan por las
+ * columnas de su lista blanca.
  */
 #[Group('gestionriesgos-listados')]
 class ListadosTest extends TestCase
@@ -90,11 +91,11 @@ class ListadosTest extends TestCase
         ];
     }
 
-    /** Ids que muestra el listado con los filtros dados. */
+    /** Ids que muestra el listado con los filtros dados, partiendo de «Todas» las gerencias. */
     private function ids(string $componente, string $variable, array $filtros = []): array
     {
         $prueba = Livewire::actingAs($this->colaborador)->test($componente);
-        foreach ($filtros as $propiedad => $valor) {
+        foreach (array_merge(['filtroGerencia' => ''], $filtros) as $propiedad => $valor) {
             $prueba->set($propiedad, $valor);
         }
 
@@ -103,7 +104,7 @@ class ListadosTest extends TestCase
 
     #[Test]
     #[DataProvider('listados')]
-    public function el_listado_arranca_sin_filtro_de_area_y_filtra_por_gerencia_area_y_responsable(string $tipo, string $componente, string $variable): void
+    public function el_listado_filtra_por_gerencia_area_y_responsable(string $tipo, string $componente, string $variable): void
     {
         [$propio, $ajeno] = $this->crear($tipo);
         if ($tipo === 'riesgo') {
@@ -119,8 +120,14 @@ class ListadosTest extends TestCase
         $this->assertSame([$ajeno->id], $this->ids($componente, $variable, ['filtroResponsable' => (string) $this->otro->id]));
         $this->assertSame([$propio->id], $this->ids($componente, $variable, ['search' => 'alf']));
 
+        // Arranca en la gerencia del usuario, sin tocar nada.
+        session()->forget('gestionriesgos.listados.gerencia');
+        $this->assertSame([$propio->id], collect(Livewire::actingAs($this->colaborador)->test($componente)
+            ->viewData($variable)->items())->pluck('id')->all());
+
         // Volver a «Todas» desde el select manda '' y no rompe la hidratación.
         $prueba = Livewire::actingAs($this->colaborador)->test($componente)
+            ->set('filtroGerencia', '')
             ->set('filtroArea', (string) $this->legales->id)
             ->set('filtroArea', '');
         $this->assertCount(2, $prueba->viewData($variable)->items());
@@ -209,6 +216,8 @@ class ListadosTest extends TestCase
 
         $todos = $this->ids(ObjetivoSearch::class, 'objetivos');
         $this->assertContains($peis->id, $todos);
+        // Con cualquier gerencia elegida, los PEIS se siguen viendo (D-095).
+        $this->assertSame([$peis->id], $this->ids(ObjetivoSearch::class, 'objetivos', ['filtroGerencia' => (string) $this->legales->id]));
 
         $this->assertSame([$peis->id], $this->ids(ObjetivoSearch::class, 'objetivos', ['filtroClasificacion' => 'peis']));
         $this->assertSame([$contribuye->id], $this->ids(ObjetivoSearch::class, 'objetivos', ['filtroClasificacion' => 'contribuye']));
@@ -218,5 +227,39 @@ class ListadosTest extends TestCase
         Livewire::actingAs($this->colaborador)->test(ObjetivoSearch::class)
             ->assertSee('Contribuye a')
             ->assertSee('1 objetivo contribuye');
+    }
+
+    #[Test]
+    public function el_listado_arranca_en_la_gerencia_del_usuario(): void
+    {
+        Livewire::actingAs($this->colaborador)->test(ControlSearch::class)
+            ->assertSet('filtroGerencia', (string) $this->produccion->id);
+
+        // Quien ve todas las áreas (comité, admin, Integridad) arranca en «Todas».
+        session()->forget('gestionriesgos.listados.gerencia');
+        $comite = User::factory()->comite()->create(['area_id' => $this->legales->id]);
+        Livewire::actingAs($comite)->test(ControlSearch::class)->assertSet('filtroGerencia', '');
+    }
+
+    #[Test]
+    public function la_gerencia_elegida_se_recuerda_entre_listados(): void
+    {
+        Livewire::actingAs($this->colaborador)->test(RiesgoSearch::class)
+            ->set('filtroGerencia', (string) $this->legales->id);
+        Livewire::actingAs($this->colaborador)->test(PlanSearch::class)
+            ->assertSet('filtroGerencia', (string) $this->legales->id)
+            ->set('filtroGerencia', '');
+        Livewire::actingAs($this->colaborador)->test(ObjetivoSearch::class)
+            ->assertSet('filtroGerencia', '')
+            ->set('filtroGerencia', (string) $this->produccion->id)
+            ->call('limpiarFiltros');
+        Livewire::actingAs($this->colaborador)->test(ControlSearch::class)->assertSet('filtroGerencia', '');
+
+        // Un link con la gerencia en la URL manda, y queda recordada.
+        Livewire::withQueryParams(['filtroGerencia' => (string) $this->legales->id])
+            ->actingAs($this->colaborador)->test(ControlSearch::class)
+            ->assertSet('filtroGerencia', (string) $this->legales->id);
+        Livewire::actingAs($this->colaborador)->test(RiesgoSearch::class)
+            ->assertSet('filtroGerencia', (string) $this->legales->id);
     }
 }

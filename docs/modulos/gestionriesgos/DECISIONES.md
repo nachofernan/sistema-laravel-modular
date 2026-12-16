@@ -3452,3 +3452,35 @@ Tests:
   - `con_la_eliminacion_propuesta_el_checklist_no_da_los_temas_por_resueltos`.
 
 Fuente: sesión 2026-12-16, con el usuario presente.
+
+## D-095 — Los listados arrancan en la gerencia del usuario y la recuerdan (2026-12-16)
+
+Modifica D-065 ("sin filtro de área por defecto"). Aplica a los listados de Riesgos, Controles,
+Objetivos y Planes (trait `FiltraListado`).
+
+- **Filtro inicial de gerencia, en este orden:**
+  1. el de la URL, si viene (un link compartido manda);
+  2. si no, el último elegido en la sesión;
+  3. si no, la gerencia del usuario (`areaGerencia()`). Quien ve todas las áreas
+     (`veTodasLasAreas()`: admin, comité, Unidad Integridad) arranca en "Todas".
+- **Se recuerda en la sesión** (`gestionriesgos.listados.gerencia`), con una sola clave para los
+  cuatro listados. "Todas" se guarda como `'todas'`, para distinguirlo de "nunca eligió".
+  "Limpiar filtros" también queda recordado como "Todas".
+- **Los PEIS pasan cualquier gerencia** en Objetivos: son de toda la empresa, y viven en el área de
+  Fortalecimiento Institucional. Se resuelve con el hook `siempreVisiblesConGerencia()`, que es un
+  `orWhere` dentro del filtro de gerencia. Así se mantiene lo que buscaba D-065: que no
+  desaparezcan los PEIS.
+
+**Motivo.** Pedido del usuario: un gerente tenía que volver a elegir su gerencia cada vez que
+cambiaba de pantalla.
+
+**Descartado.**
+- Guardarlo en la base como preferencia del usuario: la sesión alcanza.
+- Filtrar sólo el primer listado sin recordar la elección.
+
+Tests: `ListadosTest`:
+- `el_listado_arranca_en_la_gerencia_del_usuario`;
+- `la_gerencia_elegida_se_recuerda_entre_listados`;
+- `los_peis_de_otra_area_se_ven_y_se_filtran_por_clasificacion`.
+
+Fuente: sesión 2026-12-16, con el usuario presente.

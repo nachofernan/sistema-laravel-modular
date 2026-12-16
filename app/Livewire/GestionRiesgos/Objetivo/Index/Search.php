@@ -5,6 +5,7 @@ namespace App\Livewire\GestionRiesgos\Objetivo\Index;
 use App\Livewire\GestionRiesgos\Concerns\FiltraListado;
 use App\Models\GestionRiesgos\Estado;
 use App\Models\GestionRiesgos\Objetivo;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -35,6 +36,12 @@ class Search extends Component
     protected function filtrosPropios(): array
     {
         return ['filtroClasificacion'];
+    }
+
+    /** Los PEIS son de toda la empresa: se ven con cualquier gerencia elegida (D-095). */
+    protected function siempreVisiblesConGerencia(Builder $query, string $tabla): void
+    {
+        $query->orWhere("{$tabla}.es_peis", true);
     }
 
     public function render()

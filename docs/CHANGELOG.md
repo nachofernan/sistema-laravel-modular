@@ -11,6 +11,13 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-16
 
+### Gestión de Riesgos — los listados arrancan en la gerencia del usuario (D-095)
+- **Riesgos, Controles, Objetivos y Planes arrancan filtrados por la gerencia del usuario.**
+  Admin, comité e Integridad arrancan en "Todas".
+- **La gerencia elegida se recuerda en la sesión** y se comparte entre los cuatro listados.
+  Un link con la gerencia en la URL manda.
+- **En Objetivos, los PEIS se ven con cualquier gerencia elegida.**
+
 ### Gestión de Riesgos — revisión inicial: lo que pasa a ser obligatorio (D-094)
 - **Pasan a error (bloquean completar):** control sin cuestionario, control sin eje, plan sin
   valor estimado y plan con tareas sin fecha.

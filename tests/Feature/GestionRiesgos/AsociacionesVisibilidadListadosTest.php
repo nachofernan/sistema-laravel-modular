@@ -88,6 +88,7 @@ class AsociacionesVisibilidadListadosTest extends TestCase
 
         Livewire::actingAs($this->canela)
             ->test(ControlSearch::class)
+            ->set('filtroGerencia', '') // el elemento es de B; los listados arrancan en la gerencia propia (D-095)
             ->assertViewHas('controles', function ($controles) use ($control, $borrador, $aprobado) {
                 $c = $controles->firstWhere('id', $control->id);
 
@@ -109,6 +110,7 @@ class AsociacionesVisibilidadListadosTest extends TestCase
 
         Livewire::actingAs($this->canela)
             ->test(ObjetivoSearch::class)
+            ->set('filtroGerencia', '') // el elemento es de B; los listados arrancan en la gerencia propia (D-095)
             ->assertViewHas('objetivos', function ($objetivos) use ($objetivo, $borrador, $aprobado) {
                 $o = $objetivos->firstWhere('id', $objetivo->id);
 
@@ -127,6 +129,7 @@ class AsociacionesVisibilidadListadosTest extends TestCase
 
         Livewire::actingAs($this->canela)
             ->test(PlanSearch::class)
+            ->set('filtroGerencia', '') // el elemento es de B; los listados arrancan en la gerencia propia (D-095)
             ->assertViewHas('planes', function ($planes) use ($plan, $borrador, $aprobado) {
                 $p = $planes->firstWhere('id', $plan->id);
 

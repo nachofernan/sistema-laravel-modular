@@ -38,7 +38,10 @@ Arriba de cada pantalla hay una barra de navegación fija con estos accesos:
 
 - **Panel** — la pantalla de inicio, con el resumen y los reportes (ver sección 5).
 - **Objetivos**, **Riesgos**, **Controles**, **Planes de Acción**, **Tareas** — el listado de
-  cada una de esas entidades.
+  cada una de esas entidades. Los de Objetivos, Riesgos, Controles y Planes arrancan filtrados
+  por **tu gerencia** (el comité, los administradores e Integridad arrancan en "Todas"). Si
+  elegís otra gerencia o "Todas", se mantiene al pasar de un listado a otro mientras dure la
+  sesión. En Objetivos, los PEIS se ven siempre, con cualquier gerencia elegida.
 - **Vencimientos** — visible para cualquier usuario logueado (ver sección 14).
 - **Interno** — la gestión interna de tu área (ver sección 12). No aparece para el comité.
 - **Pendientes** — visible solo si sos gerente o formás parte del comité (ver sección 13).
