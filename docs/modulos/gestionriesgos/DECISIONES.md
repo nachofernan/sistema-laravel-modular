@@ -3335,3 +3335,65 @@ Tests (`FichaTareaTest`):
 - `un_cambio_en_una_tarea_refresca_el_plan`.
 
 Fuente: sesión 2026-12-16, con el usuario presente.
+
+---
+
+## D-093 — La revisión inicial de cada ficha es un checklist en un panel lateral (2026-12-16)
+
+**Decisión.** La card "Para la revisión inicial" de cada ficha (D-048) pasa a ser un aviso de una
+línea, con el estado y el botón **Ver qué falta**. El botón abre un **checklist en un panel fijo a
+la derecha**, que deja la ficha a la vista y corre el contenido para no taparlo.
+- **Muestra todos los ítems a la vez.** Cada inconsistencia es un ítem con un título corto y un
+  **estado vivo**:
+  - ✕ falta (error);
+  - ! advertencia, opcional, se acepta con comentario;
+  - ✎ propuesto en borrador: se envía a comité al completar;
+  - ⧗ enviado a comité;
+  - ✓ listo, tachado.
+- **El estado "propuesto en borrador"** sale de la vista previa de "Validar y firmar"
+  (`DetectorInconsistencias(contarBorradores: true)`). La regla de D-024 no cambia: un borrador no
+  cuenta como arreglo. Pero el ítem deja de verse "como si no hubiera pasado nada", y el bloque
+  ya no se marca en rojo.
+- **"Listo" son los códigos vistos con el panel abierto que dejaron de aparecer**, para que se vea
+  el avance ("2 de 4 resueltos", con una barra).
+- **Cada ítem abierto trae qué es y por qué importa** (`PendientesFicha::PASOS`) y su botón:
+  - El botón lleva la ficha al bloque y emite `revision-arreglar` con `bloque` y `codigo`. Cada
+    bloque lo escucha y, si es el suyo y el usuario puede, abre su edición o su modal
+    (`arreglarDesdeRevision()` en doce componentes).
+  - El panel queda abierto. Cuando el bloque guarda (`{tipo}-actualizado`), el ítem cambia de
+    estado en el momento.
+  - `sin_evaluacion` lleva a Recalcular.
+  - Para quien no puede proponer, el botón es "Ver en la ficha".
+- **Tareas del plan:** los ítems `tareas_sin_fecha` y `tareas_vencidas` listan las tareas, y cada
+  una abre su modal editando (D-092).
+- **Al pie, completar:** marcar revisión completa, enviar a comité y completar, marcar revisado y
+  proponer eliminación, con la misma lógica de siempre. Al completar, el panel se cierra.
+
+Se mantiene el `<style>` que marca en rojo o ámbar los bloques, ahora sólo los que tienen algo
+abierto, y el link a la pantalla general.
+
+**Motivo.** El usuario lo pidió: la lista de inconsistencias arriba de la ficha se entendía poco.
+En la misma sesión se probó un **wizard en modal**, un paso por inconsistencia, y se descartó en
+pantalla por tres motivos:
+- obligaba a aprender un recorrido;
+- tapaba la ficha donde se arregla;
+- después de proponer un arreglo, el paso seguía en rojo como si nada, porque el borrador no
+  cuenta.
+
+**Descartado.**
+- **El wizard paso a paso en modal:** por lo de arriba.
+- **Un modal grande con los editores embebidos:** eran doce componentes de la ficha metidos en otro
+  contexto, más frágil.
+- **El checklist desplegado arriba de la ficha:** se pierde de vista al bajar a un bloque.
+
+Tests:
+- `RevisionInicialFichaTest`:
+  - `arreglar_le_pide_al_bloque_que_se_abra_y_el_panel_sigue_abierto`;
+  - `una_propuesta_en_borrador_se_ve_como_propuesta_en_el_checklist`;
+  - `lo_resuelto_con_el_panel_abierto_queda_como_listo`;
+  - `sin_permiso_de_proponer_el_paso_no_ofrece_arreglarlo`;
+  - `los_bloques_se_abren_al_recibir_revision_arreglar_si_son_el_suyo_y_se_puede`;
+  - `el_item_de_tareas_del_plan_las_lista_y_abre_cada_una`.
+- Los tests de firma y de marcar revisado desde la ficha pasan por el panel.
+
+Fuente: sesión 2026-12-16, con el usuario presente.

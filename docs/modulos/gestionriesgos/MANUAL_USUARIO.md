@@ -977,14 +977,24 @@ migrados puede cambiar.
 - La pantalla **Revisión inicial** (menú) muestra el avance por gerencia y la lista de elementos
   con sus inconsistencias, en pestañas por tipo de elemento. Las tareas no tienen pestaña: se
   revisan con su plan, que avisa si alguna no tiene fecha o está vencida.
-- Cada ficha muestra la card **Para la revisión inicial** con lo que le falta. Cada hallazgo tiene
-  su acción: **Recalcular** para un riesgo sin evaluación, o un link al bloque donde se arregla,
-  que aparece marcado en rojo o ámbar.
+- Cada ficha muestra un aviso **Revisión inicial** de una línea con el estado ("2 cosas impiden
+  completarla") y el botón **Ver qué falta**. Ese botón abre un checklist a la derecha, con la
+  ficha a la vista.
+  - Cada ítem dice qué falta, por qué importa y trae el botón para arreglarlo. El botón abre el
+    bloque de la ficha donde se carga (por ejemplo «Asociar objetivos») o lleva a
+    **Recalcular**.
+  - Al guardar, el ítem cambia solo:
+    - ✎ si quedó propuesto en borrador: se envía a comité al completar;
+    - ⧗ si ya está enviado a comité;
+    - ✓ si quedó listo.
+  - Al pie están **Marcar revisión completa** y **Marcar revisado**.
+
+  Los bloques con algo pendiente siguen marcados en rojo o ámbar en la ficha.
 - Las inconsistencias son de tres tipos: **error** (bloquea la revisión completa), **advertencia** (se acepta
   con comentario) y **en curso** (el arreglo ya está enviado a comité y espera al comité: no bloquea).
 - El usuario del área o el coordinador **Marca revisado**. El gerente **Marca revisión completa**, o
   **Envía a comité y marca revisión completa** de una vez si su equipo propuso cambios.
-- Una vez marcada la revisión completa, la card queda reducida a "Revisión inicial completada por… el…".
+- Una vez marcada la revisión completa, el aviso queda reducido a "Revisión inicial completada por… el…".
 
 El detalle completo (quién hace qué, catálogo de errores y advertencias, "Enviar a comité y marcar revisión completa") está
 en la **Guía de la revisión inicial** (`GUIA-REVISION-INICIAL.md`).

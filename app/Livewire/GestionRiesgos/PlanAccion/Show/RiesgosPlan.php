@@ -52,6 +52,17 @@ class RiesgosPlan extends Component
 
     public string $error = '';
 
+    /** Atajo «Arreglarlo» del wizard de la revisión inicial (D-093): si el bloque es éste y el usuario puede, lo abre. */
+    #[On('revision-arreglar')]
+    public function arreglarDesdeRevision(string $bloque, string $codigo = ''): void
+    {
+        if ($bloque !== 'riesgos') {
+            return;
+        }
+
+        $this->abrirModal();
+    }
+
     public function mount(PlanAccion $plan): void
     {
         $this->planId = $plan->id;

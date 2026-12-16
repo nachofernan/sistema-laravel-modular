@@ -11,6 +11,16 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-16
 
+### Gestión de Riesgos — la revisión inicial de cada ficha es un checklist lateral (D-093)
+- **El aviso de la ficha queda en una línea,** con el botón «Ver qué falta».
+- **Panel lateral con todos los ítems:**
+  - cada ítem tiene un estado vivo (falta / propuesto en borrador / enviado a comité / listo), qué
+    es, por qué importa y un botón que abre el bloque de la ficha donde se arregla (evento
+    `revision-arreglar`) o lleva a Recalcular;
+  - al pie, completar la revisión;
+  - en el plan, las tareas sin fecha o vencidas se abren desde su ítem (`PendientesFicha` y doce
+    bloques de las fichas).
+
 ### Gestión de Riesgos — las tareas se trabajan desde el plan (D-092)
 - **Tarjetas de tarea en el plan:** muestran las propuestas pendientes de la tarea (por ejemplo
   "Avance 40% → 80% · enviado a comité"), su última novedad y la acción Cargar fecha /

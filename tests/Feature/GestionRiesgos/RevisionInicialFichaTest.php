@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\GestionRiesgos;
 
+use App\Livewire\GestionRiesgos\CambioArea;
 use App\Livewire\GestionRiesgos\RevisionInicial\PendientesFicha;
+use App\Livewire\GestionRiesgos\Riesgo\Show\GestionObjetivos;
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Control;
 use App\Models\GestionRiesgos\Estado;
@@ -74,18 +76,40 @@ class RevisionInicialFichaTest extends TestCase
         return Livewire::actingAs($user)->test(PendientesFicha::class, ['tipo' => $tipo, 'modeloId' => $id]);
     }
 
+    /** Colaborador de otra gerencia: no gestiona nada de Sistemas. */
+    private function ajeno(): User
+    {
+        return User::factory()->colaborador()->create(['area_id' => Area::factory()->gerencia()->create(['nombre' => 'Gerencia Ajena'])->id]);
+    }
+
+    /** La card con el checklist lateral abierto (D-093). */
+    private function panel(User $user, string $tipo, int $id)
+    {
+        return $this->card($user, $tipo, $id)->call('abrirPanel')->assertSet('panelAbierto', true);
+    }
+
+    /** Estado de cada ítem del checklist, por código. */
+    private function estados($card): array
+    {
+        return $card->viewData('items')->pluck('estado', 'codigo')->all();
+    }
+
     #[Test]
     public function la_ficha_del_riesgo_muestra_lo_que_falta_para_la_revision(): void
     {
         $riesgo = $this->riesgoDeLaCarga();
 
+        // La card es un aviso de una línea; lo que falta se ve en el checklist lateral (D-093).
         $this->card($this->gerente, 'riesgo', $riesgo->id)
-            ->assertSee('Para la revisión inicial')
+            ->assertSee('Revisión inicial')
+            ->assertSee('Ver qué falta')
+            ->assertSee('#objetivos:not([data-editando])', false)
+            ->assertSee('#valor [data-revision-recalcular]', false)
+            ->call('abrirPanel')
             ->assertSee('No tiene evaluación vigente')
             ->assertSee('No tiene objetivos asociados.')
-            ->assertSee('href="#objetivos"', false)
-            ->assertSee('#objetivos:not([data-editando])', false)
-            ->assertSee('#valor [data-revision-recalcular]', false);
+            ->assertSee('Asociar objetivos')
+            ->assertSee('0 de');
     }
 
     #[Test]
@@ -94,9 +118,9 @@ class RevisionInicialFichaTest extends TestCase
         $riesgo = $this->riesgoDeLaCarga();
         $ruta = route('gestionriesgos.riesgos.recalcular', $riesgo);
 
-        $this->card($this->gerente, 'riesgo', $riesgo->id)->assertSee($ruta);
+        $this->panel($this->gerente, 'riesgo', $riesgo->id)->assertSee($ruta);
 
-        $this->card($this->comite, 'riesgo', $riesgo->id)
+        $this->panel($this->comite, 'riesgo', $riesgo->id)
             ->assertSee('No tiene evaluación vigente')
             ->assertDontSee($ruta);
     }
@@ -163,7 +187,7 @@ class RevisionInicialFichaTest extends TestCase
     #[Test]
     public function desde_la_ficha_el_gerente_firma(): void
     {
-        $this->card($this->gerente, 'control', $this->control->id)
+        $this->panel($this->gerente, 'control', $this->control->id)
             ->assertSee('Marcar revisión completa')
             ->call('firmar')
             ->assertHasNoErrors()
@@ -185,8 +209,8 @@ class RevisionInicialFichaTest extends TestCase
             'data' => ['tipo' => 'cambio', 'relaciones' => ['objetivos' => ['agregar' => [$objetivo->id => []]]]],
         ]);
 
-        $this->card($this->gerente, 'riesgo', $riesgo->id)
-            ->assertSee('Enviar a comité y marcar revisión completa (1 cambio)')
+        $this->panel($this->gerente, 'riesgo', $riesgo->id)
+            ->assertSee('Enviar a comité y completar (1 cambio)')
             ->call('firmar')
             ->assertHasNoErrors()
             ->assertDispatched('riesgo-actualizado');
@@ -200,7 +224,7 @@ class RevisionInicialFichaTest extends TestCase
     {
         $riesgo = $this->riesgoDeLaCarga();
 
-        $this->card($this->gerente, 'riesgo', $riesgo->id)
+        $this->panel($this->gerente, 'riesgo', $riesgo->id)
             // Riesgo aprobado: la otra salida es proponer el borrado (D-058).
             ->assertSee('Arreglá los errores o proponé eliminarlo para poder completar la revisión.')
             ->assertSee('Proponer eliminación')
@@ -213,7 +237,7 @@ class RevisionInicialFichaTest extends TestCase
     #[Test]
     public function desde_la_ficha_el_coordinador_marca_revisado(): void
     {
-        $this->card($this->coordinador, 'control', $this->control->id)
+        $this->panel($this->coordinador, 'control', $this->control->id)
             ->assertSee('Marcar revisado')
             ->assertDontSee("wire:click=\"abrir('firmar')\"", false)
             ->call('marcarRevisado')
@@ -237,5 +261,95 @@ class RevisionInicialFichaTest extends TestCase
         $this->card($this->gerente, 'control', $this->control->id)->call('marcarRevisado')->assertForbidden();
 
         $this->assertDatabaseCount('revisiones_iniciales', 0, 'gestionriesgos');
+    }
+
+    #[Test]
+    public function arreglar_le_pide_al_bloque_que_se_abra_y_el_panel_sigue_abierto(): void
+    {
+        $riesgo = $this->riesgoDeLaCarga();
+
+        $this->panel($this->gerente, 'riesgo', $riesgo->id)
+            ->call('arreglar', 'sin_objetivo')
+            ->assertSet('panelAbierto', true)
+            ->assertDispatched('revision-arreglar', bloque: 'objetivos', codigo: 'sin_objetivo');
+    }
+
+    #[Test]
+    public function una_propuesta_en_borrador_se_ve_como_propuesta_en_el_checklist(): void
+    {
+        $riesgo = $this->riesgoDeLaCarga();
+        $objetivo = Objetivo::create(['nombre' => 'Continuidad operativa', 'area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
+        $riesgo->actualizaciones()->create([
+            'user_id' => $this->coordinador->id,
+            'mensaje' => 'Corrección de la carga',
+            'estado_id' => Estado::borrador()->id,
+            'data' => ['tipo' => 'cambio', 'relaciones' => ['objetivos' => ['agregar' => [$objetivo->id => []]]]],
+        ]);
+
+        $panel = $this->panel($this->gerente, 'riesgo', $riesgo->id)
+            ->assertSee('Propuesto, todavía en borrador.')
+            ->assertSee('Se envía a comité cuando completes la revisión.');
+
+        // Propuesto no es arreglado (D-024): sigue sin marcarse en la ficha como pendiente.
+        $this->assertSame('borrador', $this->estados($panel)['sin_objetivo']);
+        $this->assertArrayNotHasKey('objetivos', $panel->viewData('marcas')->all());
+    }
+
+    #[Test]
+    public function lo_resuelto_con_el_panel_abierto_queda_como_listo(): void
+    {
+        $riesgo = $this->riesgoDeLaCarga();
+        $panel = $this->panel($this->gerente, 'riesgo', $riesgo->id);
+        $this->assertSame('error', $this->estados($panel)['sin_objetivo']);
+
+        $riesgo->objetivos()->attach(Objetivo::create(['nombre' => 'Continuidad operativa', 'area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id])->id);
+        $panel->dispatch('riesgo-actualizado');
+
+        $this->assertSame('listo', $this->estados($panel)['sin_objetivo']);
+    }
+
+    #[Test]
+    public function sin_permiso_de_proponer_el_paso_no_ofrece_arreglarlo(): void
+    {
+        $riesgo = $this->riesgoDeLaCarga();
+
+        $this->panel($this->ajeno(), 'riesgo', $riesgo->id)
+            ->assertDontSee('Asociar objetivos')
+            ->assertSee('Ver en la ficha');
+    }
+
+    #[Test]
+    public function los_bloques_se_abren_al_recibir_revision_arreglar_si_son_el_suyo_y_se_puede(): void
+    {
+        $riesgo = $this->riesgoDeLaCarga();
+
+        Livewire::actingAs($this->gerente)->test(GestionObjetivos::class, ['riesgo' => $riesgo])
+            ->dispatch('revision-arreglar', bloque: 'planes', codigo: 'mitigar_sin_plan')
+            ->assertSet('modalAbierto', false)
+            ->dispatch('revision-arreglar', bloque: 'objetivos', codigo: 'sin_objetivo')
+            ->assertSet('editando', true)
+            ->assertSet('modalAbierto', true);
+
+        Livewire::actingAs($this->ajeno())->test(GestionObjetivos::class, ['riesgo' => $riesgo])
+            ->dispatch('revision-arreglar', bloque: 'objetivos', codigo: 'sin_objetivo')
+            ->assertSet('modalAbierto', false);
+
+        Livewire::actingAs($this->gerente)->test(CambioArea::class, ['modelType' => 'control', 'modelId' => $this->control->id])
+            ->dispatch('revision-arreglar', bloque: 'area', codigo: 'sin_area')
+            ->assertSet('abierto', true);
+    }
+
+    #[Test]
+    public function el_item_de_tareas_del_plan_las_lista_y_abre_cada_una(): void
+    {
+        $plan = PlanAccion::factory()->create(['area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
+        $tarea = Tarea::factory()->create(['nombre' => 'Relevar tableros', 'area_id' => $this->sistemas->id, 'fecha' => null]);
+        $plan->tareas()->attach($tarea->id);
+
+        $this->panel($this->gerente, 'plan', $plan->id)
+            ->assertSee('Relevar tableros')
+            ->assertSee('Cargar fecha')
+            ->call('abrirTarea', $tarea->id)
+            ->assertDispatched('ver-tarea', id: $tarea->id, foco: 'editar');
     }
 }

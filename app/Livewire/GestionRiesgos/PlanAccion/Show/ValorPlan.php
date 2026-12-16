@@ -29,6 +29,17 @@ class ValorPlan extends Component
     /** @var array{probabilidad: array<int,int|string>, impacto: array<int,int|string>} */
     public array $respuestas = [];
 
+    /** Atajo «Arreglarlo» del wizard de la revisión inicial (D-093): si el bloque es éste y el usuario puede, lo abre. */
+    #[On('revision-arreglar')]
+    public function arreglarDesdeRevision(string $bloque, string $codigo = ''): void
+    {
+        if ($bloque !== 'valor' || ! Auth::user()->can('proponer', $this->plan())) {
+            return;
+        }
+
+        $this->abrir('estimada');
+    }
+
     public function mount(PlanAccion $plan): void
     {
         $this->planId = $plan->id;

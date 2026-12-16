@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\GestionRiesgos;
 
+use App\Livewire\GestionRiesgos\RevisionInicial\PendientesFicha;
 use App\Models\GestionRiesgos\Actualizacion;
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Control;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Services\GestionRiesgos\RevisionInicial\DetectorInconsistencias;
 use Database\Seeders\GestionRiesgos\EstadoRiesgoSeeder;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -202,15 +204,14 @@ class RevisionInicialEliminacionTest extends TestCase
         ]);
         $riesgo = $this->riesgoInconsistente();
 
-        $this->actingAs($this->gerente)->get(route('gestionriesgos.riesgos.show', $riesgo))
-            ->assertOk()
-            ->assertSee('o proponé eliminarlo para poder completar la revisión', false);
+        // El pie del checklist (D-093) ofrece la salida de proponer el borrado.
+        $final = fn () => Livewire::actingAs($this->gerente)->test(PendientesFicha::class, ['tipo' => 'riesgo', 'modeloId' => $riesgo->id])->call('abrirPanel');
+
+        $final()->assertSee('o proponé eliminarlo para poder completar la revisión', false);
 
         $this->proponerEliminacion($this->gerente, $riesgo);
 
-        $this->actingAs($this->gerente)->get(route('gestionriesgos.riesgos.show', $riesgo))
-            ->assertOk()
-            ->assertDontSee('o proponé eliminarlo para poder firmar', false);
+        $final()->assertDontSee('o proponé eliminarlo para poder completar la revisión', false);
 
         $this->actingAs($this->gerente)->get(route('gestionriesgos.controles.show', $control))
             ->assertOk()

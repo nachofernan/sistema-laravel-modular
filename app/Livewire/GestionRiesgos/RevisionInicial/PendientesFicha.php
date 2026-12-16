@@ -4,6 +4,7 @@ namespace App\Livewire\GestionRiesgos\RevisionInicial;
 
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Estado;
+use App\Models\GestionRiesgos\PlanAccion;
 use App\Models\GestionRiesgos\RevisionInicial;
 use App\Models\GestionRiesgos\Riesgo;
 use App\Services\GestionRiesgos\RevisionInicial\DetectorInconsistencias;
@@ -12,63 +13,84 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
 /**
- * Card "Para la revisión inicial" de la ficha de un elemento (D-048, D-049):
- * sus inconsistencias según DetectorInconsistencias, cada una con su acción
- * (Recalcular, o un ancla al bloque donde se arregla), un <style> que marca en
- * rojo o ámbar esos bloques, y los botones de "Marcar revisado" y "Firmar"
- * ("Validar y firmar" si hay cambios en borrador) para quien la Policy deja.
- * Con algo abierto, también "Proponer eliminación", la otra salida de la firma
- * (D-058): abre el modal de la ficha con el evento de ventana `abrir-eliminacion`.
- * Firmado, se reduce a una línea. La ve todo el que ve el elemento.
+ * Revisión inicial en la ficha de un elemento (D-048, D-049, D-093): un aviso de
+ * una línea con el estado y un checklist en un panel lateral, que deja la ficha
+ * a la vista. Cada inconsistencia de DetectorInconsistencias es un ítem con su
+ * estado vivo (falta / propuesto en borrador / enviado a comité / listo), qué es
+ * y por qué importa, y el botón que abre el bloque de la ficha donde se arregla
+ * (evento `revision-arreglar`) o lleva a Recalcular. Al pie, "Marcar revisado" y
+ * "Firmar" ("Validar y firmar" si hay cambios en borrador) para quien la Policy
+ * deja, y "Proponer eliminación", la otra salida (D-058). Un <style> marca en
+ * rojo o ámbar los bloques con algo abierto. Firmado, se reduce a una línea.
  * Se refresca con el evento "{tipo}-actualizado" que emiten los bloques, y lo
  * emite al validar cambios para que los bloques se refresquen.
  * Tests: RevisionInicialFichaTest.
  */
 class PendientesFicha extends Component
 {
-    /** Bloque (id de ancla en la ficha) donde se arregla cada inconsistencia. */
-    private const ANCLAS = [
+    /**
+     * Cada inconsistencia como ítem del checklist: [bloque de la ficha donde se
+     * arregla (id de ancla, y el que escucha `revision-arreglar`), texto del botón,
+     * qué es y por qué importa, título corto del ítem].
+     *
+     * @var array<string, array<string, array{0: string, 1: string, 2: string, 3: string}>>
+     */
+    private const PASOS = [
         'riesgo' => [
-            'sin_fundamento' => ['ficha', 'Ver ficha'],
-            'sin_objetivo' => ['objetivos', 'Ver objetivos'],
-            'mitigar_sin_plan' => ['planes', 'Ver planes'],
-            'sin_controles' => ['controles', 'Ver controles'],
-            'sin_evaluacion' => ['valor', 'Ver valor'],
+            'sin_fundamento' => ['ficha', 'Completar fundamento', 'Aceptar o compartir un riesgo es una decisión que hay que justificar. Escribí el fundamento en la ficha, o cambiá la respuesta.', 'Fundamento de la respuesta'],
+            'sin_objetivo' => ['objetivos', 'Asociar objetivos', 'Todo riesgo amenaza algún objetivo de la empresa. Asociá al menos uno.', 'Objetivos'],
+            'mitigar_sin_plan' => ['planes', 'Asociar un plan', 'Si la respuesta es Reducir / Mitigar, tiene que haber un plan de acción que lo haga. Asociá uno, o cambiá la respuesta en la ficha.', 'Plan de acción'],
+            'sin_controles' => ['controles', 'Asociar controles', 'Sin controles, el valor residual queda igual al inherente. Si de verdad no tiene ninguno, se completa igual con un comentario.', 'Controles'],
+            'sin_evaluacion' => ['valor', 'Recalcular', 'El valor que vino de la carga inicial no sale del cuestionario vigente. Hay que contestarlo para tener impacto y probabilidad actuales.', 'Evaluación vigente'],
         ],
         'control' => [
-            'mitigacion_en_cero' => ['valor', 'Ver valor'],
-            'sin_cuestionario' => ['valor', 'Ver valor'],
-            'sin_eje' => ['ficha', 'Ver ficha'],
-            'sin_riesgos' => ['riesgos', 'Ver riesgos'],
+            'sin_cuestionario' => ['valor', 'Contestar el cuestionario', 'El control conserva su número anterior, pero sin el cuestionario no se puede enviar a comité ni aprobar.', 'Cuestionario del control'],
+            'mitigacion_en_cero' => ['valor', 'Revisar el valor', 'Un control que mitiga 0 no mueve el valor de sus riesgos. Revisá las respuestas del cuestionario.', 'Valor del control'],
+            'sin_eje' => ['ficha', 'Definir el eje', 'Indica si el control baja la probabilidad, el impacto o ambos. Mientras no se defina, cuenta como «ambos».', 'Eje que mitiga'],
+            'sin_riesgos' => ['riesgos', 'Asociar riesgos', 'Un control que no mitiga ningún riesgo no aporta a la matriz. Asociale los riesgos que cubre.', 'Riesgos que mitiga'],
         ],
         'objetivo' => [
-            'sin_riesgos' => ['riesgos', 'Ver riesgos'],
+            'sin_riesgos' => ['riesgos', 'Asociar riesgos', 'Cada objetivo tiene que tener identificados los riesgos que lo amenazan.', 'Riesgos asociados'],
         ],
         'plan' => [
-            'sin_riesgos' => ['riesgos', 'Ver riesgos'],
-            'sin_tareas' => ['tareas', 'Ver tareas'],
-            'sin_valor' => ['valor', 'Ver valor'],
-            'tareas_sin_fecha' => ['tareas', 'Ver tareas'],
-            'tareas_vencidas' => ['tareas', 'Ver tareas'],
+            'sin_riesgos' => ['riesgos', 'Asociar riesgos', 'Un plan existe para bajar algún riesgo. Asociale los riesgos que trata.', 'Riesgos que trata'],
+            'sin_tareas' => ['tareas', 'Crear una tarea', 'El avance del plan es el promedio de sus tareas: sin tareas no hay forma de seguirlo.', 'Tareas'],
+            'sin_valor' => ['valor', 'Cargar el valor', 'Sin el valor estimado, el plan no descuenta nada del riesgo gestionado.', 'Valor estimado'],
+            'tareas_sin_fecha' => ['tareas', 'Ver tareas', 'Sin fecha no se sabe si la tarea está al día. Cargala en cada una:', 'Fechas de las tareas'],
+            'tareas_vencidas' => ['tareas', 'Ver tareas', 'Si ya se terminaron, cargá el avance; si se reprogramaron, actualizá la fecha:', 'Tareas vencidas'],
         ],
     ];
 
-    /** Las de todos los tipos: el área y el responsable se cambian en el bloque CambioArea (D-064). */
-    private const ANCLAS_COMUNES = [
-        'sin_area' => ['area', 'Ver área'],
-        'sin_responsable' => ['area', 'Ver área'],
+    /** Los de todos los tipos: el área y el responsable se cambian en el bloque CambioArea (D-064). */
+    private const PASOS_COMUNES = [
+        'sin_area' => ['area', 'Asignar área', 'Sin área, ninguna gerencia lo tiene a cargo, y nadie puede completar su revisión.', 'Área'],
+        'sin_responsable' => ['area', 'Asignar responsable', 'Sin responsable no hay a quién pedirle el seguimiento.', 'Responsable'],
     ];
+
+    /** Estado de un ítem del checklist, de lo que falta a lo resuelto. */
+    private const ORDEN_ESTADOS = ['error' => 0, 'advertencia' => 1, 'borrador' => 2, 'en_curso' => 3, 'listo' => 4];
 
     public string $tipo;
 
     public int $modeloId;
 
-    /** Acción abierta en la card: null | 'revisar' | 'firmar'. */
+    /** Acción abierta al pie del checklist: null | 'revisar' | 'firmar'. */
     public ?string $accion = null;
 
     public string $comentario = '';
 
     public ?string $mensaje = null;
+
+    /** Panel lateral del checklist abierto. */
+    public bool $panelAbierto = false;
+
+    /**
+     * Códigos vistos desde que se abrió el panel: los que ya no aparecen se
+     * muestran tachados como "listo", para que se vea el avance.
+     *
+     * @var list<string>
+     */
+    public array $vistos = [];
 
     public function mount(string $tipo, int $modeloId): void
     {
@@ -79,6 +101,48 @@ class PendientesFicha extends Component
     protected function getListeners(): array
     {
         return ["{$this->tipo}-actualizado" => '$refresh'];
+    }
+
+    public function abrirPanel(): void
+    {
+        $this->panelAbierto = true;
+        $this->vistos = [];
+        $this->mensaje = null;
+        // Corre el contenido para que el panel no tape la ficha (pantallas anchas).
+        $this->js("document.getElementById('main-content-container')?.classList.add('lg:pr-[24rem]')");
+    }
+
+    public function cerrarPanel(): void
+    {
+        $this->panelAbierto = false;
+        $this->cancelar();
+        $this->js("document.getElementById('main-content-container')?.classList.remove('lg:pr-[24rem]')");
+    }
+
+    /**
+     * Botón de un ítem: lleva la ficha al bloque y le pide que se abra (cada
+     * bloque escucha `revision-arreglar` y decide si es el suyo y si el usuario
+     * puede). El panel queda abierto: cuando el bloque guarde, el ítem cambia.
+     * Test: arreglar_le_pide_al_bloque_que_se_abra_y_el_panel_sigue_abierto.
+     */
+    public function arreglar(string $codigo): void
+    {
+        $bloque = $this->pasoDe($codigo)[0];
+
+        $this->dispatch('revision-arreglar', bloque: $bloque, codigo: $codigo);
+        $this->js("document.getElementById('{$bloque}')?.scrollIntoView({behavior: 'smooth', block: 'start'})");
+    }
+
+    /** Una tarea del plan sin fecha o vencida: abre su modal editando (D-092). */
+    public function abrirTarea(int $id): void
+    {
+        $this->dispatch('ver-tarea', id: $id, foco: 'editar');
+    }
+
+    /** @return array{0: string, 1: string, 2: string, 3: string} */
+    private function pasoDe(string $codigo): array
+    {
+        return self::PASOS[$this->tipo][$codigo] ?? self::PASOS_COMUNES[$codigo] ?? ['ficha', 'Ver ficha', '', $codigo];
     }
 
     public function abrir(string $accion): void
@@ -128,6 +192,10 @@ class PendientesFicha extends Component
         }
 
         $this->cerrar($validados > 0 ? "{$validados} cambio(s) enviado(s) a comité y revisión completa." : 'Revisión completa.');
+
+        // Completa, el checklist desaparece: se devuelve el espacio a la ficha.
+        $this->panelAbierto = false;
+        $this->js("document.getElementById('main-content-container')?.classList.remove('lg:pr-[24rem]')");
     }
 
     private function cerrar(string $mensaje): void
@@ -178,15 +246,34 @@ class PendientesFicha extends Component
             return view('livewire.gestionriesgos.revision-inicial.pendientes-ficha', ['visible' => true, 'firma' => $revision]);
         }
 
-        $hallazgos = collect((new DetectorInconsistencias)->detectar($elemento))->map(fn ($h) => [
+        $hallazgos = collect((new DetectorInconsistencias)->detectar($elemento));
+
+        // Lo que ya se propuso y espera en borrador: con la vista previa de "Validar y
+        // firmar" sale en curso. En la revisión todavía no cuenta (D-024), pero el
+        // checklist lo muestra como propuesto para que no parezca que no pasó nada.
+        $previa = collect((new DetectorInconsistencias(contarBorradores: true))->detectar($elemento))
+            ->where('severidad', DetectorInconsistencias::EN_CURSO)->pluck('codigo');
+
+        $items = $hallazgos->map(fn ($h) => [
             ...$h,
-            'ancla' => self::ANCLAS[$this->tipo][$h['codigo']] ?? self::ANCLAS_COMUNES[$h['codigo']] ?? ['ficha', 'Ver ficha'],
+            'estado' => $h['severidad'] !== DetectorInconsistencias::EN_CURSO && $previa->contains($h['codigo']) ? 'borrador' : $h['severidad'],
+            'paso' => $this->pasoDe($h['codigo']),
         ]);
 
-        // Marca de cada bloque: error si alguno de sus hallazgos lo es, si no advertencia.
-        $marcas = $hallazgos->where('severidad', '!=', DetectorInconsistencias::EN_CURSO)
-            ->groupBy(fn ($h) => $h['ancla'][0])
-            ->map(fn ($hs) => $hs->contains('severidad', DetectorInconsistencias::ERROR) ? 'error' : 'advertencia');
+        // Lo que se vio con el panel abierto y ya no aparece: resuelto.
+        if ($this->panelAbierto) {
+            $this->vistos = array_values(array_unique([...$this->vistos, ...$hallazgos->pluck('codigo')]));
+            foreach (array_diff($this->vistos, $hallazgos->pluck('codigo')->all()) as $codigo) {
+                $items->push(['codigo' => $codigo, 'severidad' => null, 'mensaje' => null, 'estado' => 'listo', 'paso' => $this->pasoDe($codigo)]);
+            }
+        }
+        $items = $items->sortBy(fn ($i) => self::ORDEN_ESTADOS[$i['estado']])->values();
+
+        $abiertos = $items->whereIn('estado', [DetectorInconsistencias::ERROR, DetectorInconsistencias::ADVERTENCIA]);
+
+        // Marca de cada bloque con algo abierto: error si alguno lo es, si no advertencia.
+        $marcas = $abiertos->groupBy(fn ($i) => $i['paso'][0])
+            ->map(fn ($is) => $is->contains('estado', DetectorInconsistencias::ERROR) ? 'error' : 'advertencia');
 
         $user = Auth::user();
         $puedeFirmar = $gerencia && $user->can('firmar', [RevisionInicial::class, $elemento, $gerencia]);
@@ -195,14 +282,16 @@ class PendientesFicha extends Component
             'visible' => true,
             'firma' => null,
             'revision' => $revision,
-            'hallazgos' => $hallazgos,
+            'items' => $items,
             'errores' => $hallazgos->where('severidad', DetectorInconsistencias::ERROR)->count(),
             'advertencias' => $hallazgos->where('severidad', DetectorInconsistencias::ADVERTENCIA)->count(),
+            'pendientes' => $abiertos->count(),
             'marcas' => $marcas,
-            'faltaRecalcular' => $hallazgos->contains(fn ($h) => $h['codigo'] === 'sin_evaluacion' && $h['severidad'] === DetectorInconsistencias::ERROR),
+            'faltaRecalcular' => $items->contains(fn ($i) => $i['codigo'] === 'sin_evaluacion' && $i['estado'] === DetectorInconsistencias::ERROR),
             'puedeRecalcular' => $elemento instanceof Riesgo
                 && $user->can('proponer', $elemento)
                 && $elemento->motivoBloqueoRecalculo($user) === null,
+            'puedeArreglar' => $user->can('proponer', $elemento),
             'puedeRevisar' => $gerencia && ! $revision?->revisado_en && $user->can('revisar', [RevisionInicial::class, $elemento, $gerencia]),
             'puedeFirmar' => $puedeFirmar,
             // Sólo si queda algo abierto: con la eliminación ya propuesta, todo está en curso.
@@ -210,6 +299,11 @@ class PendientesFicha extends Component
                 && $user->can($elemento instanceof Riesgo ? 'delete' : 'proponerEliminacion', $elemento),
             'cambiosAValidar' => $puedeFirmar ? RevisionInicial::cambiosAValidar($elemento, $user)->count() : 0,
             'elemento' => $elemento,
+            // Plan: las tareas que nombran tareas_sin_fecha y tareas_vencidas, para abrirlas desde el ítem.
+            'tareasDelPaso' => $elemento instanceof PlanAccion ? [
+                'tareas_sin_fecha' => $elemento->tareas->filter(fn ($t) => ! $t->fecha)->values(),
+                'tareas_vencidas' => $elemento->tareas->filter(fn ($t) => $t->fecha && $t->fecha->isPast() && ! $t->fecha->isToday() && $t->porcentaje_avance < 100)->values(),
+            ] : [],
         ]);
     }
 }

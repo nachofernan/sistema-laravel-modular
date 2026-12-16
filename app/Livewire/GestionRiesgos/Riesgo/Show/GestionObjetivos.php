@@ -59,6 +59,18 @@ class GestionObjetivos extends Component
      */
     public array $ocultosIds = [];
 
+    /** Atajo «Arreglarlo» del wizard de la revisión inicial (D-093): si el bloque es éste y el usuario puede, lo abre. */
+    #[On('revision-arreglar')]
+    public function arreglarDesdeRevision(string $bloque, string $codigo = ''): void
+    {
+        if ($bloque !== 'objetivos' || ! $this->puedeActualizar) {
+            return;
+        }
+
+        $this->activarEdicion();
+        $this->abrirModal();
+    }
+
     public function mount(Riesgo $riesgo): void
     {
         $this->riesgoId = $riesgo->id;

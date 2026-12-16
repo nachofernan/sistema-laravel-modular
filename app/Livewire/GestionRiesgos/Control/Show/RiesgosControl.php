@@ -73,6 +73,17 @@ class RiesgosControl extends Component
     /** Relación cuyo historial de testeos se muestra (null = modal cerrado). */
     public ?int $historialRiesgoId = null;
 
+    /** Atajo «Arreglarlo» del wizard de la revisión inicial (D-093): si el bloque es éste y el usuario puede, lo abre. */
+    #[On('revision-arreglar')]
+    public function arreglarDesdeRevision(string $bloque, string $codigo = ''): void
+    {
+        if ($bloque !== 'riesgos') {
+            return;
+        }
+
+        $this->abrirModal();
+    }
+
     public function mount(Control $control): void
     {
         $this->controlId = $control->id;

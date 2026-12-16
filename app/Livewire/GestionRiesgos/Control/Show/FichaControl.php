@@ -39,6 +39,17 @@ class FichaControl extends Component
     #[On('control-actualizado')]
     public function refrescar(): void {}
 
+    /** Atajo «Arreglarlo» del wizard de la revisión inicial (D-093): si el bloque es éste y el usuario puede, lo abre. */
+    #[On('revision-arreglar')]
+    public function arreglarDesdeRevision(string $bloque, string $codigo = ''): void
+    {
+        if ($bloque !== 'ficha' || ! Auth::user()->can('proponer', Control::findOrFail($this->controlId))) {
+            return;
+        }
+
+        $this->activarEdicion();
+    }
+
     public function mount(Control $control): void
     {
         $this->controlId = $control->id;

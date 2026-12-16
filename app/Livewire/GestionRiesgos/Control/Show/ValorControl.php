@@ -39,6 +39,17 @@ class ValorControl extends Component
     /** @var array{respuestas: array<string, int|string>, procedimiento: ?string, sistemas: array<int, string>, sistema_otro: ?string, frecuencia: ?string} */
     public array $cuestionario = [];
 
+    /** Atajo «Arreglarlo» del wizard de la revisión inicial (D-093): si el bloque es éste y el usuario puede, lo abre. */
+    #[On('revision-arreglar')]
+    public function arreglarDesdeRevision(string $bloque, string $codigo = ''): void
+    {
+        if ($bloque !== 'valor' || ! Auth::user()->can('proponer', $this->control())) {
+            return;
+        }
+
+        $this->abrir();
+    }
+
     public function mount(Control $control): void
     {
         $this->controlId = $control->id;

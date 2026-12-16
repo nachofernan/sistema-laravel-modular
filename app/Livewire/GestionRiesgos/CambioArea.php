@@ -63,6 +63,17 @@ class CambioArea extends Component
     #[On('{modelType}-actualizado')]
     public function refrescar(): void {}
 
+    /** Atajo «Arreglarlo» del wizard de la revisión inicial (D-093): si el bloque es éste y el usuario puede, lo abre. */
+    #[On('revision-arreglar')]
+    public function arreglarDesdeRevision(string $bloque, string $codigo = ''): void
+    {
+        if ($bloque !== 'area' || ! Auth::user()->can('update', $this->entidad())) {
+            return;
+        }
+
+        $this->abrir();
+    }
+
     public function mount(string $modelType, int $modelId): void
     {
         abort_unless(isset(self::MODELOS[$modelType]), 404);
