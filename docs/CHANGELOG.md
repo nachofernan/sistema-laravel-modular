@@ -11,6 +11,14 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-16
 
+### Gestión de Riesgos — manual de usuario al día (docs)
+- `docs/modulos/gestionriesgos/MANUAL_USUARIO.md` revisado completo contra D-060 a D-097: menú
+  lateral y contadores, todo nace en borrador, cancelar envío y rechazo del comité con destino,
+  valor en tres escalones (inherente, residual, gestionado) con piso 1 y eje del control, aviso de
+  cobertura, alcance y Tablero del panel, cambio de área, asociar riesgos desde control y plan,
+  tarjetas y modal de tareas, fecha obligatoria, reuniones realizadas/en curso y orden del día en
+  Word, y los errores nuevos de la revisión inicial. Reuniones de comité pasa a sección propia (§14).
+
 ### Gestión de Riesgos — reuniones de comité: lo que mandó mi gerencia (D-096)
 - **Bloque «Lo que \<gerencia\> mandó al comité» en el panel de reuniones:** lo enviado que espera
   decisión, haya o no una reunión programada.
