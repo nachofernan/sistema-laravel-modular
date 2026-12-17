@@ -5,7 +5,7 @@ namespace Database\Seeders\GestionRiesgos\CargaInicial;
 use RuntimeException;
 
 /**
- * Lee un CSV de datos/ (junto a este archivo) (separador ";", con encabezado) y devuelve las filas
+ * Lee un CSV de datos/ (junto a este archivo, separador ";" y con encabezado) y devuelve las filas
  * de datos como arrays indexados, salteando la fila de encabezado. Los headers de
  * estos CSV vienen sucios (columnas vacías al final, nombres con espacios como
  * "riesgo id"), así que no conviene mapear por nombre de columna: cada seeder

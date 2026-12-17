@@ -13,7 +13,7 @@ class EstadoRiesgoSeeder extends Seeder
             ['nombre' => 'borrador', 'color' => 'gray'],
             ['nombre' => 'validado', 'color' => 'blue'],
             ['nombre' => 'aprobado', 'color' => 'green'],
-            ['nombre' => 'borrado',  'color' => 'red'],
+            ['nombre' => 'borrado', 'color' => 'red'],
         ];
 
         foreach ($estados as $estado) {

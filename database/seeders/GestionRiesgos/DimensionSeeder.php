@@ -29,7 +29,7 @@ class DimensionSeeder extends Seeder
             ],
         ],
         'Anticorrupción' => [
-            'ejemplos' => 'Promoción de la transparencia e integridad, capacitaciones en temas de integridad, canales de denuncia, políticas y procedimientos, debida diligencia, prevención de delitos de la ley 27.401, etc.',
+            'ejemplos' => 'Promoción de la transparencia e integridad, capacitaciones en temas de integridad, canales de denuncia, políticas y procedimientos, debida diligencia, prevención de delitos de la Ley 27.401, etc.',
             'referencias' => [
                 'Las empresas deben trabajar contra la corrupción en todas sus formas, incluidas extorsión y soborno.',
             ],
