@@ -31,9 +31,9 @@ class ReportePorGerencia extends Reporte
             'grupos' => [
                 ['clave' => 'tipos', 'titulo' => 'Por tipo', 'columnas' => array_combine($tipos, $tipos)],
                 ['clave' => 'dimensiones', 'titulo' => 'Por dimensión', 'columnas' => array_combine($dimensiones, $dimensiones)],
-                ['clave' => 'inherente', 'titulo' => 'Criticidad inherente', 'columnas' => self::CRITICIDADES],
-                ['clave' => 'residual', 'titulo' => 'Criticidad residual', 'columnas' => self::CRITICIDADES],
-                ['clave' => 'gestionado', 'titulo' => 'Criticidad gestionada', 'columnas' => self::CRITICIDADES],
+                ['clave' => 'inherente', 'titulo' => 'Valor de riesgo inherente', 'columnas' => self::CRITICIDADES],
+                ['clave' => 'residual', 'titulo' => 'Valor de riesgo residual', 'columnas' => self::CRITICIDADES],
+                ['clave' => 'gestionado', 'titulo' => 'Valor de riesgo gestionado', 'columnas' => self::CRITICIDADES],
                 ['clave' => 'plan', 'titulo' => 'Plan de acción', 'columnas' => self::SITUACIONES_PLAN],
             ],
             'filas' => $filas,

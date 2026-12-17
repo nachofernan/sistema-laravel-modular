@@ -206,6 +206,22 @@ class ActualizacionPermisoTest extends TestCase
     }
 
     #[Test]
+    public function el_autor_de_una_propuesta_en_borrador_no_puede_rechazarla_pero_si_retirarla(): void
+    {
+        $objetivo = $this->objetivo($this->sectA);
+        $propia = $this->actualizacion($objetivo, $this->borradorId, $this->canela);
+
+        $this->assertFalse($this->policy()->rechazar($this->canela, $propia));
+        $this->assertTrue($this->policy()->cancelar($this->canela, $propia));
+        // Puede seguir enviándola al comité.
+        $this->assertTrue($this->policy()->validar($this->canela, $propia));
+
+        // Enviada al comité, el comité que la escribió sí puede rechazarla en la reunión.
+        $delComite = $this->actualizacion($objetivo, $this->validadoId, $this->lucia);
+        $this->assertTrue($this->policy()->rechazar($this->lucia, $delComite));
+    }
+
+    #[Test]
     public function comite_puede_rechazar_una_actualizacion_validada_que_espera_su_aprobacion(): void
     {
         $objetivo = $this->objetivo($this->sectC);

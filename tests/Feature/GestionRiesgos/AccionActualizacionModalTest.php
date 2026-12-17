@@ -97,6 +97,8 @@ class AccionActualizacionModalTest extends TestCase
     public function rechazar_marca_la_actualizacion_como_borrada_sin_tocar_la_entidad(): void
     {
         [$objetivo, $actualizacion] = $this->objetivoConActualizacion(Estado::aprobado()->id, Estado::borrador()->id);
+        // La propuesta es de un colaborador: su autor no la rechaza, la retira (D-099).
+        $actualizacion->update(['user_id' => User::factory()->colaborador()->create(['area_id' => $this->sectA->id])->id]);
 
         Livewire::actingAs($this->canela)
             ->test(AccionActualizacionModal::class)

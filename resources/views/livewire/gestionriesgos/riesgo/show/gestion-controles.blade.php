@@ -72,7 +72,7 @@
             @endforeach
         @endif
 
-        <x-slot:ayuda>
+            <x-slot:ayuda>
             <div class="space-y-2">
                 @if(!is_null($residualEnEdicion))
                     <x-gestionriesgos.residual-en-edicion :total="$valorTotal" :residual="$residualEnEdicion['residual']" :gestionado="$residualEnEdicion['gestionado']" />
@@ -87,7 +87,7 @@
         <x-slot:pie>
             @if($editando)
                 @include('livewire.gestionriesgos.riesgo.show.partials.barra-edicion', [
-                    'modo' => $modo, 'diff' => $diffEnCurso, 'agregarLabel' => 'Agregar control',
+                    'modo' => $modo, 'diff' => $diffEnCurso, 'agregarLabel' => 'Asociar control',
                 ])
             @endif
         </x-slot:pie>
@@ -100,7 +100,7 @@
     </x-gestionriesgos.bloque-riesgo>
 
     @if($modalAbierto)
-        <x-gestionriesgos.modal-buscar titulo="Agregar control" placeholder="Nombre del control…" :areas="$areasModal" :estados="$estadosModal">
+        <x-gestionriesgos.modal-buscar titulo="Asociar control" placeholder="Nombre del control…" :areas="$areasModal" :estados="$estadosModal">
             @forelse ($resultados as $ctrl)
                 <button type="button" wire:click="agregar({{ $ctrl->id }})"
                     class="w-full text-left px-4 py-3 rounded-xl hover:bg-indigo-50 transition-colors border border-gray-100 hover:border-indigo-200">
@@ -121,6 +121,7 @@
             @empty
                 <p class="text-sm text-gray-400 italic px-4 py-3">Sin resultados.</p>
             @endforelse
+            <x-slot:ayuda>¿No está en la lista? Se carga desde <a href="{{ route('gestionriesgos.controles.index') }}" class="font-semibold text-indigo-600 hover:underline">Controles</a>.</x-slot:ayuda>
         </x-gestionriesgos.modal-buscar>
     @endif
     @include('gestionriesgos.partials.elegir-rol-modal')

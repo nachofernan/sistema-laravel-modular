@@ -266,7 +266,11 @@ pinta.
     `PendientesService::deGerencia()`) y el chip del historial (`conteosGerencia`).
   - En el `show`, alimenta `de_mi_gerencia` en cada fila y el toggle «Solo \<gerencia\>».
   - Una propuesta cuenta por `areaQueValida()` (`esDeGerencia()`).
-- **`ordenDelDia`**: PDF del orden del día, sólo para la próxima (si no, 404).
+- **`ordenDelDia` / `ordenDelDiaWord`**: PDF y Word del orden del día (`datosOrdenDelDia()`). Para la próxima o la en curso lista
+  Pendientes. Para una realizada (D-100, `tieneOrdenDelDiaTratado()`) lista lo tratado en ella, con los rechazos. Para el resto, 404.
+- **Documentos (D-101)**: `ReunionComite` es `HasMedia`, con la colección `documentos` (PDF, disco `gestionriesgos`, custom
+  properties `tipo` de `TIPOS_DOCUMENTO` y `user_id`). Livewire `ReunionComite\Documentos` en la ficha: sube y quita quien tiene
+  `update`. `descargarDocumento` es para quien ve la reunión, y verifica que el media sea de esa reunión.
 - La fecha puede ser futura. `ReunionComite::opciones()` y `Actualizacion::reglasComite()` sólo
   aceptan reuniones de hoy o pasadas. Ver: `GestionRiesgos/Riesgos/Ver`; ABM:
   `GestionRiesgos/Comites/Gestionar`.

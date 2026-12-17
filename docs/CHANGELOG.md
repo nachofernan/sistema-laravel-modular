@@ -11,6 +11,16 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ## 2026-12-16
 
+### Gestión de Riesgos — ajustes de tableros, modales de asociar y reuniones de comité (D-098 a D-101)
+- Tableros: «criticidad» pasa a «valor de riesgo» (vistas del panel y títulos de los reportes por gerencia y por tipo).
+- Modales de asociar: «Agregar» pasa a «Asociar», se suma una línea de ayuda con link al listado, el
+  filtro muestra solo gerencias y arranca en la del usuario, y el modal es más ancho.
+- `ActualizacionPolicy::rechazar()`: el autor no rechaza su propia propuesta en borrador, la retira.
+- Reunión realizada: el orden del día (PDF/Word) lista lo tratado (aprobado y rechazado).
+- Panel de Riesgos: botón «Manual de usuario», que muestra `MANUAL_USUARIO.md` renderizado.
+- Reunión de comité: documentos PDF (orden del día, acta, informe) con MediaLibrary. Detalle en
+  `docs/updates/2026-12-16_ajustes-tableros-comite.md`.
+
 ### Gestión de Riesgos — manual de usuario al día (docs)
 - `docs/modulos/gestionriesgos/MANUAL_USUARIO.md` revisado completo contra D-060 a D-097: menú
   lateral y contadores, todo nace en borrador, cancelar envío y rechazo del comité con destino,

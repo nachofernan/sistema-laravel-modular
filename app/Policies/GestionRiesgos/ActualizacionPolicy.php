@@ -50,8 +50,10 @@ class ActualizacionPolicy
     /**
      * Igual que validar(): quien valida y gestiona la entidad, sólo en borrador. Además quien
      * aprueba puede rechazar la propuesta ya validada que espera su aprobación, simétrico con
-     * aprobar(): sobre lo que le llega, aprueba o rechaza.
-     * Test: comite_puede_rechazar_una_actualizacion_validada_que_espera_su_aprobacion.
+     * aprobar(): sobre lo que le llega, aprueba o rechaza. En borrador el autor no rechaza su
+     * propia propuesta: la retira (cancelar(), D-099).
+     * Tests: comite_puede_rechazar_una_actualizacion_validada_que_espera_su_aprobacion,
+     * el_autor_de_una_propuesta_en_borrador_no_puede_rechazarla_pero_si_retirarla.
      */
     public function rechazar(User $user, Actualizacion $actualizacion): bool
     {
@@ -59,7 +61,7 @@ class ActualizacionPolicy
             return true;
         }
 
-        return $this->validar($user, $actualizacion);
+        return $user->id !== $actualizacion->user_id && $this->validar($user, $actualizacion);
     }
 
     /**

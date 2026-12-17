@@ -89,7 +89,7 @@
                class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm rounded-md transition-colors">
                 Volver al listado
             </a>
-            @if($ordenDelDia)
+            @if($ordenDelDia || $reunion->tieneOrdenDelDiaTratado())
                 <a href="{{ route('gestionriesgos.reuniones-comite.orden-del-dia', $reunion) }}"
                    class="px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-sm rounded-md transition-colors">
                     Orden del día (PDF)
@@ -175,6 +175,8 @@
             </div>
         </div>
     </div>
+
+    @livewire('gestion-riesgos.reunion-comite.documentos', ['reunion' => $reunion])
 
     @if($situacion === 'programada')
         <div class="rounded-xl border border-dashed border-sky-200 bg-sky-50/50 px-5 py-4 text-sm text-sky-800">

@@ -286,16 +286,16 @@ class ReunionComiteTest extends TestCase
     }
 
     #[Test]
-    public function el_pdf_del_orden_del_dia_solo_existe_para_la_proxima_reunion(): void
+    public function el_pdf_del_orden_del_dia_no_existe_para_una_reunion_programada_mas_adelante(): void
     {
         $colaborador = $this->usuario('colaborador');
-        $pasada = ReunionComite::create(['numero' => '1', 'fecha' => '2026-10-01']);
         $proxima = ReunionComite::create(['numero' => '2', 'fecha' => today()->addDay()]);
+        $posterior = ReunionComite::create(['numero' => '3', 'fecha' => today()->addDays(10)]);
 
         $this->actingAs($colaborador)->get(route('gestionriesgos.reuniones-comite.orden-del-dia', $proxima))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
-        $this->actingAs($colaborador)->get(route('gestionriesgos.reuniones-comite.orden-del-dia', $pasada))
+        $this->actingAs($colaborador)->get(route('gestionriesgos.reuniones-comite.orden-del-dia', $posterior))
             ->assertNotFound();
     }
 

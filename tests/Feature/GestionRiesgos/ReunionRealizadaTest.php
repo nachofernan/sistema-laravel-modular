@@ -16,7 +16,8 @@ use Tests\TestCase;
  * D-084: una reunión se marca realizada a mano aunque su fecha no haya llegado. Desde ahí se
  * puede dictaminar en ella, y su orden del día (la reunión en curso) lleva los botones de
  * Pendientes. Lo rechazado en la reunión (D-083) aparece en su ficha como rechazo.
- * El orden del día se descarga también en Word.
+ * El orden del día se descarga también en Word. Una vez realizada, el orden del día lista lo
+ * tratado en ella (D-100).
  */
 #[Group('gestionriesgos-flujo')]
 class ReunionRealizadaTest extends TestCase
@@ -131,7 +132,6 @@ class ReunionRealizadaTest extends TestCase
     #[Test]
     public function el_orden_del_dia_se_descarga_en_word(): void
     {
-        $pasada = ReunionComite::create(['numero' => '1', 'fecha' => '2026-10-01']);
         $proxima = ReunionComite::create(['numero' => '2', 'fecha' => today()->addDay()]);
         $this->controlValidado('Control con & en el nombre');
 
@@ -139,10 +139,61 @@ class ReunionRealizadaTest extends TestCase
         $respuesta->assertOk()->assertDownload('orden-del-dia-comite-'.$proxima->fecha->format('Y-m-d').'.docx');
         $this->assertStringStartsWith('PK', $respuesta->streamedContent(), 'Un .docx es un zip.');
 
-        $this->actingAs($this->colaborador())->get(route('gestionriesgos.reuniones-comite.orden-del-dia-word', $pasada))
+        // Una programada más adelante que la próxima todavía no tiene temario.
+        $posterior = ReunionComite::create(['numero' => '3', 'fecha' => today()->addDays(10)]);
+        $this->actingAs($this->colaborador())->get(route('gestionriesgos.reuniones-comite.orden-del-dia-word', $posterior))
             ->assertNotFound();
 
         $this->actingAs(User::factory()->create())->get(route('gestionriesgos.reuniones-comite.orden-del-dia-word', $proxima))
             ->assertForbidden();
+    }
+
+    #[Test]
+    public function el_orden_del_dia_de_una_reunion_realizada_lista_solo_lo_tratado(): void
+    {
+        $reunion = ReunionComite::create(['numero' => '60', 'fecha' => today()]);
+        $aprobado = $this->controlValidado('Control aprobado en la reunión');
+        $rechazado = $this->controlValidado('Control rechazado en la reunión');
+        $this->controlValidado('Control que sigue pendiente');
+
+        $this->actingAs($this->comite)->post(route('gestionriesgos.controles.aprobar', $aprobado), ['comite' => ['reunion_id' => $reunion->id]]);
+        $this->actingAs($this->comite)->post(route('gestionriesgos.controles.rechazar', $rechazado), [
+            'motivo' => 'Falta evidencia', 'comite' => ['reunion_id' => $reunion->id], 'destino' => 'borrador',
+        ])->assertSessionHasNoErrors();
+
+        // Pasada su fecha, deja de estar en curso: el orden del día pasa a ser lo tratado.
+        $this->travel(2)->days();
+        $reunion = $reunion->fresh();
+        $this->assertTrue($reunion->tieneOrdenDelDiaTratado());
+
+        $this->actingAs($this->colaborador())->get(route('gestionriesgos.reuniones-comite.show', $reunion))
+            ->assertOk()->assertSee(route('gestionriesgos.reuniones-comite.orden-del-dia', $reunion));
+
+        $this->actingAs($this->colaborador())->get(route('gestionriesgos.reuniones-comite.orden-del-dia', $reunion))
+            ->assertOk()->assertHeader('content-type', 'application/pdf');
+
+        $respuesta = $this->actingAs($this->colaborador())->get(route('gestionriesgos.reuniones-comite.orden-del-dia-word', $reunion));
+        $respuesta->assertOk();
+        $documento = $this->textoDelDocx($respuesta->streamedContent());
+
+        $this->assertStringContainsString('Temas tratados en la reunión', $documento);
+        $this->assertStringContainsString('Control aprobado en la reunión', $documento);
+        $this->assertStringContainsString('Control rechazado en la reunión', $documento);
+        $this->assertStringContainsString('Falta evidencia', $documento);
+        $this->assertStringNotContainsString('Control que sigue pendiente', $documento);
+    }
+
+    /** El XML del cuerpo de un .docx (un zip), para buscar texto en él. */
+    private function textoDelDocx(string $contenido): string
+    {
+        $archivo = tempnam(sys_get_temp_dir(), 'docx');
+        file_put_contents($archivo, $contenido);
+        $zip = new \ZipArchive;
+        $zip->open($archivo);
+        $xml = $zip->getFromName('word/document.xml');
+        $zip->close();
+        unlink($archivo);
+
+        return $xml;
     }
 }

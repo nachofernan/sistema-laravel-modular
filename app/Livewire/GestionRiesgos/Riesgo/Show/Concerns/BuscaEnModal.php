@@ -4,11 +4,12 @@ namespace App\Livewire\GestionRiesgos\Riesgo\Show\Concerns;
 
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Estado;
+use App\Models\GestionRiesgos\Gerencia;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Búsqueda y filtros del modal "Agregar control/plan/objetivo" (x-gestionriesgos.modal-buscar).
+ * Búsqueda y filtros del modal "Asociar control/plan/objetivo/riesgo" (x-gestionriesgos.modal-buscar).
  * Los tres componentes de gestión (GestionControles, GestionPlanes, GestionObjetivos)
  * lo comparten para que se comporten igual. Los filtros sólo RESTRINGEN una consulta
  * que ya pasó por visiblePara(): nunca amplían lo que el usuario puede ver (axioma 1).
@@ -18,16 +19,17 @@ trait BuscaEnModal
 {
     public string $busqueda = '';
 
-    /** Área (con su subárbol) de los resultados; null = "Todas". Arranca en el área del usuario. */
+    /** Gerencia (con su subárbol) de los resultados; null = "Todas". Arranca en la gerencia del usuario (D-098). */
     public ?int $filtroArea = null;
 
     public ?int $filtroEstado = null;
 
-    /** Deja el modal en su estado de apertura: sin texto, mostrando lo propio (el comité, todo). */
+    /** Deja el modal en su estado de apertura: sin texto, mostrando lo de su gerencia (quien ve todo, todo). */
     protected function reiniciarFiltrosModal(): void
     {
+        $user = Auth::user();
         $this->busqueda = '';
-        $this->filtroArea = Auth::user()->area_id;
+        $this->filtroArea = $user->veTodasLasAreas() ? null : $user->areaGerencia()?->id;
         $this->filtroEstado = null;
     }
 
@@ -42,11 +44,11 @@ trait BuscaEnModal
             ->when($this->filtroEstado, fn ($q) => $q->where($tabla.'.estado_id', $this->filtroEstado));
     }
 
-    /** Opciones de los selects del modal. */
+    /** Opciones de los selects del modal: sólo las gerencias (sin la raíz), que ya traen sus sectores. */
     protected function opcionesFiltrosModal(): array
     {
         return [
-            'areasModal' => Area::orderBy('nombre')->get(['id', 'nombre']),
+            'areasModal' => Area::whereIn('id', Gerencia::pluck('area_id'))->whereNotNull('area_id')->orderBy('nombre')->get(['id', 'nombre']),
             'estadosModal' => Estado::todosOrdenados()->reject(fn ($e) => $e->nombre === 'borrado'),
         ];
     }

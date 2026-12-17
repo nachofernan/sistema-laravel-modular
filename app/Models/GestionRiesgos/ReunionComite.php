@@ -5,7 +5,10 @@ namespace App\Models\GestionRiesgos;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  * Reunión del comité (D-061): N° y fecha. Las aprobaciones, los cambios forzados y las cargas de
@@ -13,9 +16,16 @@ use Illuminate\Support\Collection;
  * Se puede programar a futuro (D-070): la próxima muestra como orden del día lo que espera al
  * comité en Pendientes, y no se puede elegir al aprobar hasta que llega su fecha.
  * Se puede marcar realizada a mano (D-084, `realizada_en`), y la marca manda sobre la fecha.
+ * Guarda sus documentos (D-101): PDF de orden del día, acta o informe, varios de cada tipo, en
+ * la colección 'documentos' con el tipo como custom property.
  */
-class ReunionComite extends Model
+class ReunionComite extends Model implements HasMedia
 {
+    use InteractsWithMedia;
+
+    /** Tipos de documento de una reunión (D-101): clave guardada => etiqueta. */
+    public const TIPOS_DOCUMENTO = ['orden_del_dia' => 'Orden del día', 'acta' => 'Acta', 'informe' => 'Informe'];
+
     protected $connection = 'gestionriesgos';
 
     protected $table = 'reuniones_comite';
@@ -30,6 +40,23 @@ class ReunionComite extends Model
     public function actualizaciones(): HasMany
     {
         return $this->hasMany(Actualizacion::class);
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('documentos')->useDisk('gestionriesgos')->acceptsMimeTypes(['application/pdf']);
+    }
+
+    /**
+     * Guarda un documento de la reunión con su tipo y quién lo subió (D-101).
+     * Test: quien_gestiona_comites_sube_un_pdf_con_su_tipo.
+     */
+    public function subirDocumento(UploadedFile $archivo, string $tipo, int $userId): void
+    {
+        $this->addMedia($archivo)
+            ->usingFileName($archivo->getClientOriginalName())
+            ->withCustomProperties(['tipo' => $tipo, 'user_id' => $userId])
+            ->toMediaCollection('documentos');
     }
 
     /**
@@ -84,6 +111,16 @@ class ReunionComite extends Model
     public function tieneOrdenDelDia(): bool
     {
         return $this->esProxima() || $this->estaEnCurso();
+    }
+
+    /**
+     * Una realizada que ya no arma orden del día (pasó su fecha): su orden del día se descarga
+     * igual, pero con lo tratado en ella —lo resuelto—, para completarlo y subirlo (D-100).
+     * Test: el_orden_del_dia_de_una_reunion_realizada_lista_solo_lo_tratado.
+     */
+    public function tieneOrdenDelDiaTratado(): bool
+    {
+        return $this->estaRealizada() && ! $this->tieneOrdenDelDia();
     }
 
     /**

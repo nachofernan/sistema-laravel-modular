@@ -52,7 +52,7 @@
         </a>
     </div>
 
-    <x-gestionriesgos.grafico titulo="Evolución de la criticidad" :spec="$porEscalon" ayuda="inherente → residual (controles) → gestionado (planes)" alto="h-48" />
+    <x-gestionriesgos.grafico titulo="Evolución del valor de riesgo" :spec="$porEscalon" ayuda="inherente → residual (controles) → gestionado (planes)" alto="h-48" />
 
     @include('livewire.gestionriesgos.panel.matriz')
 </div>

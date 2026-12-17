@@ -205,7 +205,10 @@ Cada pantalla de detalle muestra, según tu rol y el estado actual:
 - **Aprobar** (enviado a comité → aprobado, lo hace el comité). Al aprobar se elige la **reunión de
   comité** que lo dictaminó. Solo aparecen reuniones ya realizadas (ver sección 14). Es opcional.
 - **Rechazar**: pide siempre un motivo. El rechazo del comité pide además la reunión y qué pasa con
-  lo rechazado (ver 11.5).
+  lo rechazado (ver 11.5). Es la decisión de otro: sobre tu propia propuesta en borrador no ves
+  Rechazar sino **Retirar**.
+- **Retirar**: el autor desiste de su propuesta mientras está en borrador. No pide motivo ni queda
+  como rechazo. Una propuesta no se edita: para corregirla se retira y se propone de nuevo.
 - **Eliminar** o **Proponer eliminación**, según la entidad (ver 6.8).
 
 ### El envío a comité en cascada
@@ -377,9 +380,9 @@ apagándolo sumás los enviados a comité), **tipo de riesgo**, **respuesta** y 
   - tres **matrices de calor** (impacto × probabilidad), una por valor. Cada riesgo aparece en la
     posición que le queda en cada paso.
 - **Tablero**: gráficos interactivos del alcance elegido, en cuatro bloques:
-  - **Riesgos y criticidad**: criticidad inherente, residual y gestionada; la evolución de la
-    criticidad entre los tres pasos; respuesta al riesgo; criticidad por gerencia; riesgos por tipo y
-    por dimensión; la matriz de calor.
+  - **Riesgos y valor de riesgo**: valor de riesgo inherente, residual y gestionado; la evolución
+    del valor de riesgo entre los tres pasos; respuesta al riesgo; valor de riesgo por gerencia;
+    riesgos por tipo y por dimensión; la matriz de calor.
   - **Controles**: clasificación de los controles, efectividad promedio por gerencia y los críticos
     en residual sin control aprobado.
   - **Planes y tareas**: riesgos según su plan, avance promedio de los planes y tareas pendientes por
@@ -387,7 +390,7 @@ apagándolo sumás los enviados a comité), **tipo de riesgo**, **respuesta** y 
   - **Evolución y comité**: riesgos mes a mes en el rango **Desde / hasta** y lo resuelto por el
     comité en cada reunión. Este último es siempre de toda la empresa.
 - **Por gerencia** y **Por tipo**: tablas que cruzan cantidad de riesgos, tipo, dimensión y
-  gerencia, con criticidad inherente, residual y gestionada, y la situación de plan (sin plan,
+  gerencia, con valor de riesgo inherente, residual y gestionado, y la situación de plan (sin plan,
   vigente o vencido). Un riesgo con varias dimensiones cuenta en cada una, así que esas columnas no
   suman el total.
 - **Evolución**: elegís un rango **Desde / hasta** y ves los aprobados al inicio, los aprobados y
@@ -562,8 +565,10 @@ resueltas sobre ese bloque.
 
 1. Con el riesgo en **borrador**, el botón dice **Editar**. En otro estado dice **Proponer
    cambio**. Los dos abren una **ventana** con la edición.
-2. En la ventana, **Agregar control** / **Agregar objetivo** / **Agregar plan de acción** abre un
-   buscador en vivo: escribís el nombre y hacés clic en el resultado.
+2. En la ventana, **Asociar control** / **Asociar objetivo** / **Asociar plan de acción** abre un
+   buscador en vivo: escribís el nombre y hacés clic en el resultado. Se asocia algo que ya existe:
+   si no está en la lista, se carga primero desde su sección (el buscador tiene el link). El filtro
+   de área muestra las gerencias y arranca en la tuya; elegir una gerencia incluye sus sectores.
 3. Cada ítem se puede sacar con una **X**.
 4. **Guardar** aplica los cambios directo en borrador. Fuera de borrador, quedan como propuesta
    (ver 11.4).
@@ -1178,6 +1183,12 @@ editarlas, borrarlas y marcarlas realizadas es de la coordinación del comité.
 - **Resuelto en la reunión**: lo que se aprobó o estableció con esa reunión, en **Altas**,
   **Cambios** y **Bajas**, más **Rechazos**: lo que el comité devolvió a borrador o borró en ella,
   con el motivo y el destino. Las reuniones pasadas muestran solo lo resuelto.
+- **Orden del día de una reunión realizada**: pasada su fecha, se sigue descargando en PDF o Word,
+  pero con **lo tratado** en ella (lo aprobado y lo rechazado), no con Pendientes. Es la base para
+  completar el orden del día definitivo.
+- **Documentos de la reunión**: PDF de tipo **Orden del día**, **Acta** o **Informe**, varios de
+  cada tipo. Los sube y quita la coordinación del comité; los descarga cualquiera que vea la
+  reunión.
 
 ### Lo de mi gerencia
 

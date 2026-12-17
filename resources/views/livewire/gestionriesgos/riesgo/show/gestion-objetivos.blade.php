@@ -70,7 +70,7 @@
         <x-slot:pie>
             @if($editando)
                 @include('livewire.gestionriesgos.riesgo.show.partials.barra-edicion', [
-                    'modo' => $modo, 'diff' => $diffEnCurso, 'agregarLabel' => 'Agregar objetivo',
+                    'modo' => $modo, 'diff' => $diffEnCurso, 'agregarLabel' => 'Asociar objetivo',
                 ])
             @endif
         </x-slot:pie>
@@ -83,7 +83,7 @@
     </x-gestionriesgos.bloque-riesgo>
 
     @if($modalAbierto)
-        <x-gestionriesgos.modal-buscar titulo="Agregar objetivo" placeholder="Nombre del objetivo…" :areas="$areasModal" :estados="$estadosModal">
+        <x-gestionriesgos.modal-buscar titulo="Asociar objetivo" placeholder="Nombre del objetivo…" :areas="$areasModal" :estados="$estadosModal">
             @forelse ($resultados as $obj)
                 <button type="button" wire:click="agregar({{ $obj->id }})"
                     class="w-full text-left px-4 py-3 rounded-xl hover:bg-indigo-50 transition-colors border border-gray-100 hover:border-indigo-200">
@@ -107,6 +107,7 @@
             @empty
                 <p class="text-sm text-gray-400 italic px-4 py-3">Sin resultados.</p>
             @endforelse
+            <x-slot:ayuda>¿No está en la lista? Se carga desde <a href="{{ route('gestionriesgos.objetivos.index') }}" class="font-semibold text-indigo-600 hover:underline">Objetivos</a>.</x-slot:ayuda>
         </x-gestionriesgos.modal-buscar>
     @endif
     @include('gestionriesgos.partials.elegir-rol-modal')

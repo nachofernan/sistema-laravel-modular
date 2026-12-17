@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Núcleo sagrado (Axioma 1 + scopeVisiblePara): los filtros del modal "Agregar
+ * Núcleo sagrado (Axioma 1 + scopeVisiblePara): los filtros del modal "Asociar
  * control/plan/objetivo" (trait BuscaEnModal) sólo restringen lo visible, nunca lo
  * amplían. Un gerente puede filtrar por la gerencia ajena o por "Todas" y aun así
  * no ve los borradores de otra gerencia. Cubre los tres modales con la misma regla.
@@ -153,6 +153,26 @@ class ModalBuscarFiltrosTest extends TestCase
 
             $this->assertNull($c->get('filtroArea'));
             $this->assertContains($ajeno[$clave]->id, $this->idsResultados($c), $clave);
+        }
+    }
+
+    #[Test]
+    public function el_selector_de_area_lista_solo_gerencias_y_arranca_en_la_del_usuario(): void
+    {
+        // Árbol real: raíz (marcada, como el "Comité de Riesgo") → gerencia → sector.
+        $raiz = Area::factory()->gerencia()->create(['nombre' => 'Raíz']);
+        $gerencia = Area::factory()->gerencia()->create(['nombre' => 'Ger. Finanzas', 'area_id' => $raiz->id]);
+        $sector = Area::factory()->create(['nombre' => 'Sector Tesorería', 'area_id' => $gerencia->id]);
+        $empleado = User::factory()->responsablePrimario()->create(['area_id' => $sector->id]);
+        $delSector = $this->elementos('Del sector', $sector, Estado::aprobado());
+
+        foreach ($this->componentes() as $clave => $clase) {
+            $c = Livewire::actingAs($empleado)->test($clase, ['riesgo' => $this->riesgo])->call('abrirModal');
+
+            $ids = $c->viewData('areasModal')->pluck('id')->all();
+            $this->assertSame([$gerencia->id], $ids, $clave);
+            $this->assertSame($gerencia->id, $c->get('filtroArea'), $clave);
+            $this->assertContains($delSector[$clave]->id, $this->idsResultados($c), $clave);
         }
     }
 }

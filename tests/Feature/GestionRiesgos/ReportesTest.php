@@ -160,7 +160,7 @@ class ReportesTest extends TestCase
 
         $this->assertSame(['critico' => 1, 'moderado' => 0, 'bajo' => 0], $datos['totales']['residual']);
         $this->assertSame(['critico' => 0, 'moderado' => 0, 'bajo' => 1], $datos['totales']['gestionado']);
-        $this->assertContains('Criticidad gestionada', array_column($datos['grupos'], 'titulo'));
+        $this->assertContains('Valor de riesgo gestionado', array_column($datos['grupos'], 'titulo'));
     }
 
     #[Test]

@@ -10,6 +10,7 @@
         .subseccion { font-weight: bold; margin: 14px 0 0; padding: 5px 10px; background-color: #f4f4f4; border-left: 4px solid #4f46e5; }
         .subseccion.alta { border-left-color: #059669; }
         .subseccion.baja { border-left-color: #be123c; color: #be123c; }
+        .subseccion.rechazo { border-left-color: #b45309; color: #b45309; }
 
         table { width: 100%; border-collapse: collapse; margin-top: 8px; }
         th, td { border: 1px solid #ddd; padding: 6px; text-align: left; vertical-align: top; }
@@ -25,15 +26,15 @@
         <h2 style="margin: 0;">ORDEN DEL DÍA — REUNIÓN DE COMITÉ N° {{ $reunion->numero }}</h2>
         <p style="margin: 4px 0 0;">{{ ucfirst($reunion->fecha->locale('es')->translatedFormat('l j \d\e F \d\e Y')) }}</p>
     </div>
-    <p class="subtitulo">Lo que espera al comité en Pendientes · generado por {{ $user->realname }} el {{ now()->format('d/m/Y H:i') }} hs</p>
+    <p class="subtitulo">{{ $tratado ? 'Temas tratados en la reunión' : 'Lo que espera al comité en Pendientes' }} · generado por {{ $user->realname }} el {{ now()->format('d/m/Y H:i') }} hs</p>
 
     @php
-        $naturalezas = ['alta' => 'Altas', 'cambio' => 'Cambios', 'baja' => 'Bajas'];
+        $naturalezas = ['alta' => 'Altas', 'cambio' => 'Cambios', 'baja' => 'Bajas', 'rechazo' => 'Rechazos'];
         $total = collect($colas)->flatten()->count();
     @endphp
 
     @if($total === 0)
-        <p class="vacio">No hay nada esperando al comité por ahora.</p>
+        <p class="vacio">{{ $tratado ? 'No se resolvió nada en esta reunión.' : 'No hay nada esperando al comité por ahora.' }}</p>
     @endif
 
     @foreach($colas as $naturaleza => $claves)
@@ -46,7 +47,7 @@
                         <th style="width: 12%">Tipo</th>
                         <th style="width: 26%">Elemento</th>
                         <th style="width: 16%">Área</th>
-                        <th>{{ $naturaleza === 'alta' ? 'Registrado por' : ($naturaleza === 'baja' ? 'Motivo' : 'Cambios') }}</th>
+                        <th>{{ match ($naturaleza) { 'alta' => $tratado ? 'Aprobado por' : 'Registrado por', 'baja', 'rechazo' => 'Motivo', default => 'Cambios' } }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -69,6 +70,10 @@
                                 @switch($naturaleza)
                                     @case('alta') {{ $d['propietario'] ?? '—' }} @break
                                     @case('baja') {{ $d['mensaje'] }} @break
+                                    @case('rechazo')
+                                        {{ $d['rechazo']['motivo'] }}
+                                        <br><span class="nota">Rechazó {{ $d['rechazo']['por'] }} · {{ $d['rechazo']['destino'] }}</span>
+                                        @break
                                     @default
                                         @foreach($d['lineas'] as $linea)
                                             {{ $linea }}<br>

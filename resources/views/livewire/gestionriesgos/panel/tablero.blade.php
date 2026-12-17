@@ -34,20 +34,20 @@
         @endforeach
     </div>
 
-    {{-- Riesgos y criticidad --}}
+    {{-- Riesgos y valor de riesgo --}}
     <section class="space-y-4">
-        <h2 class="text-base font-bold text-gray-900">Riesgos y criticidad</h2>
+        <h2 class="text-base font-bold text-gray-900">Riesgos y valor de riesgo</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <x-gestionriesgos.grafico titulo="Criticidad inherente" :spec="$tablero['riesgos']['inherente']" ayuda="del wizard" />
-            <x-gestionriesgos.grafico titulo="Criticidad residual" :spec="$tablero['riesgos']['residual']" ayuda="con los controles" />
-            <x-gestionriesgos.grafico titulo="Criticidad gestionada" :spec="$tablero['riesgos']['gestionado']" ayuda="con controles y planes" />
+            <x-gestionriesgos.grafico titulo="Valor de riesgo inherente" :spec="$tablero['riesgos']['inherente']" ayuda="del wizard" />
+            <x-gestionriesgos.grafico titulo="Valor de riesgo residual" :spec="$tablero['riesgos']['residual']" ayuda="con los controles" />
+            <x-gestionriesgos.grafico titulo="Valor de riesgo gestionado" :spec="$tablero['riesgos']['gestionado']" ayuda="con controles y planes" />
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <x-gestionriesgos.grafico titulo="Evolución de la criticidad" :spec="$tablero['riesgos']['porEscalon']" ayuda="inherente → residual → gestionado" class="lg:col-span-2" />
+            <x-gestionriesgos.grafico titulo="Evolución del valor de riesgo" :spec="$tablero['riesgos']['porEscalon']" ayuda="inherente → residual → gestionado" class="lg:col-span-2" />
             <x-gestionriesgos.grafico titulo="Respuesta al riesgo" :spec="$tablero['riesgos']['porRespuesta']" />
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <x-gestionriesgos.grafico titulo="Criticidad por gerencia" :spec="$tablero['riesgos']['porGerencia']" :ayuda="'Por gerencia: inherente, residual y gestionado (del más tenue al pleno). '.$ayudaClic" alto="h-96" />
+            <x-gestionriesgos.grafico titulo="Valor de riesgo por gerencia" :spec="$tablero['riesgos']['porGerencia']" :ayuda="'Por gerencia: inherente, residual y gestionado (del más tenue al pleno). '.$ayudaClic" alto="h-96" />
             <x-gestionriesgos.grafico titulo="Riesgos por tipo" :spec="$tablero['riesgos']['porTipo']" alto="h-80" />
         </div>
         <x-gestionriesgos.grafico titulo="Riesgos por dimensión" :spec="$tablero['riesgos']['porDimension']" ayuda="un riesgo cuenta en cada una de sus dimensiones" />

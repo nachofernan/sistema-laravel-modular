@@ -125,7 +125,7 @@
         <x-slot:pie>
             @if($editando)
                 @include('livewire.gestionriesgos.riesgo.show.partials.barra-edicion', [
-                    'modo' => $modo, 'diff' => $diffEnCurso, 'agregarLabel' => 'Agregar tarea',
+                    'modo' => $modo, 'diff' => $diffEnCurso, 'agregarLabel' => 'Asociar tarea',
                     // Sin plan, una tarea queda borrada (D-078): se avisa antes de guardar.
                     'confirmar' => $quedanBorradas
                         ? ($modo === 'directo' ? 'Al guardar' : 'Si se aprueba el cambio').', estas tareas quedan sin plan y se borran: '.implode(', ', $quedanBorradas).'. ¿Seguir?'
@@ -142,7 +142,7 @@
     </x-gestionriesgos.bloque-riesgo>
 
     @if($modalAbierto)
-        <x-gestionriesgos.modal-buscar titulo="Agregar tarea" placeholder="Nombre de la tarea…">
+        <x-gestionriesgos.modal-buscar titulo="Asociar tarea" placeholder="Nombre de la tarea…">
             @if($puedeCrearTarea)
                 <button type="button" wire:click="abrirFormNuevaTarea"
                     class="w-full text-left px-4 py-2.5 rounded-xl border border-dashed border-indigo-200 text-sm font-bold text-indigo-700 hover:bg-indigo-50 transition-colors">

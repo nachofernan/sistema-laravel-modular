@@ -70,7 +70,7 @@ class TableroTest extends TestCase
         $this->tablero()
             ->assertOk()
             ->assertViewHas('urlExcel', null)
-            ->assertSee('Riesgos y criticidad')
+            ->assertSee('Riesgos y valor de riesgo')
             ->assertSee($this->sinControl->nombre);
     }
 

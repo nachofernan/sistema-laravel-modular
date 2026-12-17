@@ -7,6 +7,7 @@ use App\Models\GestionRiesgos\Actualizacion;
 use App\Models\GestionRiesgos\Area;
 use App\Models\GestionRiesgos\Gerencia;
 use App\Models\GestionRiesgos\ReunionComite;
+use App\Models\Media;
 use App\Models\User;
 use App\Services\GestionRiesgos\PendientesService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -16,6 +17,7 @@ use Illuminate\Validation\Rule;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
 use PhpOffice\PhpWord\Settings;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Reuniones del comité: ABM (D-061) y ficha hermana de Pendientes (D-070), con lo resuelto en
@@ -137,34 +139,85 @@ class ReunionComiteController extends Controller
     }
 
     /**
-     * Orden del día de la próxima reunión (o la en curso, D-084) en PDF, para llevarlo impreso.
-     * Las pasadas ya tienen lo resuelto y las posteriores todavía no tienen temario.
-     * Test: el_pdf_del_orden_del_dia_solo_existe_para_la_proxima_reunion.
+     * Orden del día en PDF, para llevarlo impreso. La próxima (o la en curso, D-084) lista lo que
+     * espera al comité en Pendientes; una realizada, lo tratado en ella (D-100). Las programadas
+     * más adelante todavía no tienen temario.
+     * Tests: el_pdf_del_orden_del_dia_no_existe_para_una_reunion_programada_mas_adelante,
+     * el_orden_del_dia_de_una_reunion_realizada_lista_solo_lo_tratado.
      */
     public function ordenDelDia(Request $request, ReunionComite $reunion, PendientesService $pendientes)
     {
         $this->authorize('view', $reunion);
-        abort_unless($reunion->tieneOrdenDelDia(), 404);
 
         $pdf = Pdf::loadView('gestionriesgos.reunion-comite.orden-del-dia-pdf', [
             'reunion' => $reunion,
             'user' => $request->user(),
-        ] + $pendientes->ordenDelDia($request->user()));
+        ] + $this->datosOrdenDelDia($request->user(), $reunion, $pendientes));
 
         return $pdf->download('orden-del-dia-comite-'.$reunion->fecha->format('Y-m-d').'.pdf');
     }
 
     /**
+     * Descarga un documento de la reunión (D-101): quien ve la reunión, y sólo si el media es
+     * de esa reunión (evita IDs cruzados).
+     * Test: un_rol_que_solo_ve_no_sube_documentos_pero_los_descarga, el_documento_de_otra_reunion_da_404.
+     */
+    public function descargarDocumento(ReunionComite $reunion, Media $media): BinaryFileResponse
+    {
+        $this->authorize('view', $reunion);
+
+        abort_unless(
+            $media->model_type === $reunion->getMorphClass() && (int) $media->model_id === $reunion->id && $media->collection_name === 'documentos',
+            404
+        );
+
+        return response()->download($media->getPath(), $media->file_name);
+    }
+
+    /**
+     * Contenido del orden del día (PDF y Word): ['tratado', 'detalles', 'colas']. Próxima o en
+     * curso: lo de Pendientes. Realizada (D-100): lo resuelto en ella, con la misma forma de fila
+     * y una cola más de rechazos. Cualquier otra: 404.
+     */
+    private function datosOrdenDelDia(User $user, ReunionComite $reunion, PendientesService $pendientes): array
+    {
+        if ($reunion->tieneOrdenDelDia()) {
+            return ['tratado' => false] + $pendientes->ordenDelDia($user);
+        }
+
+        abort_unless($reunion->tieneOrdenDelDiaTratado(), 404);
+
+        $this->cargarResuelto($reunion);
+        $detalles = [];
+        $colas = [];
+        foreach ($reunion->resueltoPorNaturaleza() as $naturaleza => $items) {
+            $filas = $items->map(fn (Actualizacion $a) => $this->filaResuelta($user, $a))
+                ->sortBy([['orden_tipo', 'asc'], ['fecha_orden', 'asc']])->values();
+            $colas[$naturaleza] = $filas->pluck('clave')->all();
+            foreach ($filas as $fila) {
+                // Misma forma que las filas de Pendientes que leen las vistas.
+                $detalles[$fila['clave']] = $fila + [
+                    'propietario' => $fila['aprobo'],
+                    'revision_inicial' => false,
+                ];
+                $detalles[$fila['clave']]['junto_con'] = null;
+            }
+        }
+
+        return ['tratado' => true, 'detalles' => $detalles, 'colas' => $colas];
+    }
+
+    /**
      * El mismo orden del día en Word, para editarlo antes de circularlo. Mismo contenido y mismo
-     * acceso que el PDF: encabezado de la reunión y una tabla por naturaleza (altas, cambios, bajas).
-     * Test: el_orden_del_dia_se_descarga_en_word.
+     * acceso que el PDF: encabezado de la reunión y una tabla por naturaleza (altas, cambios, bajas
+     * y, en una realizada, rechazos).
+     * Tests: el_orden_del_dia_se_descarga_en_word, el_orden_del_dia_de_una_reunion_realizada_lista_solo_lo_tratado.
      */
     public function ordenDelDiaWord(Request $request, ReunionComite $reunion, PendientesService $pendientes)
     {
         $this->authorize('view', $reunion);
-        abort_unless($reunion->tieneOrdenDelDia(), 404);
 
-        ['detalles' => $detalles, 'colas' => $colas] = $pendientes->ordenDelDia($request->user());
+        ['tratado' => $tratado, 'detalles' => $detalles, 'colas' => $colas] = $this->datosOrdenDelDia($request->user(), $reunion, $pendientes);
 
         // Sin esto, un "&" o un "<" en un nombre rompe el .docx.
         Settings::setOutputEscapingEnabled(true);
@@ -176,16 +229,16 @@ class ReunionComiteController extends Controller
         $seccion->addText("ORDEN DEL DÍA — REUNIÓN DE COMITÉ N° {$reunion->numero}", ['bold' => true, 'size' => 14, 'color' => '5B21B6'], ['alignment' => 'center']);
         $seccion->addText(ucfirst($reunion->fecha->locale('es')->translatedFormat('l j \d\e F \d\e Y')), ['size' => 11], ['alignment' => 'center']);
         $seccion->addText(
-            'Lo que espera al comité en Pendientes · generado por '.$request->user()->realname.' el '.now()->format('d/m/Y H:i').' hs',
+            ($tratado ? 'Temas tratados en la reunión' : 'Lo que espera al comité en Pendientes').' · generado por '.$request->user()->realname.' el '.now()->format('d/m/Y H:i').' hs',
             ['size' => 8, 'color' => '777777'], ['alignment' => 'center', 'spaceAfter' => 240],
         );
 
         if (collect($colas)->flatten()->isEmpty()) {
-            $seccion->addText('No hay nada esperando al comité por ahora.', ['italic' => true, 'color' => '777777']);
+            $seccion->addText($tratado ? 'No se resolvió nada en esta reunión.' : 'No hay nada esperando al comité por ahora.', ['italic' => true, 'color' => '777777']);
         }
 
-        $titulos = ['alta' => 'Altas', 'cambio' => 'Cambios', 'baja' => 'Bajas'];
-        $colores = ['alta' => '059669', 'cambio' => '4F46E5', 'baja' => 'BE123C'];
+        $titulos = ['alta' => 'Altas', 'cambio' => 'Cambios', 'baja' => 'Bajas', 'rechazo' => 'Rechazos'];
+        $colores = ['alta' => '059669', 'cambio' => '4F46E5', 'baja' => 'BE123C', 'rechazo' => 'B45309'];
         $encabezado = ['bold' => true];
         $celda = ['valign' => 'top'];
 
@@ -199,7 +252,7 @@ class ReunionComiteController extends Controller
             $tabla = $seccion->addTable(['borderSize' => 4, 'borderColor' => 'DDDDDD', 'cellMargin' => 70]);
             $tabla->addRow(null, ['tblHeader' => true]);
             foreach ([['#', 500], ['Tipo', 1300], ['Elemento', 3000], ['Área', 1800], [match ($naturaleza) {
-                'alta' => 'Registrado por', 'baja' => 'Motivo', default => 'Cambios'
+                'alta' => $tratado ? 'Aprobado por' : 'Registrado por', 'baja', 'rechazo' => 'Motivo', default => 'Cambios'
             }, 3600]] as [$titulo, $ancho]) {
                 $tabla->addCell($ancho, ['bgColor' => 'F4F4F4'])->addText($titulo, $encabezado);
             }
@@ -225,8 +278,12 @@ class ReunionComiteController extends Controller
                 match ($naturaleza) {
                     'alta' => $detalle->addText($d['propietario'] ?? '—'),
                     'baja' => $detalle->addText((string) $d['mensaje']),
+                    'rechazo' => $detalle->addText((string) $d['rechazo']['motivo']),
                     default => collect($d['lineas'])->each(fn ($linea) => $detalle->addText($linea)),
                 };
+                if ($naturaleza === 'rechazo') {
+                    $detalle->addText("Rechazó {$d['rechazo']['por']} · {$d['rechazo']['destino']}", ['size' => 8, 'color' => '777777']);
+                }
                 if ($naturaleza === 'cambio' && $d['mensaje']) {
                     $detalle->addText("“{$d['mensaje']}”", ['size' => 8, 'italic' => true, 'color' => '777777']);
                 }

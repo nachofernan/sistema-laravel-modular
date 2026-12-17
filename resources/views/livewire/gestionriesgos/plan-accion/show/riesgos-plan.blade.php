@@ -65,7 +65,7 @@
                     $agrega = collect($diff['agrega'] ?? [])->contains(fn ($i) => (int) $i['id'] === $plan->id);
                 @endphp
                 <div wire:key="propuesta-{{ $propuesta->id }}" class="flex items-center gap-3 px-3 py-2 rounded-xl border border-dashed border-amber-300 bg-amber-50/40">
-                    <span class="text-[10px] font-bold uppercase tracking-wider {{ $agrega ? 'text-emerald-700' : 'text-rose-700' }}">{{ $agrega ? 'Agregar' : 'Quitar' }}</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider {{ $agrega ? 'text-emerald-700' : 'text-rose-700' }}">{{ $agrega ? 'Asociar' : 'Quitar' }}</span>
                     <a href="{{ route('gestionriesgos.riesgos.show', $propuesta->actualizable_id) }}#planes"
                        class="flex-1 min-w-0 text-sm font-semibold text-gray-800 truncate hover:text-indigo-700 hover:underline">
                         {{ $propuesta->actualizable->nombre }}
@@ -94,6 +94,7 @@
             @empty
                 <p class="text-sm text-gray-400 italic px-4 py-3">Sin resultados entre los riesgos que gestionás.</p>
             @endforelse
+            <x-slot:ayuda>¿No está en la lista? Se carga desde <a href="{{ route('gestionriesgos.riesgos.index') }}" class="font-semibold text-indigo-600 hover:underline">Riesgos</a>.</x-slot:ayuda>
         </x-gestionriesgos.modal-buscar>
     @endif
 

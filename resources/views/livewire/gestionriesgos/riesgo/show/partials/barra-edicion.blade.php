@@ -1,5 +1,5 @@
 {{--
-    Barra inferior de un bloque en edición: agregar, resumen en vivo de lo que se
+    Barra inferior de un bloque en edición: asociar, resumen en vivo de lo que se
     va a guardar (agrega / quita / cambia), cancelar y guardar. El botón principal
     dice "Guardar" o "Enviar propuesta" según `modo`. `diff` null = el bloque no
     calcula resumen; el guardado se habilita siempre.

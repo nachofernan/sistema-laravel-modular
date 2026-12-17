@@ -3557,3 +3557,92 @@ Tests: `ContadoresMenuTest`:
 - `el_menu_muestra_los_contadores`.
 
 Fuente: sesión 2026-12-16, con el usuario presente.
+
+## D-098 — «Valor de riesgo» en los tableros y «asociar» en los modales (2026-12-16)
+
+- **Tableros:** se deja de usar «criticidad», porque se lee como «algo crítico» y el concepto
+  puede ser bajo o alto.
+  - «Criticidad inherente/residual/gestionada» pasa a «Valor de riesgo inherente/residual/gestionado».
+  - También en «Evolución del valor de riesgo», «Valor de riesgo por gerencia» y la sección
+    «Riesgos y valor de riesgo».
+  - Se mantienen el nivel «Crítico» (Crítico/Moderado/Bajo), los KPI que cuentan ese nivel y el
+    campo «Mayor criticidad» del riesgo (no es tablero).
+- **Modales de asociación** (`x-gestionriesgos.modal-buscar`):
+  - «Agregar control/objetivo/plan/tarea» pasa a «Asociar …», porque «agregar» sugiere dar de alta
+    un elemento nuevo. Las propuestas se llaman «Asociar X «…»».
+  - Una línea de ayuda dice dónde se carga lo que no está listado, con link al listado.
+  - El filtro de área lista **solo gerencias** (sin la raíz) y arranca en la gerencia del usuario
+    (`areaGerencia()`). Quien `veTodasLasAreas()` arranca en «Todas». Elegir una gerencia incluye
+    sus sectores.
+  - El modal pasa a `max-w-3xl`.
+
+**Motivo.** Pedido del usuario, por cómo se lee en la empresa.
+
+**Descartado.**
+- «Nivel de riesgo»: el usuario prefirió «valor de riesgo».
+- Un scope de gerencias: la query ya está inline en otros cuatro lugares.
+
+Test: `el_selector_de_area_lista_solo_gerencias_y_arranca_en_la_del_usuario` (`ModalBuscarFiltrosTest`).
+
+Fuente: sesión 2026-12-16, con el usuario presente.
+
+## D-099 — El autor no rechaza su propia propuesta en borrador (2026-12-16)
+
+En borrador, el autor de una propuesta tiene **Retirar**: desiste, sin motivo y sin registro de
+rechazo. **Rechazar** es la decisión de otro con autoridad: motivo obligatorio y registro, y si
+es el comité, también reunión y destino. Rechazar además reabre la revisión inicial (D-058).
+
+Un usuario que es autor y además tiene Validar veía los dos botones sobre lo mismo. Ahora
+`ActualizacionPolicy::rechazar()` excluye al autor en la rama de borrador. En `validado`, el
+comité sigue pudiendo rechazar en la reunión lo que llegó, aunque lo haya escrito él.
+
+La propuesta sigue sin poder editarse: se retira y se propone de nuevo (D-016).
+
+**Descartado.** Editar la propuesta en borrador: el usuario lo dejó para más adelante.
+
+Test: `el_autor_de_una_propuesta_en_borrador_no_puede_rechazarla_pero_si_retirarla` (`ActualizacionPermisoTest`).
+
+Fuente: sesión 2026-12-16, con el usuario presente.
+
+## D-100 — Orden del día de una reunión realizada: lo tratado (2026-12-16)
+
+Una reunión realizada (`ReunionComite::tieneOrdenDelDiaTratado()`: realizada y ya no próxima ni
+en curso) sigue teniendo orden del día en PDF y Word. Ya no lista Pendientes, sino **lo tratado
+en ella**: altas, cambios y bajas aprobados, y los rechazos con su motivo, quién rechazó y el
+destino (`resueltoPorNaturaleza()` + `filaResuelta()`).
+
+Es la base autogenerada que el comité completa y vuelve a subir como documento (D-101). La
+próxima y la en curso siguen igual. Una programada más adelante que la próxima sigue dando 404.
+
+**Motivo.** Pedido del usuario.
+
+**Descartado.** Solo lo aprobado, sin rechazos.
+
+Tests: `el_orden_del_dia_de_una_reunion_realizada_lista_solo_lo_tratado` (`ReunionRealizadaTest`),
+`el_pdf_del_orden_del_dia_no_existe_para_una_reunion_programada_mas_adelante` (`ReunionComiteTest`,
+reemplaza a `el_pdf_del_orden_del_dia_solo_existe_para_la_proxima_reunion`).
+
+Fuente: sesión 2026-12-16, con el usuario presente.
+
+## D-101 — Documentos de la reunión de comité (2026-12-16)
+
+`ReunionComite` implementa `HasMedia`, con la colección `documentos` en el disco `gestionriesgos`
+y solo PDF (`acceptsMimeTypes`).
+
+- **Tipos:** cada documento lleva un tipo de la lista fija `ReunionComite::TIPOS_DOCUMENTO`:
+  Orden del día, Acta o Informe. Se admiten varios por tipo.
+- **Custom properties:** el tipo y `user_id` (quién lo subió).
+- **Componente:** Livewire `GestionRiesgos\ReunionComite\Documentos`, en la ficha de la reunión.
+- **Permisos:** subir y quitar requieren `update` (`GestionRiesgos/Comites/Gestionar`). La descarga
+  (`reuniones-comite/{reunion}/documentos/{media}`) es para quien ve la reunión, y verifica que el
+  media sea de esa reunión.
+
+**Motivo.** Pedido del usuario.
+
+**Descartado.**
+- Uno por tipo con reemplazo: el usuario pidió varios.
+- Una colección por tipo: con varios por tipo, alcanza una colección con el tipo como propiedad.
+
+Tests: `ReunionComiteDocumentosTest`.
+
+Fuente: sesión 2026-12-16, con el usuario presente.

@@ -11,7 +11,10 @@ use App\Http\Controllers\GestionRiesgos\ReunionComiteController;
 use App\Http\Controllers\GestionRiesgos\RiesgoController;
 use App\Http\Controllers\GestionRiesgos\TareaController;
 use App\Http\Controllers\GestionRiesgos\VencimientoController;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
+use League\CommonMark\Extension\HeadingPermalink\HeadingPermalinkExtension;
 
 // Ya corre dentro del grupo ['auth', 'PasswordExpiryCheck'] de routes/web.php (módulo activo en `modulos`).
 // GestionRiesgos/Acceso es el piso (solo lectura); lo que cada uno puede hacer lo deciden las Policies.
@@ -31,6 +34,17 @@ Route::prefix('gestionriesgos')->name('gestionriesgos.')->middleware(['role:Gest
     Route::get('panel/reporte/{reporte}', [ReporteController::class, 'exportar'])
         ->whereIn('reporte', ['gerencia', 'tipo', 'evolucion', 'planes'])
         ->name('panel.reporte');
+    // Manual de usuario: se lee de docs/ para que haya una sola fuente (la que se mantiene al día).
+    Route::get('panel/manual', function () {
+        $html = Str::markdown(
+            File::get(base_path('docs/modulos/gestionriesgos/MANUAL_USUARIO.md')),
+            // ids en los títulos sin prefijo, para que anden los links del índice (#6-riesgos)
+            ['heading_permalink' => ['id_prefix' => '', 'fragment_prefix' => '', 'apply_id_to_heading' => true, 'insert' => 'none']],
+            [new HeadingPermalinkExtension],
+        );
+
+        return view('gestionriesgos.panel.manual', compact('html'));
+    })->name('panel.manual');
 
     // -------------------------------------------------------------------
     // Riesgos
@@ -151,6 +165,8 @@ Route::prefix('gestionriesgos')->name('gestionriesgos.')->middleware(['role:Gest
         ->name('reuniones-comite.orden-del-dia');
     Route::get('reuniones-comite/{reunion}/orden-del-dia.docx', [ReunionComiteController::class, 'ordenDelDiaWord'])
         ->name('reuniones-comite.orden-del-dia-word');
+    Route::get('reuniones-comite/{reunion}/documentos/{media}', [ReunionComiteController::class, 'descargarDocumento'])
+        ->name('reuniones-comite.documentos.download');
     Route::post('reuniones-comite/{reunion}/realizada', [ReunionComiteController::class, 'marcarRealizada'])
         ->name('reuniones-comite.marcar-realizada');
     Route::delete('reuniones-comite/{reunion}/realizada', [ReunionComiteController::class, 'desmarcarRealizada'])

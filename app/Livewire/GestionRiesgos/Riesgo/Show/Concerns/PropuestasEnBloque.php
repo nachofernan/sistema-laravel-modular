@@ -122,7 +122,7 @@ trait PropuestasEnBloque
     {
         $propuestas = [];
         foreach ($diffRel['agrega'] ?? [] as $item) {
-            $propuestas[] = ["Agregar {$sustantivo} «{$item['nombre']}»", ['agregar' => [$item['id'] => []]], ['agrega' => [$item]]];
+            $propuestas[] = ["Asociar {$sustantivo} «{$item['nombre']}»", ['agregar' => [$item['id'] => []]], ['agrega' => [$item]]];
         }
         foreach ($diffRel['quita'] ?? [] as $item) {
             $propuestas[] = ["Quitar {$sustantivo} «{$item['nombre']}»", ['detach' => [$item['id']]], ['quita' => [$item]]];
