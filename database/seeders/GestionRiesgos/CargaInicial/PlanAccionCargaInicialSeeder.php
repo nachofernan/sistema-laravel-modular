@@ -32,6 +32,7 @@ class PlanAccionCargaInicialSeeder extends Seeder
 
             $plan = PlanAccion::create([
                 'nombre' => $nombre,
+                'carga_inicial' => true,
                 'descripcion' => $descripcion !== '' ? $descripcion : null,
                 'estado_id' => $estadoAprobadoId,
                 'user_id' => MapeoCargaInicial::usuario($userTxt),

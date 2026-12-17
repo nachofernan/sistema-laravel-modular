@@ -29,6 +29,7 @@ class ObjetivoCargaInicialSeeder extends Seeder
 
             $objetivo = Objetivo::create([
                 'nombre' => $nombre,
+                'carga_inicial' => true,
                 'descripcion' => $descripcion !== '' ? $descripcion : null,
                 'fecha_objetivo' => $fechaTxt !== '' ? $this->parsearFechaDdMmYyyy($fechaTxt) : null,
                 'estrategico' => strtoupper($estrategicoTxt) === 'SI',

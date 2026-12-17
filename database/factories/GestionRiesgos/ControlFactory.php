@@ -26,6 +26,12 @@ class ControlFactory extends Factory
         ];
     }
 
+    /** Vino de la carga inicial: entra en la revisión inicial (D-102). */
+    public function cargaInicial(): static
+    {
+        return $this->state(['carga_inicial' => true]);
+    }
+
     public function deImpacto(): static
     {
         return $this->state(['eje' => 'impacto']);

@@ -70,6 +70,8 @@ class Riesgo extends Model implements HasMedia
         'respuesta' => RespuestaRiesgo::class,
         'evaluacion' => 'array',
         'interno' => 'boolean',
+        // Sólo la pone CargaInicialSeeder (D-102): fuera de $fillable, ninguna propuesta la toca.
+        'carga_inicial' => 'boolean',
         'temporalidad' => Temporalidad::class,
         'condicion' => Condicion::class,
         'responsabilidad' => Responsabilidad::class,

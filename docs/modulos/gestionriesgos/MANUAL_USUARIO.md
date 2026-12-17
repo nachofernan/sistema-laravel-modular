@@ -1225,6 +1225,9 @@ Los datos que se llevaban en Excel y Redmine se cargaron en el sistema como apro
 el sistema por "en régimen", cada gerencia **revisa y marca la revisión completa** de lo que le
 corresponde. Esta parte es transitoria.
 
+- Solo entran los riesgos, controles, objetivos y planes que vinieron de la carga inicial. Lo que
+  se crea en el sistema no muestra el aviso ni aparece en la pantalla, y los objetivos PEIS
+  tampoco.
 - La pantalla **Revisión inicial** (menú) muestra el avance por gerencia y la lista de elementos
   con sus inconsistencias, en pestañas por tipo de elemento. Las tareas no tienen pestaña: se
   revisan con su plan, que avisa si alguna no tiene fecha o está vencida.

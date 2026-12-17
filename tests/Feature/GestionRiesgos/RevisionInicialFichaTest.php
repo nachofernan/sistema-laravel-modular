@@ -52,19 +52,19 @@ class RevisionInicialFichaTest extends TestCase
         $this->coordinador = User::factory()->colaborador()->create(['area_id' => $coordinacion->id]);
 
         // Control sin inconsistencias: se firma a secas.
-        $this->control = Control::factory()->valorado()->create([
+        $this->control = Control::factory()->cargaInicial()->valorado()->create([
             'area_id' => $coordinacion->id,
             'user_id' => $this->coordinador->id,
             'estado_id' => Estado::aprobado()->id,
             'mitigacion_default' => 3,
         ]);
-        $this->control->riesgos()->attach(Riesgo::factory()->aprobado()->create(['area_id' => $this->sistemas->id])->id);
+        $this->control->riesgos()->attach(Riesgo::factory()->cargaInicial()->aprobado()->create(['area_id' => $this->sistemas->id])->id);
     }
 
     /** Riesgo aprobado como entra de la carga inicial: sin evaluación ni objetivos. */
     private function riesgoDeLaCarga(): Riesgo
     {
-        return Riesgo::factory()->aprobado()->create([
+        return Riesgo::factory()->cargaInicial()->aprobado()->create([
             'area_id' => $this->sistemas->id,
             'user_id' => $this->gerente->id,
             'evaluacion' => null,
@@ -156,14 +156,39 @@ class RevisionInicialFichaTest extends TestCase
     }
 
     #[Test]
+    public function un_elemento_creado_en_el_sistema_no_muestra_la_revision_inicial(): void
+    {
+        // D-102: aunque esté aprobado y con inconsistencias, si no vino de la carga no se revisa.
+        $atributos = ['area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id, 'estado_id' => Estado::aprobado()->id];
+        $casos = [
+            'riesgo' => Riesgo::factory()->create([...$atributos, 'evaluacion' => null]),
+            'control' => Control::factory()->sinEje()->create($atributos),
+            'objetivo' => Objetivo::create(['nombre' => 'Objetivo nuevo', ...$atributos]),
+            'plan' => PlanAccion::factory()->sinValorar()->create($atributos),
+        ];
+
+        foreach ($casos as $tipo => $elemento) {
+            $this->assertFalse($elemento->fresh()->carga_inicial, $tipo);
+
+            $this->card($this->gerente, $tipo, $elemento->id)
+                ->assertViewHas('visible', false)
+                ->assertDontSee('Revisión inicial')
+                ->call('firmar')
+                ->assertStatus(404);
+        }
+
+        $this->assertSame(0, RevisionInicial::count());
+    }
+
+    #[Test]
     public function la_card_aparece_en_las_cuatro_fichas_revisables(): void
     {
         $atributos = ['area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id];
         $fichas = [
             'gestionriesgos.riesgos.show' => $this->riesgoDeLaCarga(),
-            'gestionriesgos.controles.show' => Control::factory()->valorado()->create($atributos),
-            'gestionriesgos.objetivos.show' => Objetivo::create(['nombre' => 'Objetivo', ...$atributos]),
-            'gestionriesgos.planes.show' => PlanAccion::factory()->create($atributos),
+            'gestionriesgos.controles.show' => Control::factory()->cargaInicial()->valorado()->create($atributos),
+            'gestionriesgos.objetivos.show' => Objetivo::forceCreate(['carga_inicial' => true, 'nombre' => 'Objetivo', ...$atributos]),
+            'gestionriesgos.planes.show' => PlanAccion::factory()->cargaInicial()->create($atributos),
         ];
 
         foreach ($fichas as $ruta => $elemento) {
@@ -199,9 +224,9 @@ class RevisionInicialFichaTest extends TestCase
     #[Test]
     public function desde_la_ficha_el_gerente_valida_y_firma(): void
     {
-        $riesgo = Riesgo::factory()->aprobado()->create(['area_id' => $this->sistemas->id, 'impacto' => 5, 'probabilidad' => 5, 'evaluacion' => ['metodo' => 'clasica', 'respuestas' => []]]);
+        $riesgo = Riesgo::factory()->cargaInicial()->aprobado()->create(['area_id' => $this->sistemas->id, 'impacto' => 5, 'probabilidad' => 5, 'evaluacion' => ['metodo' => 'clasica', 'respuestas' => []]]);
         $riesgo->controles()->attach($this->control->id);
-        $objetivo = Objetivo::create(['nombre' => 'Continuidad operativa', 'area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
+        $objetivo = Objetivo::forceCreate(['carga_inicial' => true, 'nombre' => 'Continuidad operativa', 'area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
         $propuesta = $riesgo->actualizaciones()->create([
             'user_id' => $this->coordinador->id,
             'mensaje' => 'Corrección de la carga',
@@ -278,7 +303,7 @@ class RevisionInicialFichaTest extends TestCase
     public function una_propuesta_en_borrador_se_ve_como_propuesta_en_el_checklist(): void
     {
         $riesgo = $this->riesgoDeLaCarga();
-        $objetivo = Objetivo::create(['nombre' => 'Continuidad operativa', 'area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
+        $objetivo = Objetivo::forceCreate(['carga_inicial' => true, 'nombre' => 'Continuidad operativa', 'area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
         $riesgo->actualizaciones()->create([
             'user_id' => $this->coordinador->id,
             'mensaje' => 'Corrección de la carga',
@@ -302,7 +327,7 @@ class RevisionInicialFichaTest extends TestCase
         $panel = $this->panel($this->gerente, 'riesgo', $riesgo->id);
         $this->assertSame('error', $this->estados($panel)['sin_objetivo']);
 
-        $riesgo->objetivos()->attach(Objetivo::create(['nombre' => 'Continuidad operativa', 'area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id])->id);
+        $riesgo->objetivos()->attach(Objetivo::forceCreate(['carga_inicial' => true, 'nombre' => 'Continuidad operativa', 'area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id])->id);
         $panel->dispatch('riesgo-actualizado');
 
         $this->assertSame('listo', $this->estados($panel)['sin_objetivo']);
@@ -342,7 +367,7 @@ class RevisionInicialFichaTest extends TestCase
     #[Test]
     public function el_item_de_tareas_del_plan_las_lista_y_abre_cada_una(): void
     {
-        $plan = PlanAccion::factory()->create(['area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
+        $plan = PlanAccion::factory()->cargaInicial()->create(['area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
         $tarea = Tarea::factory()->create(['nombre' => 'Relevar tableros', 'area_id' => $this->sistemas->id, 'fecha' => null]);
         $plan->tareas()->attach($tarea->id);
 

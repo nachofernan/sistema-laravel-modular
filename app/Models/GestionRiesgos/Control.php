@@ -69,6 +69,8 @@ class Control extends Model implements HasMedia
     protected $casts = [
         'evaluacion' => 'array',
         'interno' => 'boolean',
+        // Sólo la pone CargaInicialSeeder (D-102): fuera de $fillable, ninguna propuesta la toca.
+        'carga_inicial' => 'boolean',
     ];
 
     protected static function booted()

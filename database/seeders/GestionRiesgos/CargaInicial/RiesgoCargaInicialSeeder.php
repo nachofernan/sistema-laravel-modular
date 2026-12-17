@@ -38,6 +38,7 @@ class RiesgoCargaInicialSeeder extends Seeder
 
             $riesgo = Riesgo::create([
                 'nombre' => $nombre,
+                'carga_inicial' => true,
                 'descripcion' => $descripcion !== '' ? $descripcion : null,
                 'impacto' => $impacto !== '' ? max(1, (int) $impacto) : 1,
                 'probabilidad' => $probabilidad !== '' ? max(1, (int) $probabilidad) : 1,

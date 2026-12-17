@@ -150,12 +150,15 @@ class Index extends Component
     /**
      * Elementos que el usuario tiene en la revisión: los de su área y sub-áreas
      * (el sesgo gerencial de Vencimientos y el Panel) y aquellos de los que es
-     * responsable. Los rechazados (borrado) no se revisan.
+     * responsable. Sólo lo de la carga inicial (D-102); los rechazados (borrado)
+     * no se revisan.
+     * Test: la_pantalla_no_lista_ni_cuenta_lo_que_no_es_de_la_carga_inicial.
      */
     private function consultaPara(string $modelo, User $user): Builder
     {
         $query = DetectorInconsistencias::consulta($modelo)
             ->with(['user', 'area', 'estado', 'revisionesIniciales.revisadoPor', 'revisionesIniciales.firmadoPor'])
+            ->where('carga_inicial', true)
             ->where('estado_id', '!=', Estado::borrado()?->id);
 
         if ($this->miraTodo($user)) {

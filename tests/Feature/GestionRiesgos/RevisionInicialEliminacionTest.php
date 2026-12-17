@@ -54,7 +54,7 @@ class RevisionInicialEliminacionTest extends TestCase
     /** Riesgo aprobado sin objetivos: tiene al menos el error sin_objetivo. */
     private function riesgoInconsistente(): Riesgo
     {
-        return Riesgo::factory()->create([
+        return Riesgo::factory()->cargaInicial()->create([
             'area_id' => $this->gerencia->id,
             'user_id' => $this->empleado->id,
             'estado_id' => Estado::aprobado()->id,
@@ -137,6 +137,23 @@ class RevisionInicialEliminacionTest extends TestCase
     }
 
     #[Test]
+    public function con_la_revision_apagada_un_rechazo_no_anula_la_firma(): void
+    {
+        $riesgo = $this->riesgoInconsistente();
+        $propuesta = $this->proponerEliminacion($this->gerente, $riesgo);
+        RevisionInicial::validarYFirmar($riesgo, $this->gerencia, $this->gerente);
+
+        // D-102: terminada la revisión, no hay a dónde volver; la firma queda como registro.
+        config(['gestionriesgos.revision_inicial.activa' => false]);
+        $this->actingAs($this->comite)
+            ->post(route('gestionriesgos.actualizaciones.rechazar', $propuesta), ['motivo' => 'Todavía aplica.'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertNotNull($this->firma($riesgo)->firmado_en);
+        $this->assertFalse($riesgo->actualizaciones()->where('mensaje', 'like', 'Se anuló la firma de la revisión inicial%')->exists());
+    }
+
+    #[Test]
     public function si_el_comite_aprueba_la_eliminacion_el_riesgo_sale_borrado_y_la_firma_queda(): void
     {
         $riesgo = $this->riesgoInconsistente();
@@ -152,7 +169,7 @@ class RevisionInicialEliminacionTest extends TestCase
     #[Test]
     public function si_el_comite_rechaza_la_asociacion_se_anula_la_firma_del_otro_lado(): void
     {
-        $objetivo = Objetivo::create([
+        $objetivo = Objetivo::forceCreate(['carga_inicial' => true,
             'nombre' => 'Objetivo sin riesgos',
             'area_id' => $this->gerencia->id,
             'user_id' => $this->empleado->id,
@@ -181,7 +198,7 @@ class RevisionInicialEliminacionTest extends TestCase
     public function si_el_comite_rechaza_la_fecha_de_una_tarea_se_anula_la_firma_del_plan(): void
     {
         // D-094: la fecha de la tarea es obligatoria y se revisa en su plan.
-        $plan = PlanAccion::factory()->create(['area_id' => $this->gerencia->id, 'user_id' => $this->empleado->id, 'estado_id' => Estado::aprobado()->id]);
+        $plan = PlanAccion::factory()->cargaInicial()->create(['area_id' => $this->gerencia->id, 'user_id' => $this->empleado->id, 'estado_id' => Estado::aprobado()->id]);
         $plan->riesgos()->attach($this->riesgoInconsistente()->id);
         $tarea = Tarea::factory()->create(['area_id' => $this->gerencia->id, 'fecha' => null, 'porcentaje_avance' => 0, 'estado_id' => Estado::aprobado()->id]);
         $plan->tareas()->attach($tarea->id);
@@ -223,7 +240,7 @@ class RevisionInicialEliminacionTest extends TestCase
     #[Test]
     public function la_card_de_la_ficha_ofrece_proponer_la_eliminacion_con_errores_abiertos(): void
     {
-        $control = Control::factory()->create([
+        $control = Control::factory()->cargaInicial()->create([
             'area_id' => $this->gerencia->id,
             'user_id' => $this->empleado->id,
             'estado_id' => Estado::aprobado()->id,

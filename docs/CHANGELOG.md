@@ -9,6 +9,13 @@ o módulo afectado. Los cambios de infraestructura (tests, docs, config) van agr
 
 ---
 
+## 2026-12-17
+
+### Gestión de Riesgos — la revisión inicial es sólo para la carga inicial (D-102)
+- Columna `carga_inicial` en riesgos, controles, objetivos y planes, puesta por `CargaInicialSeeder` (PEIS afuera).
+- Lo creado en el sistema ya no muestra el aviso, no aparece en la pantalla ni cuenta en el avance.
+- Con la revisión apagada, un rechazo del comité ya no anula firmas. Detalle en `docs/updates/2026-12-17_revision-inicial-solo-carga.md`.
+
 ## 2026-12-16
 
 ### Gestión de Riesgos — ajustes de tableros, modales de asociar y reuniones de comité (D-098 a D-101)

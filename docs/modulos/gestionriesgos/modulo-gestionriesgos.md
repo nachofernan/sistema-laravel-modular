@@ -134,7 +134,9 @@ Tests: `AuditorTest`.
 
 ### Revisión de la carga inicial (transitoria, D-024)
 
-Pantalla `gestionriesgos/revision-inicial` (`Livewire\GestionRiesgos\RevisionInicial\Index`). Se apaga con `config('gestionriesgos.revision_inicial.activa')`: apagada, desaparecen la ruta y el menú.
+Pantalla `gestionriesgos/revision-inicial` (`Livewire\GestionRiesgos\RevisionInicial\Index`). Se apaga con `config('gestionriesgos.revision_inicial.activa')`: apagada, desaparecen la ruta y el menú, y un rechazo del comité ya no anula firmas.
+
+**Qué entra (D-102).** Solo los elementos con `carga_inicial = true`, una columna boolean de `riesgos`, `controles`, `objetivos` y `planes_accion`. La pone `CargaInicialSeeder`. Lo creado en el sistema nace en false, y los PEIS quedan afuera. No está en `$fillable`: ni un store ni una propuesta la cambian. Filtran por ella `Index::consultaPara()`, `PendientesFicha::cargar()` y `RevisionInicialPolicy::habilitada()`.
 
 **Inconsistencias.** `Services\GestionRiesgos\RevisionInicial\DetectorInconsistencias` lista las de cada elemento:
 - un **error** bloquea la firma;

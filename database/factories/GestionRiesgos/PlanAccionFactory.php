@@ -21,6 +21,12 @@ class PlanAccionFactory extends Factory
         ];
     }
 
+    /** Vino de la carga inicial: entra en la revisión inicial (D-102). */
+    public function cargaInicial(): static
+    {
+        return $this->state(['carga_inicial' => true]);
+    }
+
     /** Plan todavía sin estimar: no se valida ni mitiga (D-050). */
     public function sinValorar(): static
     {

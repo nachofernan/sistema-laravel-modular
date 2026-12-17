@@ -177,13 +177,19 @@ class RevisionInicial extends Model
      * valer y el elemento vuelve a la revisión con sus inconsistencias (D-058).
      * Revisa el elemento de la propuesta y los del otro lado de las relaciones que
      * tocaba. Queda una nota en la actividad del elemento con quién lo había
-     * firmado. Lo llama Actualizacion::marcarRechazada().
+     * firmado. Lo llama Actualizacion::marcarRechazada(). Con la revisión apagada
+     * no hay a dónde volver: la firma queda como registro (D-102).
      * Tests: si_el_comite_rechaza_la_eliminacion_la_firma_se_anula,
      * si_el_comite_rechaza_la_asociacion_se_anula_la_firma_del_otro_lado,
-     * un_rechazo_que_no_toca_los_arreglos_no_anula_la_firma.
+     * un_rechazo_que_no_toca_los_arreglos_no_anula_la_firma,
+     * con_la_revision_apagada_un_rechazo_no_anula_la_firma.
      */
     public static function reabrirTrasRechazo(Actualizacion $rechazada, User $usuario): void
     {
+        if (! config('gestionriesgos.revision_inicial.activa')) {
+            return;
+        }
+
         foreach (DetectorInconsistencias::elementosQueToca($rechazada) as [$clase, $id]) {
             $firmas = static::query()
                 ->where('revisable_type', (new $clase)->getMorphClass())

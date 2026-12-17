@@ -29,6 +29,7 @@ class ControlCargaInicialSeeder extends Seeder
 
             $control = Control::create([
                 'nombre' => $nombre,
+                'carga_inicial' => true,
                 'descripcion' => $descripcion,
                 'mitigacion_default' => $mitigacionDefaultTxt !== '' ? (int) $mitigacionDefaultTxt : 0,
                 'estado_id' => $estadoAprobadoId,

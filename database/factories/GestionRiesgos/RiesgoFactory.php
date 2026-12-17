@@ -40,6 +40,12 @@ class RiesgoFactory extends Factory
         });
     }
 
+    /** Vino de la carga inicial: entra en la revisión inicial (D-102). */
+    public function cargaInicial(): static
+    {
+        return $this->state(['carga_inicial' => true]);
+    }
+
     public function aprobado(): static
     {
         return $this->state(['estado_id' => Estado::firstOrCreate(['nombre' => 'aprobado'], ['color' => 'green'])->id]);

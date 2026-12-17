@@ -62,7 +62,7 @@ class RevisionInicialTest extends TestCase
 
     private function control(User $responsable): Control
     {
-        return Control::factory()->create([
+        return Control::factory()->cargaInicial()->create([
             'area_id' => $this->coordinacion->id,
             'user_id' => $responsable->id,
             'estado_id' => Estado::aprobado()->id,
@@ -116,7 +116,7 @@ class RevisionInicialTest extends TestCase
     public function en_un_riesgo_solo_su_gerente_completa_la_revision_y_nadie_la_marca_revisada(): void
     {
         // Lo registró el coordinador, pero su responsable es la gerente de Sistemas (D-077).
-        $riesgo = Riesgo::factory()->aprobado()->create([
+        $riesgo = Riesgo::factory()->cargaInicial()->aprobado()->create([
             'area_id' => $this->coordinacion->id,
             'user_id' => $this->coordinador->id,
         ]);
@@ -146,6 +146,27 @@ class RevisionInicialTest extends TestCase
             $this->assertFalse($this->puede($usuario, 'revisar', $control, $this->sistemas));
             $this->assertFalse($this->puede($usuario, 'firmar', $control, $this->sistemas));
         }
+    }
+
+    #[Test]
+    public function no_se_firma_ni_revisa_un_elemento_que_no_es_de_la_carga(): void
+    {
+        // D-102: el mismo control, pero creado en el sistema.
+        $control = $this->control($this->empleadoCoordinacion);
+        $control->forceFill(['carga_inicial' => false])->save();
+
+        $this->assertFalse($this->puede($this->coordinador, 'revisar', $control, $this->sistemas));
+        $this->assertFalse($this->puede($this->gerenteSistemas, 'firmar', $control, $this->sistemas));
+    }
+
+    #[Test]
+    public function la_carga_inicial_no_se_setea_por_asignacion_masiva(): void
+    {
+        // Ni un store ni una propuesta aplicada (update($campos)) pueden meter un elemento en la revisión.
+        $control = Control::factory()->create(['area_id' => $this->coordinacion->id]);
+        $control->update(['carga_inicial' => true]);
+
+        $this->assertFalse($control->fresh()->carga_inicial);
     }
 
     #[Test]
@@ -222,7 +243,7 @@ class RevisionInicialTest extends TestCase
     #[Test]
     public function un_riesgo_lo_firma_solo_la_gerencia_de_su_area(): void
     {
-        $riesgo = Riesgo::factory()->aprobado()->create(['area_id' => $this->sistemas->id, 'user_id' => $this->gerenteSistemas->id]);
+        $riesgo = Riesgo::factory()->cargaInicial()->aprobado()->create(['area_id' => $this->sistemas->id, 'user_id' => $this->gerenteSistemas->id]);
 
         $this->assertTrue($this->puede($this->gerenteSistemas, 'firmar', $riesgo, $this->sistemas));
         $this->assertFalse($this->puede($this->gerenteFinanzas, 'firmar', $riesgo, $this->finanzas));

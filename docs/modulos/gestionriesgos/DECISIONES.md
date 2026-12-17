@@ -3646,3 +3646,56 @@ y solo PDF (`acceptsMimeTypes`).
 Tests: `ReunionComiteDocumentosTest`.
 
 Fuente: sesión 2026-12-16, con el usuario presente.
+
+## D-102 — La revisión inicial es sólo para la carga inicial (2026-12-17)
+
+**Decisión.** Modifica los puntos 1 y 2 de [D-024](#d-024).
+
+- **Qué entra.** Entra en la revisión inicial lo que vino de la carga inicial: los elementos con
+  `carga_inicial = true`.
+- **La columna.** `carga_inicial` es una columna boolean nueva en `riesgos`, `controles`,
+  `objetivos` y `planes_accion`, con default false.
+- **Quién la pone.** Sólo `CargaInicialSeeder`. Lo que se crea en el sistema no muestra la card, no
+  aparece en la pantalla y no cuenta en el avance de la gerencia.
+- **PEIS.** Los objetivos PEIS no se marcan: quedan afuera de la revisión.
+- **No es asignable.** La columna no está en `$fillable`, así que ni un store ni una propuesta
+  aplicada pueden meter o sacar un elemento de la revisión.
+- **Dónde se filtra.**
+  - `Index::consultaPara()`: las filas y el avance.
+  - `PendientesFicha::cargar()`: la card.
+  - `RevisionInicialPolicy::habilitada()`: revisar y firmar, que también cubre
+    `Index::resolver()` y los `@can`.
+- **Rechazos con la revisión apagada.** Con `revision_inicial.activa` en false, un rechazo del
+  comité ya no anula firmas (`reabrirTrasRechazo()`). Terminada la revisión, no hay a dónde volver,
+  y la firma queda como registro.
+
+**Motivo.** D-024 daba por hecho que todo lo que existiera sería carga inicial. Pero con el módulo
+en uso, un riesgo recién creado aparecía como "pendiente de revisión", porque estar en revisión era
+no tener firma. Lo nuevo ya pasa por el circuito de propuestas y no tiene nada que avalar.
+
+**Terminar la revisión** sigue siendo el interruptor global
+(`GESTIONRIESGOS_REVISION_INICIAL`). No hay cierre por gerencia: el usuario lo prefiere así,
+sabiendo que alguna gerencia puede demorar su revisión.
+
+**Descartado.**
+- **Fecha de corte en la config:** depende de que el `created_at` de lo migrado sea confiable y de
+  que nadie cree nada antes del corte.
+- **Crear el registro de `revisiones_iniciales` al importar:** el registro es por gerencia, y queda
+  colgado si el elemento cambia de área a otra gerencia.
+
+**Efecto en cascada anotado.**
+- Migración nueva `2026_12_17_100000_carga_inicial_en_entidades`.
+- `$casts` en los 4 modelos.
+- Los 4 seeders de la carga.
+- Estado `cargaInicial()` en las factories de riesgo, control y plan.
+- Los tests de revisión crean sus elementos como de la carga.
+- No hubo backfill: no había nada en producción.
+
+Tests:
+- `un_elemento_creado_en_el_sistema_no_muestra_la_revision_inicial`
+- `la_pantalla_no_lista_ni_cuenta_lo_que_no_es_de_la_carga_inicial`
+- `no_se_firma_ni_revisa_un_elemento_que_no_es_de_la_carga`
+- `la_carga_inicial_no_se_setea_por_asignacion_masiva`
+- `con_la_revision_apagada_un_rechazo_no_anula_la_firma`
+
+Fuente: sesión 2026-12-17, con el usuario presente.

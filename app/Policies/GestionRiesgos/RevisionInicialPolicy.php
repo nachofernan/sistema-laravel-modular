@@ -63,14 +63,16 @@ class RevisionInicialPolicy
     }
 
     /**
-     * Condiciones comunes: pantalla activa, usuario con área que no sea comité
-     * ni auditor (miran, no firman), la gerencia es una de las que firman el
-     * elemento y el usuario puede verlo.
-     * Tests: el_comite_y_el_auditor_no_revisan_ni_firman, con_el_flag_apagado_nadie_revisa_ni_firma.
+     * Condiciones comunes: pantalla activa, elemento de la carga inicial (D-102),
+     * usuario con área que no sea comité ni auditor (miran, no firman), la
+     * gerencia es una de las que firman el elemento y el usuario puede verlo.
+     * Tests: el_comite_y_el_auditor_no_revisan_ni_firman, con_el_flag_apagado_nadie_revisa_ni_firma,
+     * no_se_firma_ni_revisa_un_elemento_que_no_es_de_la_carga.
      */
     private function habilitada(User $user, Model $elemento, Area $gerencia): bool
     {
         return config('gestionriesgos.revision_inicial.activa')
+            && $elemento->carga_inicial
             && $user->area_id
             && ! $user->esSoloComite()
             && ! $user->esAuditor()

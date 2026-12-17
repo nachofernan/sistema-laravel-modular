@@ -5,9 +5,10 @@ por "en régimen", cada gerencia **revisa y marca la revisión completa** de lo 
 pantalla **Revisión inicial** sirve para eso, y se retira cuando el salto se da por terminado. Las
 marcas de revisión completa quedan guardadas como registro.
 
-Se revisan uno por uno los **riesgos, controles, objetivos y planes de acción**. Las **tareas** no se
-revisan solas: son parte de su plan y se revisan con él. Sus problemas aparecen como advertencias del
-plan.
+Se revisan uno por uno los **riesgos, controles, objetivos y planes de acción** que vinieron de la
+carga inicial. Lo que se crea en el sistema no se revisa, porque ya entra por el circuito de
+propuestas. Los **objetivos PEIS** tampoco se revisan. Las **tareas** no se revisan solas: son parte
+de su plan y se revisan con él. Sus problemas aparecen como advertencias del plan.
 
 ---
 

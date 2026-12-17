@@ -217,7 +217,11 @@ class PendientesFicha extends Component
         return [$elemento, $gerencia];
     }
 
-    /** El elemento con los conteos del detector, o null si la revisión está apagada o está borrado. */
+    /**
+     * El elemento con los conteos del detector, o null si la revisión está apagada,
+     * no es de la carga inicial (D-102) o está borrado.
+     * Test: un_elemento_creado_en_el_sistema_no_muestra_la_revision_inicial.
+     */
     private function cargar(): ?Model
     {
         if (! config('gestionriesgos.revision_inicial.activa')) {
@@ -226,6 +230,7 @@ class PendientesFicha extends Component
 
         return DetectorInconsistencias::consulta(Index::TIPOS[$this->tipo]['modelo'])
             ->with(['area', 'user', 'revisionesIniciales.revisadoPor', 'revisionesIniciales.firmadoPor'])
+            ->where('carga_inicial', true)
             ->where('estado_id', '!=', Estado::borrado()?->id)
             ->find($this->modeloId);
     }

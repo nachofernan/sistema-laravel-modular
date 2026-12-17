@@ -54,14 +54,14 @@ class RevisionInicialPantallaTest extends TestCase
         $this->comite = User::factory()->comite()->create(['area_id' => $raiz->id]);
         $this->empleadoFinanzas = User::factory()->colaborador()->create(['area_id' => $this->finanzas->id]);
 
-        $this->control = Control::factory()->valorado()->create([
+        $this->control = Control::factory()->cargaInicial()->valorado()->create([
             'nombre' => 'Backup diario de servidores',
             'area_id' => $coordinacion->id,
             'user_id' => $this->coordinador->id,
             'estado_id' => Estado::aprobado()->id,
             'mitigacion_default' => 3,
         ]);
-        $this->control->riesgos()->attach(Riesgo::factory()->aprobado()->create(['area_id' => $this->sistemas->id])->id);
+        $this->control->riesgos()->attach(Riesgo::factory()->cargaInicial()->aprobado()->create(['area_id' => $this->sistemas->id])->id);
     }
 
     private function pantalla(User $user)
@@ -104,10 +104,33 @@ class RevisionInicialPantallaTest extends TestCase
     }
 
     #[Test]
+    public function la_pantalla_no_lista_ni_cuenta_lo_que_no_es_de_la_carga_inicial(): void
+    {
+        $antes = $this->pantalla($this->comite);
+        $conteo = $antes->viewData('conteoPorTipo')->all();
+        $resumen = $antes->viewData('resumen')->pluck('total', 'gerencia.id')->all();
+
+        // D-102: creados en el sistema, aunque estén aprobados no entran en la revisión.
+        $atributos = ['area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id, 'estado_id' => Estado::aprobado()->id];
+        Riesgo::factory()->create(['nombre' => 'Riesgo nuevo', ...$atributos]);
+        Control::factory()->create(['nombre' => 'Control nuevo', ...$atributos]);
+        Objetivo::create(['nombre' => 'Objetivo nuevo', ...$atributos]);
+        PlanAccion::factory()->create(['nombre' => 'Plan nuevo', ...$atributos]);
+
+        $despues = $this->pantalla($this->comite);
+        $this->assertSame($conteo, $despues->viewData('conteoPorTipo')->all());
+        $this->assertSame($resumen, $despues->viewData('resumen')->pluck('total', 'gerencia.id')->all());
+
+        foreach (['riesgo' => 'Riesgo nuevo', 'control' => 'Control nuevo', 'objetivo' => 'Objetivo nuevo', 'plan' => 'Plan nuevo'] as $tipo => $nombre) {
+            $despues->set('tipo', $tipo)->assertDontSee($nombre);
+        }
+    }
+
+    #[Test]
     public function con_errores_la_firma_se_rechaza(): void
     {
         // Un objetivo sin riesgos es error (D-055).
-        $objetivo = Objetivo::create(['nombre' => 'Objetivo suelto', 'area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
+        $objetivo = Objetivo::forceCreate(['carga_inicial' => true, 'nombre' => 'Objetivo suelto', 'area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
 
         $this->pantalla($this->gerente)
             ->call('firmar', 'objetivo', $objetivo->id, $this->sistemas->id, 'Igual')
@@ -119,9 +142,9 @@ class RevisionInicialPantallaTest extends TestCase
     #[Test]
     public function con_el_arreglo_validado_el_gerente_firma_sin_esperar_al_comite(): void
     {
-        $riesgo = Riesgo::factory()->aprobado()->create(['area_id' => $this->sistemas->id, 'impacto' => 5, 'probabilidad' => 5, 'evaluacion' => ['metodo' => 'clasica', 'respuestas' => []]]);
+        $riesgo = Riesgo::factory()->cargaInicial()->aprobado()->create(['area_id' => $this->sistemas->id, 'impacto' => 5, 'probabilidad' => 5, 'evaluacion' => ['metodo' => 'clasica', 'respuestas' => []]]);
         $riesgo->controles()->attach($this->control->id);
-        $objetivo = Objetivo::create(['nombre' => 'Continuidad operativa', 'area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
+        $objetivo = Objetivo::forceCreate(['carga_inicial' => true, 'nombre' => 'Continuidad operativa', 'area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
         $riesgo->actualizaciones()->create([
             'user_id' => $this->gerente->id,
             'mensaje' => 'Agregar objetivo',
@@ -140,7 +163,7 @@ class RevisionInicialPantallaTest extends TestCase
     /** Riesgo sin objetivo con una propuesta del coordinador en borrador. */
     private function riesgoConPropuestaDeEmpleado(array $data): array
     {
-        $riesgo = Riesgo::factory()->aprobado()->create(['area_id' => $this->sistemas->id, 'impacto' => 5, 'probabilidad' => 5, 'evaluacion' => ['metodo' => 'clasica', 'respuestas' => []]]);
+        $riesgo = Riesgo::factory()->cargaInicial()->aprobado()->create(['area_id' => $this->sistemas->id, 'impacto' => 5, 'probabilidad' => 5, 'evaluacion' => ['metodo' => 'clasica', 'respuestas' => []]]);
         $riesgo->controles()->attach($this->control->id);
         $propuesta = $riesgo->actualizaciones()->create([
             'user_id' => $this->coordinador->id,
@@ -154,7 +177,7 @@ class RevisionInicialPantallaTest extends TestCase
 
     private function agregarObjetivo(): array
     {
-        $objetivo = Objetivo::create(['nombre' => 'Continuidad operativa', 'area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
+        $objetivo = Objetivo::forceCreate(['carga_inicial' => true, 'nombre' => 'Continuidad operativa', 'area_id' => $this->sistemas->id, 'user_id' => $this->gerente->id]);
 
         return ['relaciones' => ['objetivos' => ['agregar' => [$objetivo->id => []]]]];
     }
@@ -180,7 +203,7 @@ class RevisionInicialPantallaTest extends TestCase
     public function con_cambios_sin_validar_no_se_firma_a_secas(): void
     {
         [$riesgo] = $this->riesgoConPropuestaDeEmpleado(['campos' => ['descripcion' => 'Más clara']]);
-        $riesgo->objetivos()->attach(Objetivo::create(['nombre' => 'Otro', 'area_id' => $this->sistemas->id])->id);
+        $riesgo->objetivos()->attach(Objetivo::forceCreate(['carga_inicial' => true, 'nombre' => 'Otro', 'area_id' => $this->sistemas->id])->id);
 
         $this->pantalla($this->gerente)
             ->call('firmar', 'riesgo', $riesgo->id, $this->sistemas->id)
@@ -217,7 +240,7 @@ class RevisionInicialPantallaTest extends TestCase
     #[Test]
     public function con_advertencias_la_firma_exige_comentario(): void
     {
-        $plan = PlanAccion::factory()->create(['area_id' => $this->sistemas->id, 'estado_id' => Estado::aprobado()->id]);
+        $plan = PlanAccion::factory()->cargaInicial()->create(['area_id' => $this->sistemas->id, 'estado_id' => Estado::aprobado()->id]);
 
         $this->pantalla($this->gerente)
             ->call('firmar', 'plan', $plan->id, $this->sistemas->id)
